@@ -22,6 +22,13 @@ export function initials(name: string) {
   return ((parts[0]?.[0] ?? "") + (parts.length > 1 ? parts[parts.length - 1][0] : parts[0]?.[1] ?? "")).toUpperCase();
 }
 
+// Volta ao topo da área de conteúdo (é ela que rola no layout, não a janela)
+export function scrollToTop() {
+  const root = document.querySelector("[data-scroll-root]");
+  if (root) root.scrollTo({ top: 0, behavior: "smooth" });
+  else window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 export function errorMessage(e: unknown) {
   return e instanceof Error ? e.message : "Algo deu errado. Tente de novo.";
 }

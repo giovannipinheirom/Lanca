@@ -6,7 +6,7 @@ import { useApp } from "../../state/app";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { GenerationError, type CopyAngle, type CopyBrief, type CopyResult, type Generation } from "../../lib/types";
-import { cn, errorMessage } from "../../lib/utils";
+import { cn, errorMessage, scrollToTop } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Modal, Spinner, Textarea } from "../../components/ui";
 import { LockCard } from "../../components/LockCard";
 import { APPROACHES, COPY_TYPES, COPYWRITERS, SIZES, STEP_TITLES, TONES } from "./options";
@@ -84,7 +84,7 @@ export default function CopiesCreate() {
   const [angleModal, setAngleModal] = useState(false);
 
   const set = useCallback(<K extends keyof CopyBrief>(k: K, v: CopyBrief[K]) => setBrief((b) => ({ ...b, [k]: v })), []);
-  const go = (n: number) => { setStep(n); setMaxStep((m) => Math.max(m, n)); window.scrollTo({ top: 0, behavior: "smooth" }); };
+  const go = (n: number) => { setStep(n); setMaxStep((m) => Math.max(m, n)); scrollToTop(); };
 
   const acc = access.copies;
   if (acc?.status === "locked" && versions.length === 0) return <LockCard id="copies" />;
