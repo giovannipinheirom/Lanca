@@ -1,0 +1,574 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mestre do Violão | Toque Suas Primeiras Músicas em 30 Dias</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #f59e0b;
+      --primary-hover: #d97706;
+      --primary-glow: rgba(245, 158, 11, 0.15);
+      --primary-contrast: #09090b;
+      --bg: #09090b;
+      --bg-alt: #121217;
+      --surface: #18181f;
+      --surface-border: rgba(255, 255, 255, 0.08);
+      --surface-hover: rgba(245, 158, 11, 0.08);
+      --text: #f4f4f5;
+      --muted: #a1a1aa;
+      --radius: 14px;
+      --font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    section {
+      padding: 72px 0;
+      position: relative;
+    }
+
+    @media (min-width: 640px) {
+      section {
+        padding: 96px 0;
+      }
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      color: var(--primary);
+      font-size: 0.825rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 6px 14px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .title-large {
+      font-size: 2.15rem;
+      font-weight: 800;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+      color: #fff;
+    }
+
+    .title-medium {
+      font-size: 1.85rem;
+      font-weight: 800;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+      color: #fff;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .title-large { font-size: 3.25rem; }
+      .title-medium { font-size: 2.35rem; }
+    }
+
+    .highlight {
+      color: var(--primary);
+      background: linear-gradient(135deg, #fcd34d 0%, #f59e0b 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .subtitle {
+      font-size: 1.05rem;
+      color: var(--muted);
+      max-width: 620px;
+      margin-top: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .subtitle { font-size: 1.18rem; }
+    }
+
+    .center-header {
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin-bottom: 48px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      background: var(--primary);
+      color: var(--primary-contrast);
+      font-weight: 800;
+      font-size: 1.05rem;
+      padding: 18px 32px;
+      border-radius: var(--radius);
+      text-decoration: none;
+      transition: all 0.25s ease;
+      box-shadow: 0 0 24px rgba(245, 158, 11, 0.35);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      width: 100%;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      .btn {
+        width: auto;
+      }
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+      box-shadow: 0 0 32px rgba(245, 158, 11, 0.5);
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(245, 158, 11, 0.4);
+      transform: translateY(-3px);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1024px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    /* Icones SVG simples */
+    .icon-box {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      background: var(--primary-glow);
+      border: 1px solid rgba(245, 158, 11, 0.25);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 20px;
+      color: var(--primary);
+    }
+
+    /* Secção Hero Específica */
+    [data-section="Hero"] {
+      padding-top: 80px;
+      padding-bottom: 72px;
+      background: radial-gradient(circle at 50% 10%, rgba(245, 158, 11, 0.12) 0%, transparent 60%);
+      text-align: center;
+    }
+
+    .hero-content {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    .hero-cta {
+      margin-top: 36px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      width: 100%;
+    }
+
+    .micro-trust {
+      font-size: 0.85rem;
+      color: var(--muted);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: center;
+      margin-top: 10px;
+    }
+
+    /* Passos / Mecanismo */
+    .step-number {
+      font-size: 2.5rem;
+      font-weight: 800;
+      color: rgba(245, 158, 11, 0.25);
+      line-height: 1;
+      margin-bottom: 8px;
+    }
+
+    /* Oferta */
+    .pricing-card {
+      background: linear-gradient(180deg, #1c1c24 0%, #121217 100%);
+      border: 2px solid var(--primary);
+      box-shadow: 0 0 50px rgba(245, 158, 11, 0.15);
+      border-radius: calc(var(--radius) * 1.5);
+      padding: 40px 24px;
+      max-width: 540px;
+      margin: 0 auto;
+      text-align: center;
+    }
+
+    @media (min-width: 640px) {
+      .pricing-card { padding: 48px; }
+    }
+
+    .price-value {
+      font-size: 3.2rem;
+      font-weight: 800;
+      color: #fff;
+      margin: 20px 0;
+      letter-spacing: -0.02em;
+    }
+
+    .features-list {
+      list-style: none;
+      text-align: left;
+      margin: 32px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .features-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 0.975rem;
+      color: var(--text);
+    }
+
+    .features-list svg {
+      flex-shrink: 0;
+      color: var(--primary);
+      margin-top: 2px;
+    }
+
+    /* FAQ */
+    .faq-container {
+      max-width: 760px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    details {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 20px;
+      cursor: pointer;
+    }
+
+    details[open] {
+      border-color: rgba(245, 158, 11, 0.4);
+    }
+
+    summary {
+      font-weight: 700;
+      font-size: 1.05rem;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: '+';
+      font-size: 1.5rem;
+      color: var(--primary);
+      transition: transform 0.2s ease;
+      margin-left: 10px;
+    }
+
+    details[open] summary::after {
+      transform: rotate(45deg);
+    }
+
+    details p {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      line-height: 1.6;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--surface-border);
+      padding: 40px 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Hero -->
+  <header data-section="Hero">
+    <div class="container hero-content">
+      <span class="badge">Método para Iniciantes</span>
+      <h1 class="title-large">Toque suas primeiras músicas no violão em <span class="highlight">apenas 30 dias</span></h1>
+      <p class="subtitle">Aprenda do zero absoluto com um cronograma prático de 15 minutos ao dia. Sem enrolação teórica e sem precisar ler partitura.</p>
+      <div class="hero-cta">
+        <a href="#oferta" class="btn">
+          <span>Quero Começar a Tocar Agora</span>
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><line x1="5" y1="12" x2="19" y2="12"></line><polyline points="12 5 19 12 12 19"></polyline></svg>
+        </a>
+        <div class="micro-trust">
+          <span>✓ Acesso Imediato</span>
+          <span>✓ 100% Online</span>
+          <span>✓ Suporte a Dúvidas</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Dores -->
+  <section data-section="Dores" style="background-color: var(--bg-alt);">
+    <div class="container">
+      <div class="center-header">
+        <span class="badge">O Obstáculo</span>
+        <h2 class="title-medium">Você já tentou aprender violão sozinho e travou nisto?</h2>
+        <p class="subtitle">A maioria dos iniciantes desiste nas primeiras semanas pelos mesmos motivos bobos.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+          </div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 10px;">Partituras complicadas</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Perder semanas tentando decifrar símbolos e teorias complexas antes de conseguir tirar um único som agradável do instrumento.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 14 14"/></svg>
+          </div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 10px;">Falta de tempo na rotina</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Achar que precisa de 2 ou 3 horas livres por dia quando, na verdade, a consistência de poucos minutos traz muito mais resultado.</p>
+        </div>
+        <div class="card">
+          <div class="icon-box">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 15v4a3 3 0 0 0 3 3l4-9V2H5.72a2 2 0 0 0-2 1.7l-1.38 9a2 2 0 0 0 2 2.3zm7-13h2.67A2.31 2.31 0 0 1 22 4v7a2.31 2.31 0 0 1-2.33 2H17"/></svg>
+          </div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 10px;">Dedos travados e ritmo torto</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Tentar aprender músicas difíceis logo de início, sentindo dor nos dedos e sem coordenação para mudar de acorde a tempo.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Mecanismo -->
+  <section data-section="Mecanismo">
+    <div class="container">
+      <div class="center-header">
+        <span class="badge">O Método Prático</span>
+        <h2 class="title-medium">Como funciona o Mestre do Violão</h2>
+        <p class="subtitle">Um roteiro validado passo a passo para você construir confiança e coordenação motora sem estresse.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-number">01</div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 10px;">Acordes Base Simplicados</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Você aprende os primeiros formatos anatômicos que não forçam suas mãos, permitindo tocar dezenas de músicas populares com apenas 3 ou 4 posições.</p>
+        </div>
+        <div class="card">
+          <div class="step-number">02</div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 10px;">Ritmo e Levada no Piloto Automático</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Exercícios rítmicos intuitivos para a mão direita. Você internaliza a batida sem depender de decoreba ou teoria chata de partituras.</p>
+        </div>
+        <div class="card">
+          <div class="step-number">03</div>
+          <h3 style="font-size: 1.2rem; margin-bottom: 10px;">15 Minutos por Dia</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Um treino diário guiado que cabe em qualquer intervalo do seu dia, garantindo evolução constante rumo à sua primeira música completa.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Módulos -->
+  <section data-section="Módulos" style="background-color: var(--bg-alt);">
+    <div class="container">
+      <div class="center-header">
+        <span class="badge">Grade de Aulas</span>
+        <h2 class="title-medium">O que você vai dominar no curso</h2>
+        <p class="subtitle">Do momento de segurar o instrumento até a sua primeira apresentação para os amigos.</p>
+      </div>
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="color: var(--primary); font-size: 1.15rem; margin-bottom: 8px;">Módulo 1: O Primeiro Contato</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Postura ideal, como afinar o instrumento de ouvido e por aplicativo, exercícios preparatórios para eliminar a dor na ponta dos dedos.</p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--primary); font-size: 1.15rem; margin-bottom: 8px;">Módulo 2: O Motor do Ritmo</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Coordenação da mão direita: batidas fundamentais do pop, rock e sertanejo explicadas de forma visual e simples.</p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--primary); font-size: 1.15rem; margin-bottom: 8px;">Módulo 3: Transição Fluida de Acordes</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Técnicas de troca de acorde sem pausas embaraçosas e sem olhar fixamente para o braço do violão o tempo todo.</p>
+        </div>
+        <div class="card">
+          <h3 style="color: var(--primary); font-size: 1.15rem; margin-bottom: 8px;">Módulo 4: Suas Primeiras Canções</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Repertório prático selecionado a dedo para você aplicar o conhecimento imediatamente e cantar junto enquanto toca.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Depoimentos -->
+  <section data-section="Depoimentos">
+    <div class="container">
+      <div class="center-header">
+        <span class="badge">Comunidade</span>
+        <h2 class="title-medium">Quem começou do zero já está tocando</h2>
+        <p class="subtitle">Veja a experiência de quem acreditou que 15 minutos diários transformariam a sua relação com a música.</p>
+      </div>
+      <div class="grid-3">
+        <div class="card">
+          <p style="font-size: 0.95rem; color: var(--text); margin-bottom: 16px;">"[Exemplo — troque por um depoimento real] Sempre achei que não tinha dom nenhum para violão. Com as aulas curtas de 15 minutos, finalmente aprendi a tocar minha primeira música sem travar na troca de acordes."</p>
+          <div style="font-weight: 700; color: #fff; font-size: 0.9rem;">Carlos Eduardo</div>
+          <div style="color: var(--muted); font-size: 0.8rem;">Aluno da Turma Iniciante</div>
+        </div>
+        <div class="card">
+          <p style="font-size: 0.95rem; color: var(--text); margin-bottom: 16px;">"[Exemplo — troque por um depoimento real] O melhor de tudo é não precisar de partituras. O método vai direto para a parte prática e o suporte tira qualquer dúvida super rápido na plataforma."</p>
+          <div style="font-weight: 700; color: #fff; font-size: 0.9rem;">Mariana S.</div>
+          <div style="color: var(--muted); font-size: 0.8rem;">Aluna do Mestre do Violão</div>
+        </div>
+        <div class="card">
+          <p style="font-size: 0.95rem; color: var(--text); margin-bottom: 16px;">"[Exemplo — troque por um depoimento real] Eu tinha meu violão parado no armário há 3 anos. Em menos de um mês seguindo os treinos diários já consigo tocar no churrasco de família."</p>
+          <div style="font-weight: 700; color: #fff; font-size: 0.9rem;">Rodrigo Mendes</div>
+          <div style="color: var(--muted); font-size: 0.8rem;">Aluno da Turma Iniciante</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Oferta -->
+  <section data-section="Oferta" id="oferta" style="background-color: var(--bg-alt);">
+    <div class="container">
+      <div class="pricing-card">
+        <span class="badge">Inscrições Abertas</span>
+        <h2 style="font-size: 1.8rem; font-weight: 800; color: #fff;">Acesso Completo ao Mestre do Violão</h2>
+        <p style="color: var(--muted); font-size: 0.95rem; margin-top: 8px;">Tudo o que você precisa para destravar o seu violão do zero absoluto.</p>
+        
+        <div class="price-value">[PREÇO]</div>
+        
+        <ul class="features-list">
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Acesso completo ao método passo a passo</span>
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Exercícios focados de 15 minutos por dia</span>
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Aulas sem partitura: 100% práticas e visuais</span>
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Suporte para tirar todas as dúvidas na plataforma</span>
+          </li>
+          <li>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Repertório de músicas iniciais inclusas</span>
+          </li>
+        </ul>
+
+        <a href="#oferta" class="btn" style="width: 100%;">
+          Garantir Minha Vaga Agora
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section data-section="FAQ">
+    <div class="container">
+      <div class="center-header">
+        <span class="badge">Tire Suas Dúvidas</span>
+        <h2 class="title-medium">Perguntas Frequentes</h2>
+        <p class="subtitle">Confira as respostas para as perguntas mais comuns antes de começar.</p>
+      </div>
+      <div class="faq-container">
+        <details>
+          <summary>Eu nunca toquei nenhum instrumento na vida. Vou conseguir acompanhar?</summary>
+          <p>Sim! O curso foi desenhado exatamente para o iniciante do zero absoluto. A metodologia começa com a forma correta de apoiar o violão e afinar, explicando cada movimento nos mínimos detalhes.</p>
+        </details>
+        <details>
+          <summary>Preciso saber ler partitura para fazer o curso?</summary>
+          <p>Não. Nosso método foca em diagramas fáceis, posições visuais e percepção de ritmo de ouvido. Você tocará músicas reais sem precisar decodificar notações complexas.</p>
+        </details>
+        <details>
+          <summary>Não tenho muito tempo livre. Quantas horas preciso estudar?</summary>
+          <p>Apenas 15 minutos por dia com foco. O método foi concebido exatamente para pessoas ocupadas que buscam resultados reais através da consistência diária em vez de longas horas exaustivas.</p>
+        </details>
+        <details>
+          <summary>Como funciona o suporte para tirar dúvidas?</summary>
+          <p>Abaixo de cada aula você pode deixar suas perguntas e comentários. Nossa equipe de suporte pedagógico responde diretamente para orientar sua evolução.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- Footer -->
+  <footer data-section="Footer">
+    <div class="container">
+      <p style="font-weight: 700; color: #fff; margin-bottom: 8px;">Mestre do Violão</p>
+      <p>© Todos os direitos reservados. Treinamento online de violão para iniciantes.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

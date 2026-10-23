@@ -1,0 +1,44 @@
+[
+  {
+    "id": "jardinagem",
+    "name": "Página Jardinagem",
+    "category": "Curso",
+    "description": "Curso de horta e jardinagem em casa",
+    "url": "/page-templates/jardinagem.html"
+  },
+  {
+    "id": "violao",
+    "name": "Curso de Violão",
+    "category": "Curso",
+    "description": "Mestre do Violão — do zero às primeiras músicas",
+    "url": "/page-templates/violao.html"
+  },
+  {
+    "id": "financas",
+    "name": "Finanças da Família",
+    "category": "Finanças",
+    "description": "Método de organização financeira familiar",
+    "url": "/page-templates/financas.html"
+  },
+  {
+    "id": "instamastery",
+    "name": "Máquina de Vendas Instagram",
+    "category": "Marketing",
+    "description": "InstaMastery — vender todos os dias pelo Instagram",
+    "url": "/page-templates/instamastery.html"
+  },
+  {
+    "id": "criativos",
+    "name": "Criativos ilimitados, custo zero",
+    "category": "SaaS",
+    "description": "Página de um SaaS de criativos com IA",
+    "url": "/page-templates/criativos.html"
+  },
+  {
+    "id": "streaming",
+    "name": "Estilo streaming",
+    "category": "Membros",
+    "description": "Assinatura de cursos com cara de streaming",
+    "url": "/page-templates/streaming.html"
+  }
+]

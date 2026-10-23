@@ -1,0 +1,151 @@
+import type {
+  AdminOverview,
+  AdminUser,
+  ApiKeyInfo,
+  Aspect,
+  Branding,
+  Carousel,
+  CarouselKind,
+  CarouselScript,
+  ChatMessage,
+  CopyAngle,
+  CopyBrief,
+  Page,
+  PageEditResult,
+  PageRequest,
+  CopyVariation,
+  CreativeRequest,
+  Generation,
+  Influencer,
+  InfluencerRequest,
+  InputImage,
+  VideoRequest,
+  VideoStatus,
+  PhotoRequest,
+  Template,
+  ThumbDna,
+  ThumbRequest,
+  YoutubeVideo,
+  LedgerEntry,
+  PaymentEvent,
+  PaymentProduct,
+  Plan,
+  Profile,
+  Provider,
+  Tool,
+  ToolAccess,
+  ToolId,
+  Training,
+} from "../types";
+
+export interface SessionUser {
+  id: string;
+  email: string;
+}
+
+// Tudo o que as telas precisam do servidor. Há duas implementações:
+// Supabase (produção) e local (modo demonstração, sem servidor).
+export interface Backend {
+  mode: "supabase" | "demo";
+
+  // Autenticação
+  getSessionUser(): Promise<SessionUser | null>;
+  onAuthChange(cb: (user: SessionUser | null) => void): () => void;
+  signIn(email: string, password: string): Promise<void>;
+  signUp(fullName: string, email: string, password: string): Promise<void>;
+  resetPassword(email: string): Promise<void>;
+  signOut(): Promise<void>;
+
+  // Conta
+  getMyProfile(): Promise<Profile>;
+  updateMyProfile(patch: { full_name?: string; avatar_url?: string | null }): Promise<void>;
+  getMyAccess(): Promise<ToolAccess[]>;
+  listMyLedger(): Promise<LedgerEntry[]>;
+  listMyKeys(): Promise<ApiKeyInfo[]>;
+  saveKey(provider: Provider, key: string): Promise<void>;
+  deleteKey(provider: Provider): Promise<void>;
+
+  // Gerações e Biblioteca
+  listMyGenerations(opts?: { tool?: ToolId; savedOnly?: boolean; limit?: number }): Promise<Generation[]>;
+  updateGeneration(id: string, patch: { title?: string; saved?: boolean; hidden?: boolean }): Promise<void>;
+
+  // Criativos (Fase 2)
+  generateCreative(req: CreativeRequest): Promise<Generation>;
+  copyMasters(opts: { audience: string; count: number; model: string; context?: string }): Promise<CopyVariation[]>;
+  listTemplates(tool: ToolId): Promise<Template[]>;
+  setFavorite(templateId: string, favorite: boolean): Promise<void>;
+
+  // Thumbnails e Fotos Pro (Fase 3)
+  generateImage(req: ThumbRequest | PhotoRequest): Promise<Generation>;
+  analyzeThumbnail(opts: { reference: InputImage | null; reference_url: string | null; model: string }): Promise<ThumbDna>;
+  youtubeSearch(q: string): Promise<YoutubeVideo[]>;
+
+  // Robô de Copy e Assistente (Fase 4)
+  copyAngles(opts: { brief: CopyBrief; model: string; exclude?: string[] }): Promise<CopyAngle[]>;
+  writeCopy(opts: { brief: CopyBrief; model: string; angle: CopyAngle; previous?: { main: string; feedback: string } }): Promise<Generation>;
+  assistantChat(opts: { messages: ChatMessage[]; model: string }): Promise<string>;
+
+  // Páginas (Fase 5)
+  listPages(): Promise<Page[]>;
+  createPage(p: { name: string; html: string }): Promise<Page>;
+  savePage(id: string, patch: { name?: string; html?: string }): Promise<void>;
+  deletePage(id: string): Promise<void>;
+  publishPage(id: string, slug: string | null): Promise<Page>;
+  getPublishedPage(slug: string): Promise<{ name: string; html: string } | null>;
+  uploadAsset(image: InputImage, folder: "paginas" | "carrosseis" | "influencer"): Promise<string>;
+  generatePage(req: PageRequest): Promise<Page>;
+  editPageAi(opts: { model: string; instruction: string; css: string; html: string; scope: "page" | "section" }): Promise<PageEditResult>;
+  addPageSection(opts: { model: string; instruction: string; css: string; sections: string[]; about: string }): Promise<PageEditResult>;
+
+  // Carrosséis (Fase 6)
+  listCarousels(kind: CarouselKind): Promise<Carousel[]>;
+  createCarousel(c: Pick<Carousel, "kind" | "name" | "template" | "format" | "data" | "caption">): Promise<Carousel>;
+  saveCarousel(id: string, patch: Partial<Pick<Carousel, "name" | "format" | "data" | "caption">>): Promise<void>;
+  deleteCarousel(id: string): Promise<void>;
+  carouselScript(opts: { kind: CarouselKind; model: string; topic: string; copy: string; template: string; count: number; tone: string; cta: string; author: string; goal?: string }): Promise<CarouselScript>;
+  carouselCaption(opts: { model: string; slides: { title: string; body: string }[]; tone: string; cta: string }): Promise<string>;
+  carouselImage(opts: { kind: CarouselKind; model: string; prompt: string; aspect: Aspect }): Promise<Generation>;
+
+  // Influencer IA e Vídeos (Fase 7)
+  listInfluencers(): Promise<Influencer[]>;
+  listPublicInfluencers(): Promise<Influencer[]>;
+  getInfluencer(id: string): Promise<Influencer>;
+  createInfluencer(req: InfluencerRequest): Promise<Influencer>;
+  influencerPhoto(opts: { model: string; influencer_id: string; tag: string; style: string; instructions: string; product: InputImage | null }): Promise<Generation>;
+  updateInfluencer(id: string, patch: Partial<Pick<Influencer, "name" | "niche" | "bio" | "photos" | "cover_url" | "public">>): Promise<void>;
+  deleteInfluencer(id: string): Promise<void>;
+  cloneInfluencer(id: string): Promise<Influencer>;
+  videoScript(opts: { model: string; description: string; language: string; emotion: string }): Promise<string>;
+  startVideo(req: VideoRequest): Promise<Generation>;
+  videoStatus(generationId: string): Promise<VideoStatus>;
+
+  // Catálogo e conteúdo
+  getBranding(): Promise<Branding>;
+  listTools(): Promise<Tool[]>;
+  listPlans(): Promise<Plan[]>;
+  listTrainings(): Promise<Training[]>;
+
+  // Admin
+  adminOverview(): Promise<AdminOverview>;
+  adminListUsers(): Promise<AdminUser[]>;
+  adminUpdateUser(id: string, patch: { role?: Profile["role"]; status?: Profile["status"]; full_name?: string }): Promise<void>;
+  adminSetPlan(id: string, planId: string): Promise<void>;
+  adminAdjustCredits(id: string, delta: number, reason: string): Promise<void>;
+  adminSetUserTool(id: string, tool: ToolId, enabled: boolean): Promise<void>;
+  adminSavePlan(plan: Plan): Promise<void>;
+  adminDeletePlan(id: string): Promise<void>;
+  adminSaveTool(tool: Tool): Promise<void>;
+  adminSaveBranding(branding: Branding): Promise<void>;
+  adminUploadLogo(file: File): Promise<string>;
+  adminSaveTraining(t: Omit<Training, "id"> & { id?: string }): Promise<void>;
+  adminDeleteTraining(id: string): Promise<void>;
+  adminListTemplates(tool: ToolId): Promise<Template[]>;
+  adminSaveTemplate(t: Omit<Template, "id" | "uses" | "likes" | "favorite" | "created_at"> & { id?: string }): Promise<void>;
+  adminDeleteTemplate(id: string): Promise<void>;
+  adminUploadTemplateImage(file: File): Promise<string>;
+  adminListPaymentProducts(): Promise<PaymentProduct[]>;
+  adminSavePaymentProduct(p: Omit<PaymentProduct, "id"> & { id?: string }): Promise<void>;
+  adminDeletePaymentProduct(id: string): Promise<void>;
+  adminListPaymentEvents(): Promise<PaymentEvent[]>;
+  webhookUrl(provider: string): string;
+}

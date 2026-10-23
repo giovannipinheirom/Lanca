@@ -1,0 +1,115 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { backend, type SessionUser } from "../lib/backend";
+import { seedBranding } from "../lib/backend/seed";
+import type { Branding, Plan, Profile, Tool, ToolAccess, ToolId } from "../lib/types";
+
+type Theme = "light" | "dark";
+
+interface AppState {
+  ready: boolean;
+  user: SessionUser | null;
+  profile: Profile | null;
+  plan: Plan | null;
+  branding: Branding;
+  tools: Tool[];
+  plans: Plan[];
+  access: Record<string, ToolAccess>;
+  theme: Theme;
+  setTheme: (t: Theme) => void;
+  refresh: () => Promise<void>;
+  refreshBranding: () => Promise<void>;
+  toolById: (id: ToolId) => Tool | undefined;
+}
+
+const Ctx = createContext<AppState | null>(null);
+
+function readTheme(): Theme {
+  try {
+    const saved = localStorage.getItem("hubia-theme");
+    if (saved === "light" || saved === "dark") return saved;
+  } catch { /* sem armazenamento */ }
+  return "light";
+}
+
+// Aplica a marca (white label): cores, fonte de títulos e nome na aba
+function applyBranding(b: Branding) {
+  const root = document.documentElement;
+  root.style.setProperty("--primary", b.primary_color);
+  root.style.setProperty("--accent", b.accent_color);
+  root.style.setProperty("--font-brand", `"${b.font_display}"`);
+  document.title = b.app_name;
+  const id = "brand-font";
+  const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(b.font_display)}:wght@400;600;700;800&display=swap`;
+  let link = document.getElementById(id) as HTMLLinkElement | null;
+  if (!link) {
+    link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    document.head.appendChild(link);
+  }
+  if (link.href !== href) link.href = href;
+}
+
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [ready, setReady] = useState(false);
+  const [user, setUser] = useState<SessionUser | null>(null);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const [branding, setBranding] = useState<Branding>(seedBranding);
+  const [tools, setTools] = useState<Tool[]>([]);
+  const [plans, setPlans] = useState<Plan[]>([]);
+  const [access, setAccess] = useState<Record<string, ToolAccess>>({});
+  const [theme, setThemeState] = useState<Theme>(readTheme);
+
+  useEffect(() => {
+    document.documentElement.classList.toggle("dark", theme === "dark");
+    try { localStorage.setItem("hubia-theme", theme); } catch { /* sem armazenamento */ }
+  }, [theme]);
+
+  const refreshBranding = useCallback(async () => {
+    const b = await backend.getBranding();
+    setBranding(b);
+    applyBranding(b);
+  }, []);
+
+  const refresh = useCallback(async () => {
+    const [t, p] = await Promise.all([backend.listTools(), backend.listPlans()]);
+    setTools(t);
+    setPlans(p);
+    const u = await backend.getSessionUser();
+    setUser(u);
+    if (u) {
+      const [prof, acc] = await Promise.all([backend.getMyProfile(), backend.getMyAccess()]);
+      setProfile(prof);
+      setAccess(Object.fromEntries(acc.map((a) => [a.tool_id, a])));
+    } else {
+      setProfile(null);
+      setAccess({});
+    }
+  }, []);
+
+  useEffect(() => {
+    applyBranding(seedBranding);
+    Promise.all([refreshBranding(), refresh()])
+      .catch(() => { /* telas mostram o erro ao tentar de novo */ })
+      .finally(() => setReady(true));
+    return backend.onAuthChange(() => {
+      refresh().catch(() => {});
+    });
+  }, [refresh, refreshBranding]);
+
+  const value = useMemo<AppState>(() => ({
+    ready, user, profile, branding, tools, plans, access, theme,
+    plan: plans.find((p) => p.id === profile?.plan_id) ?? null,
+    setTheme: setThemeState,
+    refresh, refreshBranding,
+    toolById: (id) => tools.find((t) => t.id === id),
+  }), [ready, user, profile, branding, tools, plans, access, theme, refresh, refreshBranding]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+export function useApp() {
+  const v = useContext(Ctx);
+  if (!v) throw new Error("useApp fora do AppProvider");
+  return v;
+}

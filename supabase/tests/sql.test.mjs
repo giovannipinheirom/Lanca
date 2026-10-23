@@ -1,0 +1,209 @@
+// Roda as migrações num Postgres local (PGlite) com um "Supabase de mentira"
+// (schemas auth e storage, papéis anon/authenticated) e testa regras de acesso e créditos.
+import { PGlite } from "@electric-sql/pglite";
+import { readFileSync } from "node:fs";
+
+const root = process.argv[2] ?? process.cwd();
+const db = new PGlite();
+let failures = 0;
+const ok = (cond, label) => { console.log(`${cond ? "OK  " : "FAIL"} ${label}`); if (!cond) failures++; };
+const expectError = async (sql, params, match, label) => {
+  try { await db.query(sql, params); ok(false, `${label} (deveria falhar)`); }
+  catch (e) { ok(match.test(e.message), `${label} -> ${e.message}`); }
+};
+
+await db.exec(`
+  create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
+  grant usage on schema public to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on tables to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on functions to anon, authenticated, service_role;
+  alter default privileges in schema public grant all on sequences to anon, authenticated, service_role;
+
+  create schema auth;
+  create table auth.users (id uuid primary key, email text, raw_user_meta_data jsonb default '{}');
+  create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema auth to anon, authenticated; grant execute on function auth.uid() to anon, authenticated;
+
+  create schema storage;
+  create table storage.buckets (id text primary key, name text, public boolean);
+  create table storage.objects (id serial primary key, bucket_id text, name text);
+  alter table storage.objects enable row level security;
+  create function storage.foldername(name text) returns text[] language sql immutable as $$ select string_to_array(name, '/') $$;
+  grant usage on schema storage to anon, authenticated;
+`);
+
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql"]) {
+  try {
+    // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
+    await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
+    ok(true, `migração ${f}`);
+  } catch (e) {
+    ok(false, `migração ${f}: ${e.message}`);
+    process.exit(1);
+  }
+}
+
+const ADMIN = "00000000-0000-0000-0000-000000000001";
+const USER = "00000000-0000-0000-0000-000000000002";
+await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'admin@x.com', '{"full_name":"Admin"}'), ($2, 'cliente@x.com', '{}')`, [ADMIN, USER]);
+const prof = (await db.query("select id, role, plan_id, credits, full_name from profiles order by email")).rows;
+ok(prof.find((p) => p.id === ADMIN)?.role === "admin", "primeiro usuário vira admin");
+ok(prof.find((p) => p.id === USER)?.role === "user" && prof.find((p) => p.id === USER)?.full_name === "cliente", "segundo usuário é cliente com nome do e-mail");
+
+// --- Como o cliente logado (papel authenticated) ---
+const asUser = async (id, fn) => {
+  await db.exec(`set role authenticated; select set_config('request.jwt.claim.sub', '${id}', false);`);
+  try { await fn(); } finally { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false);`); }
+};
+
+await asUser(USER, async () => {
+  const acc = (await db.query("select * from my_tool_access() order by tool_id")).rows;
+  ok(acc.find((a) => a.tool_id === "criativos")?.status === "trial" && acc.find((a) => a.tool_id === "criativos")?.trials_left === 2, "cliente Free tem 2 gerações grátis em Criativos");
+  ok(acc.find((a) => a.tool_id === "slides")?.status === "trial", "Slides liberado (1 geração grátis no Free)");
+  await expectError("select grant_credits($1, 1000, 'hack')", [USER], /permission denied/, "cliente NÃO consegue se dar créditos");
+  await expectError("select start_generation($1, 'criativos')", [USER], /permission denied/, "cliente NÃO chama start_generation direto");
+  await expectError("select tool_access($1, 'criativos')", [USER], /permission denied/, "cliente NÃO consulta acesso de outros");
+  await expectError("select admin_adjust_credits($1, 500, 'x')", [USER], /FORBIDDEN/, "cliente NÃO usa ajuste de admin");
+  await db.query("update profiles set credits = 99999, role = 'admin', full_name = 'Novo Nome' where id = $1", [USER]);
+  const me = (await db.query("select credits, role, full_name from profiles where id = $1", [USER])).rows[0];
+  ok(me.credits === 0 && me.role === "user" && me.full_name === "Novo Nome", "cliente muda o nome, mas não créditos nem papel");
+  const others = (await db.query("select id from profiles")).rows;
+  ok(others.length === 1, "cliente só enxerga o próprio perfil");
+  const brand = (await db.query("select app_name from branding")).rows;
+  ok(brand[0]?.app_name === "Hub IA", "marca é legível");
+});
+
+// Chave de API: cliente vê o final, não o texto cifrado
+await db.query("insert into api_keys (user_id, provider, ciphertext, last4) values ($1, 'google', 'segredo-cifrado', 'abcd')", [USER]);
+await asUser(USER, async () => {
+  const k = (await db.query("select provider, last4 from api_keys")).rows;
+  ok(k.length === 1 && k[0].last4 === "abcd", "cliente vê provedor e final da chave");
+  await expectError("select ciphertext from api_keys", [], /permission denied/, "cliente NÃO lê a chave cifrada");
+});
+
+// --- Como o servidor (Edge Function com chave de serviço = superusuário aqui) ---
+const start = (tool = "criativos") => db.query("select * from start_generation($1, $2, 'teste', 'image')", [USER, tool]);
+const g1 = (await start()).rows[0];
+const g2 = (await start()).rows[0];
+ok(g1.mode === "trial" && g2.mode === "trial" && g1.credits_spent === 0, "2 gerações grátis não gastam créditos");
+await expectError("select * from start_generation($1, 'criativos', 't', 'image')", [USER], /TOOL_LOCKED/, "terceira geração sem plano é bloqueada");
+
+await db.query("select admin_set_plan($1, 'premium')", [USER]);
+let credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
+ok(credits === 1000, "plano Premium dá 1000 créditos");
+const g3 = (await start()).rows[0];
+credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
+ok(g3.mode === "plan" && g3.credits_spent === 2 && credits === 998, "geração no Premium desconta 2 créditos");
+await db.query("select refund_generation($1)", [g3.id]);
+credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
+ok(credits === 1000, "falha devolve os créditos");
+
+await db.query("update profiles set credits = 1 where id = $1", [USER]);
+await expectError("select * from start_generation($1, 'criativos', 't', 'image')", [USER], /NO_CREDITS/, "sem créditos suficientes bloqueia");
+
+await db.query("select admin_set_plan($1, 'basico')", [USER]);
+const g4 = (await start("fotos")).rows[0];
+ok(g4.mode === "plan" && g4.credits_spent === 0, "plano Básico (chave própria) não gasta créditos");
+
+// Cliente pode esconder/salvar a geração, mas não mexer no custo
+await asUser(USER, async () => {
+  await db.query("update generations set saved = true, hidden = false where id = $1", [g4.id]);
+  const row = (await db.query("select saved from generations where id = $1", [g4.id])).rows[0];
+  ok(row?.saved === true, "cliente salva a geração na biblioteca");
+  await expectError("update generations set credits_spent = 0 where id = $1", [g4.id], /permission denied/, "cliente NÃO altera custo da geração");
+});
+
+// Admin pela interface
+await asUser(ADMIN, async () => {
+  await db.query("select admin_adjust_credits($1, 50, 'bônus')", [USER]);
+  const all = (await db.query("select count(*)::int as n from profiles")).rows[0].n;
+  ok(all === 2, "admin enxerga todos os clientes");
+  const ov = (await db.query("select * from admin_overview")).rows[0];
+  ok(Number(ov.total_users) === 2 && Number(ov.mrr_cents) === 4700, "visão geral do admin (clientes e receita)");
+  await db.query("insert into templates (tool_id, name, image_url) values ('fotos', 'Teste', 'https://x/y.png')");
+});
+
+// Curtidas dos modelos
+const t = (await db.query("select id from templates where name = 'Teste'")).rows[0];
+await asUser(USER, async () => {
+  await db.query("insert into template_favorites (user_id, template_id) values ($1, $2)", [USER, t.id]);
+});
+ok((await db.query("select likes from templates where id = $1", [t.id])).rows[0].likes === 1, "favoritar soma curtida");
+await asUser(USER, async () => {
+  await db.query("delete from template_favorites where template_id = $1", [t.id]);
+});
+ok((await db.query("select likes from templates where id = $1", [t.id])).rows[0].likes === 0, "desfavoritar tira curtida");
+
+// --- Fase 5: Páginas ---
+const USER2 = "00000000-0000-0000-0000-000000000003";
+await db.query("insert into auth.users (id, email) values ($1, 'outro@x.com')", [USER2]);
+const charge = (user, cost = 1) => db.query("select charge_tool_credits($1, 'paginas', $2, 'Edição de página') as n", [user, cost]);
+
+ok((await charge(USER)).rows[0].n === 0, "edição com IA no plano Básico (chave própria) não gasta créditos");
+await db.query("select admin_set_plan($1, 'premium')", [USER]);
+const before = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
+ok((await charge(USER)).rows[0].n === 1, "edição com IA no Premium cobra 1 crédito");
+ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === before - 1, "crédito da edição sai do saldo");
+await expectError("select charge_tool_credits($1, 'paginas', 1, 'x')", [USER2], /EDIT_NEEDS_ACCESS/, "quem só tem geração grátis não edita com IA");
+await db.query("insert into generations (user_id, tool_id, mode) values ($1, 'paginas', 'trial')", [USER2]);
+await expectError("select charge_tool_credits($1, 'paginas', 1, 'x')", [USER2], /TOOL_LOCKED/, "sem acesso às Páginas a edição é bloqueada");
+await asUser(USER, async () => {
+  await expectError("select charge_tool_credits($1, 'paginas', 1, 'x')", [USER], /permission denied/, "cliente NÃO chama a cobrança direto");
+  await db.query("insert into pages (user_id, name, html, slug) values ($1, 'Minha página', '<h1>Oi</h1>', 'minha-pagina')", [USER]);
+  ok((await db.query("select id from pages")).rows.length === 1, "cliente cria e vê a própria página");
+});
+await asUser(USER2, async () => {
+  ok((await db.query("select id from pages")).rows.length === 0, "outro cliente NÃO vê a página");
+  await expectError("insert into pages (user_id, name) values ($1, 'x')", ["00000000-0000-0000-0000-000000000002"], /row-level security/, "cliente NÃO cria página em nome de outro");
+});
+await db.exec("set role anon");
+ok((await db.query("select * from published_page('minha-pagina')")).rows.length === 0, "página não publicada não abre pelo link");
+await db.exec("reset role");
+await db.query("update pages set published = true where slug = 'minha-pagina'");
+await db.exec("set role anon");
+const pub = (await db.query("select * from published_page('Minha-Pagina')")).rows;
+ok(pub.length === 1 && pub[0].html === "<h1>Oi</h1>", "página publicada abre pelo link, sem login");
+ok((await db.query("select * from pages")).rows.length === 0, "visitante NÃO lê a tabela de páginas");
+await db.exec("reset role");
+await expectError("insert into pages (user_id, slug) values ($1, 'X Y')", [USER], /check constraint/, "endereço da página só aceita letras minúsculas, números e hífen");
+
+// --- Fase 6: Carrosséis ---
+await asUser(USER, async () => {
+  await db.query(`insert into carousels (user_id, name, format, data) values ($1, 'Meu carrossel', '4:5', '{"slides":[]}')`, [USER]);
+  ok((await db.query("select id from carousels")).rows.length === 1, "cliente cria e vê o próprio carrossel");
+  await expectError("insert into carousels (user_id, format) values ($1, '2:1')", [USER], /check constraint/, "formato de carrossel inválido é recusado");
+});
+await asUser(USER2, async () => {
+  ok((await db.query("select id from carousels")).rows.length === 0, "outro cliente NÃO vê o carrossel");
+  ok((await db.query("update carousels set name = 'x' where user_id = $1 returning id", [USER])).rows.length === 0, "outro cliente NÃO altera o carrossel");
+});
+await db.exec("set role anon");
+ok((await db.query("select * from carousels")).rows.length === 0, "visitante NÃO lê carrosséis");
+await db.exec("reset role");
+
+// --- Fase 7: Influencer IA ---
+await asUser(USER, async () => {
+  await db.query("insert into influencers (user_id, name, public) values ($1, 'Maya', true)", [USER]);
+  const row = (await db.query("select public from influencers where name = 'Maya'")).rows[0];
+  ok(row?.public === false, "cliente NÃO publica influencer na biblioteca da plataforma");
+});
+await asUser(ADMIN, async () => {
+  await db.query("insert into influencers (user_id, name, public) values ($1, 'Pronta', true)", [ADMIN]);
+  ok((await db.query("select public from influencers where name = 'Pronta'")).rows[0]?.public === true, "admin publica influencer pronto");
+});
+await asUser(USER2, async () => {
+  const names = (await db.query("select name from influencers order by name")).rows.map((r) => r.name);
+  ok(names.length === 1 && names[0] === "Pronta", "outro cliente vê só os influencers prontos, não os de outros clientes");
+  ok((await db.query("update influencers set name = 'x' where name = 'Pronta' returning id")).rows.length === 0, "cliente NÃO altera influencer pronto");
+});
+await expectError("insert into influencers (user_id, name, age) values ($1, 'Teen', 15)", [USER], /check constraint/, "influencer precisa ter 18 anos ou mais");
+
+// --- Fase 8: Slides ---
+await asUser(USER, async () => {
+  await db.query("insert into carousels (user_id, name, format, kind) values ($1, 'Minha aula', '16:9', 'slides')", [USER]);
+  ok((await db.query("select kind from carousels where name = 'Minha aula'")).rows[0]?.kind === "slides", "apresentação de slides fica na mesma tabela, com kind = slides");
+  await expectError("insert into carousels (user_id, kind) values ($1, 'video')", [USER], /check constraint/, "tipo inválido é recusado");
+});
+
+console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");
+process.exit(failures ? 1 : 0);

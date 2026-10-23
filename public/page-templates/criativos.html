@@ -1,0 +1,750 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Criativos Ilimitados com IA | Escale seus Anúncios sem Designer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #6d5efc;
+      --primary-hover: #5848eb;
+      --primary-glow: rgba(109, 94, 252, 0.25);
+      --primary-contrast: #ffffff;
+      --bg: #0b0b10;
+      --surface: #14141e;
+      --surface-card: #191826;
+      --surface-border: #262438;
+      --text: #f3f3f8;
+      --muted: #9f9cb8;
+      --accent: #22c55e;
+      --radius: 14px;
+      --font-title: 'Space Grotesk', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    section {
+      padding: 72px 0;
+      position: relative;
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-title);
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(109, 94, 252, 0.12);
+      border: 1px solid rgba(109, 94, 252, 0.35);
+      color: #b5acff;
+      padding: 6px 16px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      margin-bottom: 20px;
+    }
+
+    .badge-dot {
+      width: 8px;
+      height: 8px;
+      background: var(--accent);
+      border-radius: 50%;
+      box-shadow: 0 0 10px var(--accent);
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 32px;
+      border-radius: var(--radius);
+      font-weight: 700;
+      font-size: 1.05rem;
+      text-decoration: none;
+      transition: all 0.25s ease;
+      cursor: pointer;
+      text-align: center;
+      width: 100%;
+    }
+
+    .btn-primary {
+      background: var(--primary);
+      color: var(--primary-contrast);
+      box-shadow: 0 10px 30px var(--primary-glow);
+    }
+
+    .btn-primary:hover {
+      background: var(--primary-hover);
+      box-shadow: 0 14px 40px rgba(109, 94, 252, 0.45);
+      transform: translateY(-2px);
+    }
+
+    .card {
+      background: var(--surface-card);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 28px;
+      transition: border-color 0.2s ease, transform 0.2s ease;
+    }
+
+    .card:hover {
+      border-color: rgba(109, 94, 252, 0.5);
+      transform: translateY(-3px);
+    }
+
+    .glow-bg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: 500px;
+      height: 500px;
+      background: radial-gradient(circle, var(--primary-glow) 0%, transparent 70%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .section-header {
+      text-align: center;
+      max-width: 680px;
+      margin: 0 auto 52px auto;
+    }
+
+    .section-header h2 {
+      font-size: clamp(1.8rem, 3.5vw, 2.5rem);
+      margin-bottom: 14px;
+    }
+
+    .section-header p {
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    .grid-3 { display: grid; grid-template-columns: 1fr; gap: 24px; }
+    .grid-4 { display: grid; grid-template-columns: 1fr; gap: 18px; }
+
+    /* Hero */
+    .hero {
+      padding: 90px 0 70px 0;
+      text-align: center;
+    }
+    .hero h1 {
+      font-size: clamp(2.2rem, 5.2vw, 3.8rem);
+      font-weight: 800;
+      margin-bottom: 20px;
+      letter-spacing: -0.02em;
+    }
+    .hero h1 span {
+      background: linear-gradient(135deg, #ffffff 30%, #a49aff 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .hero p {
+      font-size: clamp(1.05rem, 2vw, 1.25rem);
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0 auto 34px auto;
+    }
+    .hero-cta {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      align-items: center;
+      max-width: 440px;
+      margin: 0 auto;
+    }
+    .hero-subcta {
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+    .hero-preview {
+      margin-top: 50px;
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: 20px;
+      padding: 16px;
+      box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.7);
+    }
+    .preview-inner {
+      background: #0f0e17;
+      border: 1px dashed var(--surface-border);
+      border-radius: 12px;
+      padding: 40px 20px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 14px;
+      align-items: center;
+    }
+    .mock-card {
+      background: linear-gradient(145deg, #1f1d33 0%, #151322 100%);
+      border: 1px solid #312e4f;
+      border-radius: 8px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--muted);
+    }
+    .mock-format {
+      background: rgba(109, 94, 252, 0.2);
+      color: #c0b8ff;
+      padding: 3px 8px;
+      border-radius: 4px;
+      font-weight: 700;
+      font-size: 0.7rem;
+    }
+    .mock-rect {
+      width: 100%;
+      background: #25233d;
+      border-radius: 4px;
+    }
+
+    /* Dores */
+    .pain-card {
+      background: rgba(25, 24, 38, 0.7);
+      border-left: 3px solid #ef4444;
+    }
+    .pain-card h3 {
+      font-size: 1.15rem;
+      margin-bottom: 8px;
+      color: #fecaca;
+    }
+
+    /* Mecanismo / Features */
+    .feature-icon {
+      width: 46px;
+      height: 46px;
+      background: rgba(109, 94, 252, 0.15);
+      border: 1px solid rgba(109, 94, 252, 0.4);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: #b5acff;
+      margin-bottom: 18px;
+    }
+    .feature-card h3 {
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+    }
+    .feature-card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Formatos */
+    .format-box {
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      text-align: center;
+      background: var(--surface);
+    }
+    .format-ratio {
+      font-size: 2rem;
+      font-family: var(--font-title);
+      font-weight: 700;
+      color: var(--primary);
+      margin-bottom: 6px;
+    }
+
+    /* Como Funciona */
+    .step-number {
+      font-size: 1.8rem;
+      font-family: var(--font-title);
+      font-weight: 800;
+      color: #6d5efc;
+      opacity: 0.6;
+      margin-bottom: 10px;
+    }
+
+    /* Oferta / Pricing */
+    .pricing-card {
+      background: linear-gradient(160deg, #1a182e 0%, #12111c 100%);
+      border: 1px solid rgba(109, 94, 252, 0.4);
+      border-radius: 20px;
+      padding: 36px 28px;
+      text-align: center;
+      position: relative;
+      box-shadow: 0 0 50px rgba(109, 94, 252, 0.15);
+    }
+    .pricing-tag {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      padding: 4px 16px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+    .price {
+      font-size: 2.8rem;
+      font-family: var(--font-title);
+      font-weight: 800;
+      color: #fff;
+      margin: 20px 0 6px 0;
+    }
+    .price-period {
+      font-size: 0.95rem;
+      color: var(--muted);
+      margin-bottom: 26px;
+    }
+    .checklist {
+      list-style: none;
+      text-align: left;
+      margin-bottom: 30px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .checklist li {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.95rem;
+      color: #d1cde8;
+    }
+    .check-icon {
+      color: var(--accent);
+      flex-shrink: 0;
+    }
+
+    /* Depoimentos */
+    .quote-box {
+      background: var(--surface);
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      padding: 24px;
+      font-style: italic;
+    }
+    .quote-box p {
+      color: #c9c6de;
+      margin-bottom: 14px;
+      font-size: 0.95rem;
+    }
+    .quote-author {
+      font-style: normal;
+      font-weight: 600;
+      font-size: 0.85rem;
+      color: var(--primary);
+    }
+
+    /* FAQ */
+    .faq-item {
+      border: 1px solid var(--surface-border);
+      border-radius: var(--radius);
+      background: var(--surface);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    .faq-item summary {
+      padding: 20px;
+      cursor: pointer;
+      font-weight: 600;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+    .faq-item summary::after {
+      content: '+';
+      font-size: 1.4rem;
+      color: var(--primary);
+      transition: transform 0.2s ease;
+    }
+    .faq-item[open] summary::after {
+      content: '−';
+    }
+    .faq-item p {
+      padding: 0 20px 20px 20px;
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Footer */
+    footer {
+      border-top: 1px solid var(--surface-border);
+      padding: 40px 0;
+      text-align: center;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+      .btn { width: auto; }
+      .hero-cta { flex-direction: column; }
+    }
+
+    @media (min-width: 1024px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+      section { padding: 90px 0; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <header class="hero" data-section="Hero">
+    <div class="glow-bg"></div>
+    <div class="container" style="position: relative; z-index: 1;">
+      <div class="badge">
+        <span class="badge-dot"></span>
+        Novo Motor de IA para Anúncios
+      </div>
+      <h1>Criativos Ilimitados, <span>Custo Zero por Arte.</span></h1>
+      <p>Gere anúncios profissionais em imagem em segundos. Clone criativos validados, mantenha seu rosto fiel e produza variações em escala sem depender de designers.</p>
+      
+      <div class="hero-cta">
+        <a href="#oferta" class="btn btn-primary">Comece a Gerar Criativos Agora</a>
+        <span class="hero-subcta">🔒 Sem fidelidade • Cancele quando quiser</span>
+      </div>
+
+      <div class="hero-preview">
+        <div class="preview-inner">
+          <div class="mock-card">
+            <span class="mock-format">Feed (1:1)</span>
+            <div class="mock-rect" style="height: 90px;"></div>
+            <span>Variação de Gancho #1</span>
+          </div>
+          <div class="mock-card">
+            <span class="mock-format">Stories (9:16)</span>
+            <div class="mock-rect" style="height: 120px;"></div>
+            <span>Clone Validado #2</span>
+          </div>
+          <div class="mock-card">
+            <span class="mock-format">Feed (4:5)</span>
+            <div class="mock-rect" style="height: 105px;"></div>
+            <span>Rosto Fiel IA #3</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- DORES -->
+  <section data-section="Dores">
+    <div class="container">
+      <div class="section-header">
+        <h2>Por que seus anúncios continuam caros e travados?</h2>
+        <p>A escala das suas campanhas não depende do tráfego. Depende do volume de criativos que você consegue testar sem falir.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card pain-card">
+          <h3>Designer caro e com fila de espera</h3>
+          <p>Você paga por arte avulsa ou um fixo alto por mês para receber 3 criativos por semana com dias de atraso.</p>
+        </div>
+        <div class="card pain-card">
+          <h3>Fadiga de anúncios constante</h3>
+          <p>O Meta e o TikTok cansam seus criativos em poucos dias. Sem novas variações imediatas, seu ROI despenca.</p>
+        </div>
+        <div class="card pain-card">
+          <h3>Criativos feios de IAs genéricas</h3>
+          <p>IAs convencionais mudam o seu rosto, criam textos sem sentido e entregam artes que não respeitam a anatomia de um anúncio de alta conversão.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MECANISMO -->
+  <section data-section="Mecanismo" style="background: var(--surface);">
+    <div class="container">
+      <div class="section-header">
+        <div class="badge">A Solução Definitiva</div>
+        <h2>O poder de uma agência inteira de design dentro de um painel</h2>
+        <p>Desenvolvido exclusivamente para infoprodutores, afiliados, e-commerces e gestores de tráfego que precisam de volume e velocidade.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M16 16v1a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v1"/><rect x="8" y="8" width="12" height="12" rx="2"/></svg>
+          </div>
+          <h3>Clone de Criativos</h3>
+          <p>Suba uma imagem de um anúncio que já performa no mercado. O motor reinterpreta o padrão visual, estrutura e copy em um design 100% original.</p>
+        </div>
+
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="8" r="5"/><path d="M20 21a8 8 0 1 0-16 0"/></svg>
+          </div>
+          <h3>Rosto Fiel com sua Foto</h3>
+          <p>Treine a IA com uma única foto sua ou do seu expert. Gere centenas de criativos mantendo traços faciais impecáveis e realistas.</p>
+        </div>
+
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg>
+          </div>
+          <h3>Geração em Lote</h3>
+          <p>Crie 10, 20 ou 50 variações de uma só vez. Altere headlines, contrastes, ângulos e cores em um clique para nunca mais sofrer com fadiga de anúncio.</p>
+        </div>
+
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+          </div>
+          <h3>Galeria de Modelos Testados</h3>
+          <p>Acesse centenas de templates validados em múltiplos nichos. Basta trocar o texto e o produto para colocar no ar em segundos.</p>
+        </div>
+
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+          <h3>Renderização Instantânea</h3>
+          <p>Nada de esperar horas. Nossos servidores dedicados entregam artes prontas para veiculação em alta resolução em menos de 10 segundos.</p>
+        </div>
+
+        <div class="card feature-card">
+          <div class="feature-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 2v20M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
+          </div>
+          <h3>Custo Zero por Arte</h3>
+          <p>Esqueça créditos ocultos ou cobranças por exportação. Crie quantas imagens precisar dentro do seu plano mensal.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FORMATOS -->
+  <section data-section="Formatos">
+    <div class="container">
+      <div class="section-header">
+        <h2>Pronto para todos os canais de tráfego pago</h2>
+        <p>Exporte diretamente no formato ideal para cada posicionamento do Facebook, Instagram, TikTok e Google.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="format-box">
+          <div class="format-ratio">4:5</div>
+          <h3 style="margin-bottom: 8px;">Feed Otimizado</h3>
+          <p style="color: var(--muted); font-size: 0.9rem;">Maior ocupação de tela nos Feeds do Instagram e Facebook para maximizar o CTR.</p>
+        </div>
+        <div class="format-box">
+          <div class="format-ratio">9:16</div>
+          <h3 style="margin-bottom: 8px;">Stories & Reels</h3>
+          <p style="color: var(--muted); font-size: 0.9rem;">Layout vertical imersivo sem cortes indesejados nas bordas de segurança.</p>
+        </div>
+        <div class="format-box">
+          <div class="format-ratio">1:1</div>
+          <h3 style="margin-bottom: 8px;">Quadrado Clássico</h3>
+          <p style="color: var(--muted); font-size: 0.9rem;">Ideal para carrosséis, feeds de desktop e anúncios de catálogo dinâmico.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- COMO FUNCIONA -->
+  <section data-section="ComoFunciona" style="background: var(--surface);">
+    <div class="container">
+      <div class="section-header">
+        <h2>Como colocar novos criativos no ar hoje</h2>
+        <p>3 passos simples entre você e dezenas de variações prontas para tráfego.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card">
+          <div class="step-number">01</div>
+          <h3 style="margin-bottom: 8px;">Escolha o Padrão</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Suba uma referência que deseja clonar ou selecione um template da nossa biblioteca segmentada por nicho.</p>
+        </div>
+        <div class="card">
+          <div class="step-number">02</div>
+          <h3 style="margin-bottom: 8px;">Defina a Identidade</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Insira a sua foto de rosto (opcional), suas cores e seu texto de gancho. Escolha os formatos desejados.</p>
+        </div>
+        <div class="card">
+          <div class="step-number">03</div>
+          <h3 style="margin-bottom: 8px;">Gere em Lote e Exporte</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">A IA gera múltiplos ângulos em segundos. Faça o download em resolução máxima e suba direto no seu Gerenciador de Anúncios.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPOIMENTOS -->
+  <section data-section="Depoimentos">
+    <div class="container">
+      <div class="section-header">
+        <h2>O que dizem os anunciantes que já migraram</h2>
+        <p>Feedbacks reais de profissionais que escalam tráfego todos os dias.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="quote-box">
+          <p>"[Exemplo — troque por um depoimento real: A funcionalidade de manter o mesmo rosto nos criativos salvou minha operação de infoproduto. Reduzi meu custo com designer em 80% logo no primeiro mês.]"</p>
+          <div class="quote-author">— Gestor de Tráfego Direto</div>
+        </div>
+        <div class="quote-box">
+          <p>"[Exemplo — troque por um depoimento real: O gerador em lote me permite testar 15 variações de gancho no mesmo dia. A fadiga de anúncio deixou de ser um gargalo para escalar minhas vendas.]"</p>
+          <div class="quote-author">— Especialista em E-commerce</div>
+        </div>
+        <div class="quote-box">
+          <p>"[Exemplo — troque por um depoimento real: Conseguir clonar referências que já funcionam no mercado e adaptar para o meu nicho em 2 minutos acelerou nossa validação de ofertas.]"</p>
+          <div class="quote-author">— Coprodutor Digital</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFERTA -->
+  <section data-section="Oferta" id="oferta">
+    <div class="glow-bg"></div>
+    <div class="container" style="position: relative; z-index: 1;">
+      <div class="section-header">
+        <div class="badge">Acesso Mensal</div>
+        <h2>Escolha escalar sem limites de criativos</h2>
+        <p>Economize tempo, corte custos com artes e tenha sempre novos testes prontos para rodar.</p>
+      </div>
+
+      <div style="max-width: 520px; margin: 0 auto;">
+        <div class="pricing-card">
+          <div class="pricing-tag">Plano Mensal Ilimitado</div>
+          <div class="price">[PREÇO]<span style="font-size: 1.1rem; font-weight: 500; color: var(--muted);">/mês</span></div>
+          <div class="price-period">Acesso imediato à plataforma de IA</div>
+
+          <ul class="checklist">
+            <li>
+              <span class="check-icon">✓</span>
+              <span><strong>Geração ilimitada de imagens</strong> sem custo extra</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span><strong>Clonagem de criativos</strong> validados</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span><strong>Rosto fiel com IA</strong> usando sua foto</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span><strong>Geração em lote</strong> com múltiplos ganchos</span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span>Exportação em <strong>4:5, 9:16 e 1:1</strong></span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span>Acesso total à <strong>Galeria de Modelos</strong></span>
+            </li>
+            <li>
+              <span class="check-icon">✓</span>
+              <span>Cancelamento fácil a qualquer momento</span>
+            </li>
+          </ul>
+
+          <a href="#oferta" class="btn btn-primary" style="width: 100%;">Garantir Meu Acesso Agora</a>
+          <p style="font-size: 0.8rem; color: var(--muted); margin-top: 14px;">Sem fidelidade. Cancele com um clique pelo painel.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- GARANTIA -->
+  <section data-section="Garantia" style="background: var(--surface);">
+    <div class="container">
+      <div class="card" style="max-width: 760px; margin: 0 auto; text-align: center; border-color: rgba(109, 94, 252, 0.3);">
+        <svg width="48" height="48" fill="none" stroke="#6d5efc" stroke-width="2" viewBox="0 0 24 24" style="margin: 0 auto 16px auto;"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <h3 style="font-size: 1.5rem; margin-bottom: 12px;">Teste sem risco</h3>
+        <p style="color: var(--muted); font-size: 0.95rem; max-width: 580px; margin: 0 auto;">
+          Entre na plataforma, gere seus primeiros criativos em lote e teste nas suas campanhas. Se por qualquer motivo não fizer sentido para a sua operação, você conta com o cancelamento imediato conforme nossa política de assinatura.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section data-section="FAQ">
+    <div class="container">
+      <div class="section-header">
+        <h2>Perguntas Frequentes</h2>
+        <p>Tire suas dúvidas antes de começar a gerar seus criativos.</p>
+      </div>
+
+      <div style="max-width: 760px; margin: 0 auto;">
+        <details class="faq-item">
+          <summary>Como funciona a geração ilimitada?</summary>
+          <p>Você pode criar quantas imagens e variações de anúncios precisar ao longo do mês, sem cobrança extra por arte e sem comprar pacotes de créditos avulsos.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>A IA realmente mantém o meu rosto fiel?</summary>
+          <p>Sim! Nossa ferramenta possui um módulo dedicado de consistência facial. Basta carregar sua foto para que o sistema gere novos cenários, poses e anúncios preservando a sua identidade.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Como funciona a clonagem de criativos?</summary>
+          <p>Você faz upload de um anúncio que identificou na biblioteca de anúncios e nossa IA analisa o enquadramento, hierarquia visual e estilo, recriando uma versão inédita pronta para o seu nicho.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Em quais formatos recebo os arquivos?</summary>
+          <p>Você pode exportar diretamente em 1:1 (quadrado), 4:5 (feed estendido) e 9:16 (Stories/Reels/TikTok) em alta resolução, prontos para subir na sua plataforma de anúncios.</p>
+        </details>
+
+        <details class="faq-item">
+          <summary>Existe fidelidade ou contrato longo?</summary>
+          <p>Não. Os planos são mensais recorrentes. Você pode cancelar sua renovação a qualquer momento sem burocracia ou multas.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer data-section="Footer">
+    <div class="container">
+      <p style="font-weight: 700; color: #fff; margin-bottom: 6px;">Criativos ilimitados, custo zero</p>
+      <p style="margin-bottom: 14px;">Plataforma de inteligência artificial aplicada à escala de tráfego pago.</p>
+      <p style="font-size: 0.78rem; opacity: 0.7;">Todos os direitos reservados. Este site não é afiliado ao Facebook, Google ou Meta Platforms, Inc.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

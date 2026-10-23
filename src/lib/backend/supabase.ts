@@ -1,0 +1,336 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+import type { Backend, SessionUser } from "./types";
+import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
+
+// Chama uma Edge Function e transforma a resposta de erro em GenerationError
+async function invoke<T>(sb: SupabaseClient, name: string, body: object): Promise<T> {
+  const { data, error } = await sb.functions.invoke(name, { body });
+  if (error) {
+    const payload = await (error as { context?: Response }).context?.json?.().catch(() => null);
+    throw new GenerationError(payload?.error ?? "Não foi possível falar com o servidor. Tente de novo.", payload?.code);
+  }
+  if (data?.error) throw new GenerationError(data.error, data.code);
+  return data as T;
+}
+
+function must<T>(res: { data: T | null; error: { message: string } | null }): T {
+  if (res.error) throw new Error(res.error.message);
+  return res.data as T;
+}
+
+export function createSupabaseBackend(url: string, anonKey: string): Backend {
+  const sb: SupabaseClient = createClient(url, anonKey);
+
+  const uid = async () => {
+    const { data } = await sb.auth.getUser();
+    if (!data.user) throw new Error("Sessão expirada");
+    return data.user.id;
+  };
+
+  const toSession = (u: { id: string; email?: string } | null | undefined): SessionUser | null =>
+    u ? { id: u.id, email: u.email ?? "" } : null;
+
+  return {
+    mode: "supabase",
+
+    async getSessionUser() {
+      const { data } = await sb.auth.getSession();
+      return toSession(data.session?.user);
+    },
+    onAuthChange(cb) {
+      const { data } = sb.auth.onAuthStateChange((_e, session) => cb(toSession(session?.user)));
+      return () => data.subscription.unsubscribe();
+    },
+    async signIn(email, password) {
+      const { error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) throw new Error(error.message === "Invalid login credentials" ? "E-mail ou senha incorretos" : error.message);
+    },
+    async signUp(fullName, email, password) {
+      const { error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+      if (error) throw new Error(error.message);
+    },
+    async resetPassword(email) {
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + "/login" });
+      if (error) throw new Error(error.message);
+    },
+    async signOut() {
+      await sb.auth.signOut();
+    },
+
+    async getMyProfile() {
+      return must(await sb.from("profiles").select("*").eq("id", await uid()).single()) as Profile;
+    },
+    async updateMyProfile(patch) {
+      must(await sb.from("profiles").update(patch).eq("id", await uid()));
+    },
+    async getMyAccess() {
+      return must(await sb.rpc("my_tool_access"));
+    },
+    async listMyLedger() {
+      return must(await sb.from("credit_ledger").select("*").eq("user_id", await uid()).order("created_at", { ascending: false }).limit(100));
+    },
+    async listMyKeys() {
+      return must(await sb.from("api_keys").select("provider, last4, created_at").eq("user_id", await uid()));
+    },
+    async saveKey(provider, key) {
+      const { data, error } = await sb.functions.invoke("api-keys", { body: { provider, key } });
+      if (error) {
+        const msg = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new Error(msg?.error ?? "Não foi possível salvar a chave");
+      }
+      if (data?.error) throw new Error(data.error);
+    },
+    async deleteKey(provider) {
+      const { error } = await sb.functions.invoke("api-keys", { method: "DELETE", body: { provider } });
+      if (error) throw new Error("Não foi possível remover a chave");
+    },
+
+    async listMyGenerations(opts = {}) {
+      let q = sb.from("generations").select("*").eq("user_id", await uid()).eq("hidden", false).order("created_at", { ascending: false });
+      if (opts.tool) q = q.eq("tool_id", opts.tool);
+      if (opts.savedOnly) q = q.eq("saved", true);
+      if (opts.limit) q = q.limit(opts.limit);
+      return must(await q) as Generation[];
+    },
+    async updateGeneration(id, patch) {
+      must(await sb.from("generations").update(patch).eq("id", id));
+    },
+
+    async generateCreative(req) {
+      const res = await invoke<{ generation: Generation }>(sb, "generate-creative", req);
+      return res.generation;
+    },
+    async copyMasters(opts) {
+      const res = await invoke<{ variations: CopyVariation[] }>(sb, "copy-masters", opts);
+      return res.variations;
+    },
+    async generateImage(req) {
+      const res = await invoke<{ generation: Generation }>(sb, "generate-image", req);
+      return res.generation;
+    },
+    async analyzeThumbnail(opts) {
+      const res = await invoke<{ dna: ThumbDna }>(sb, "analyze-thumbnail", opts);
+      return res.dna;
+    },
+    async youtubeSearch(q) {
+      const res = await invoke<{ videos: YoutubeVideo[] }>(sb, "youtube-search", { q });
+      return res.videos;
+    },
+    async copyAngles(opts) {
+      const res = await invoke<{ angles: CopyAngle[] }>(sb, "generate-copy", { action: "angles", ...opts });
+      return res.angles;
+    },
+    async writeCopy(opts) {
+      const res = await invoke<{ generation: Generation }>(sb, "generate-copy", { action: "write", ...opts });
+      return res.generation;
+    },
+    async assistantChat(opts) {
+      const res = await invoke<{ reply: string }>(sb, "assistant-chat", opts);
+      return res.reply;
+    },
+
+    async listPages() {
+      return must(await sb.from("pages").select("*").eq("user_id", await uid()).order("updated_at", { ascending: false })) as Page[];
+    },
+    async createPage(p) {
+      return must(await sb.from("pages").insert({ ...p, user_id: await uid() }).select().single()) as Page;
+    },
+    async savePage(id, patch) {
+      must(await sb.from("pages").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id));
+    },
+    async deletePage(id) {
+      must(await sb.from("pages").delete().eq("id", id));
+    },
+    async publishPage(id, slug) {
+      const patch = slug ? { slug, published: true } : { published: false };
+      const res = await sb.from("pages").update(patch).eq("id", id).select().single();
+      if (res.error?.code === "23505") throw new Error("Esse endereço já está em uso. Escolha outro.");
+      return must(res) as Page;
+    },
+    async getPublishedPage(slug) {
+      const rows = must(await sb.rpc("published_page", { p_slug: slug })) as { name: string; html: string }[];
+      return rows[0] ?? null;
+    },
+    async uploadAsset(image, folder) {
+      const bin = Uint8Array.from(atob(image.data), (c) => c.charCodeAt(0));
+      const ext = image.mime.split("/")[1]?.replace("jpeg", "jpg") ?? "png";
+      const path = `${await uid()}/${folder}/assets/${crypto.randomUUID()}.${ext}`;
+      must(await sb.storage.from("generations").upload(path, new Blob([bin], { type: image.mime }), { contentType: image.mime }));
+      return sb.storage.from("generations").getPublicUrl(path).data.publicUrl;
+    },
+    async generatePage(req) {
+      const res = await invoke<{ page: Page }>(sb, "generate-page", { action: "create", ...req });
+      return res.page;
+    },
+    async editPageAi(opts) {
+      return invoke<PageEditResult>(sb, "generate-page", { action: "edit", ...opts });
+    },
+    async addPageSection(opts) {
+      return invoke<PageEditResult>(sb, "generate-page", { action: "section", ...opts });
+    },
+
+    async listCarousels(kind) {
+      return must(await sb.from("carousels").select("*").eq("user_id", await uid()).eq("kind", kind).order("updated_at", { ascending: false })) as Carousel[];
+    },
+    async createCarousel(c) {
+      return must(await sb.from("carousels").insert({ ...c, user_id: await uid() }).select().single()) as Carousel;
+    },
+    async saveCarousel(id, patch) {
+      must(await sb.from("carousels").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id));
+    },
+    async deleteCarousel(id) {
+      must(await sb.from("carousels").delete().eq("id", id));
+    },
+    async carouselScript(opts) {
+      const res = await invoke<{ script: CarouselScript }>(sb, "generate-carousel", { action: "script", ...opts });
+      return res.script;
+    },
+    async carouselCaption(opts) {
+      const res = await invoke<{ caption: string }>(sb, "generate-carousel", { action: "caption", ...opts });
+      return res.caption;
+    },
+    async carouselImage(opts) {
+      const res = await invoke<{ generation: Generation }>(sb, "generate-carousel", { action: "image", ...opts });
+      return res.generation;
+    },
+
+    async listInfluencers() {
+      return must(await sb.from("influencers").select("*").eq("user_id", await uid()).order("updated_at", { ascending: false })) as Influencer[];
+    },
+    async listPublicInfluencers() {
+      return must(await sb.from("influencers").select("*").eq("public", true).order("created_at")) as Influencer[];
+    },
+    async getInfluencer(id) {
+      return must(await sb.from("influencers").select("*").eq("id", id).single()) as Influencer;
+    },
+    async createInfluencer(req) {
+      const res = await invoke<{ influencer: Influencer }>(sb, "generate-influencer", { action: "create", ...req });
+      return res.influencer;
+    },
+    async influencerPhoto(opts) {
+      const res = await invoke<{ generation: Generation }>(sb, "generate-influencer", { action: "photo", ...opts });
+      return res.generation;
+    },
+    async updateInfluencer(id, patch) {
+      must(await sb.from("influencers").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id));
+    },
+    async deleteInfluencer(id) {
+      must(await sb.from("influencers").delete().eq("id", id));
+    },
+    async cloneInfluencer(id) {
+      const res = await invoke<{ influencer: Influencer }>(sb, "generate-influencer", { action: "clone", influencer_id: id });
+      return res.influencer;
+    },
+    async videoScript(opts) {
+      const res = await invoke<{ script: string }>(sb, "generate-video", { action: "script", ...opts });
+      return res.script;
+    },
+    async startVideo(req) {
+      const res = await invoke<{ generation: Generation }>(sb, "generate-video", { action: "start", ...req });
+      return res.generation;
+    },
+    async videoStatus(generationId) {
+      return invoke<VideoStatus>(sb, "generate-video", { action: "status", generation_id: generationId });
+    },
+    async listTemplates(tool) {
+      const [list, favs] = await Promise.all([
+        sb.from("templates").select("*").eq("tool_id", tool).eq("active", true).order("sort"),
+        sb.from("template_favorites").select("template_id").eq("user_id", await uid()),
+      ]);
+      const favSet = new Set((must(favs) as { template_id: string }[]).map((f) => f.template_id));
+      return (must(list) as Template[]).map((t) => ({ ...t, favorite: favSet.has(t.id) }));
+    },
+    async setFavorite(templateId, favorite) {
+      const user_id = await uid();
+      if (favorite) must(await sb.from("template_favorites").upsert({ user_id, template_id: templateId }));
+      else must(await sb.from("template_favorites").delete().eq("user_id", user_id).eq("template_id", templateId));
+    },
+
+    async getBranding() {
+      return must(await sb.from("branding").select("*").eq("id", 1).single()) as Branding;
+    },
+    async listTools() {
+      return must(await sb.from("tools").select("*").order("sort")) as Tool[];
+    },
+    async listPlans() {
+      return must(await sb.from("plans").select("*").order("sort")) as Plan[];
+    },
+    async listTrainings() {
+      return must(await sb.from("trainings").select("*").order("sort"));
+    },
+
+    async adminOverview() {
+      return must(await sb.from("admin_overview").select("*").single());
+    },
+    async adminListUsers() {
+      const users = must(await sb.from("profiles").select("*").order("created_at", { ascending: false })) as Profile[];
+      const tools = must(await sb.from("user_tools").select("user_id, tool_id")) as { user_id: string; tool_id: ToolId }[];
+      return users.map<AdminUser>((u) => ({ ...u, tools: tools.filter((t) => t.user_id === u.id).map((t) => t.tool_id) }));
+    },
+    async adminUpdateUser(id, patch) {
+      must(await sb.from("profiles").update(patch).eq("id", id));
+    },
+    async adminSetPlan(id, planId) {
+      must(await sb.rpc("admin_set_plan", { p_user: id, p_plan: planId }));
+    },
+    async adminAdjustCredits(id, delta, reason) {
+      must(await sb.rpc("admin_adjust_credits", { p_user: id, p_delta: delta, p_reason: reason }));
+    },
+    async adminSetUserTool(id, tool, enabled) {
+      if (enabled) must(await sb.from("user_tools").upsert({ user_id: id, tool_id: tool, source: "admin" }));
+      else must(await sb.from("user_tools").delete().eq("user_id", id).eq("tool_id", tool));
+    },
+    async adminSavePlan(plan) {
+      must(await sb.from("plans").upsert(plan));
+    },
+    async adminDeletePlan(id) {
+      must(await sb.from("plans").delete().eq("id", id));
+    },
+    async adminSaveTool(tool) {
+      must(await sb.from("tools").upsert(tool));
+    },
+    async adminSaveBranding(branding) {
+      must(await sb.from("branding").update({ ...branding, updated_at: new Date().toISOString() }).eq("id", 1));
+    },
+    async adminUploadLogo(file) {
+      const path = `logo-${Date.now()}-${file.name.replace(/[^\w.-]/g, "")}`;
+      must(await sb.storage.from("branding").upload(path, file, { upsert: true }));
+      return sb.storage.from("branding").getPublicUrl(path).data.publicUrl;
+    },
+    async adminSaveTraining(t) {
+      must(await sb.from("trainings").upsert(t));
+    },
+    async adminDeleteTraining(id) {
+      must(await sb.from("trainings").delete().eq("id", id));
+    },
+    async adminListTemplates(tool) {
+      return must(await sb.from("templates").select("*").eq("tool_id", tool).order("sort")) as Template[];
+    },
+    async adminSaveTemplate(t) {
+      must(await sb.from("templates").upsert(t));
+    },
+    async adminDeleteTemplate(id) {
+      must(await sb.from("templates").delete().eq("id", id));
+    },
+    async adminUploadTemplateImage(file) {
+      const path = `${Date.now()}-${file.name.replace(/[^\w.-]/g, "")}`;
+      must(await sb.storage.from("templates").upload(path, file, { upsert: true }));
+      return sb.storage.from("templates").getPublicUrl(path).data.publicUrl;
+    },
+    async adminListPaymentProducts() {
+      return must(await sb.from("payment_products").select("*").order("provider"));
+    },
+    async adminSavePaymentProduct(p) {
+      must(await sb.from("payment_products").upsert(p));
+    },
+    async adminDeletePaymentProduct(id) {
+      must(await sb.from("payment_products").delete().eq("id", id));
+    },
+    async adminListPaymentEvents() {
+      return must(await sb.from("payment_events").select("id, provider, event, email, product_id, status, detail, created_at").order("created_at", { ascending: false }).limit(100));
+    },
+    webhookUrl(provider) {
+      return `${url}/functions/v1/payment-webhook?provider=${provider}&token=SEU_WEBHOOK_TOKEN`;
+    },
+  };
+}

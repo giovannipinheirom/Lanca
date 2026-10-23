@@ -1,0 +1,722 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Finanças da Família | Harmonia e Prosperidade no Lar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #0ea5e9;
+      --primary-dark: #0284c7;
+      --primary-contrast: #ffffff;
+      --gold: #c5a059;
+      --gold-light: #f5efe6;
+      --bg: #fbfaf8;
+      --surface: #ffffff;
+      --surface-subtle: #f4f1ea;
+      --text: #1a1917;
+      --muted: #65625c;
+      --border: #e8e4dc;
+      --radius: 10px;
+      --font-title: 'Cormorant Garamond', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --shadow-sm: 0 4px 12px rgba(26, 25, 23, 0.04);
+      --shadow-md: 0 12px 30px rgba(26, 25, 23, 0.07);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      font-size: 16px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    section {
+      padding: 80px 0;
+      position: relative;
+    }
+
+    @media (min-width: 1024px) {
+      section {
+        padding: 110px 0;
+      }
+    }
+
+    h1, h2, h3, h4 {
+      font-family: var(--font-title);
+      font-weight: 600;
+      color: var(--text);
+      line-height: 1.2;
+    }
+
+    h1 {
+      font-size: 2.75rem;
+      letter-spacing: -0.02em;
+    }
+
+    h2 {
+      font-size: 2.25rem;
+      text-align: center;
+      margin-bottom: 16px;
+      letter-spacing: -0.01em;
+    }
+
+    h3 {
+      font-size: 1.5rem;
+    }
+
+    @media (min-width: 640px) {
+      h1 { font-size: 3.5rem; }
+      h2 { font-size: 2.85rem; }
+    }
+
+    @media (min-width: 1024px) {
+      h1 { font-size: 4.2rem; }
+    }
+
+    p {
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .section-eyebrow {
+      text-align: center;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+      font-weight: 600;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .section-subtitle {
+      text-align: center;
+      max-width: 640px;
+      margin: 0 auto 56px auto;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 18px 36px;
+      font-size: 1rem;
+      font-weight: 600;
+      text-decoration: none;
+      border-radius: var(--radius);
+      transition: all 0.25s ease;
+      cursor: pointer;
+      text-align: center;
+    }
+
+    .btn-primary {
+      background-color: var(--text);
+      color: #ffffff;
+      box-shadow: var(--shadow-sm);
+      border: 1px solid var(--text);
+    }
+
+    .btn-primary:hover {
+      background-color: #2b2824;
+      transform: translateY(-2px);
+      box-shadow: var(--shadow-md);
+    }
+
+    .btn-accent {
+      background-color: var(--primary);
+      color: var(--primary-contrast);
+      border: 1px solid var(--primary);
+    }
+
+    .btn-accent:hover {
+      background-color: var(--primary-dark);
+      transform: translateY(-2px);
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 6px 14px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: 50px;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+      margin-bottom: 24px;
+    }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+    }
+
+    @media (min-width: 640px) {
+      .grid-2 { grid-template-columns: repeat(2, 1fr); }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1024px) {
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+
+    /* Hero */
+    .hero-content {
+      text-align: center;
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    .hero-content h1 em {
+      font-style: italic;
+      color: var(--gold);
+      font-weight: 400;
+    }
+
+    .hero-desc {
+      font-size: 1.2rem;
+      margin: 24px auto 36px;
+      max-width: 680px;
+    }
+
+    .hero-tags {
+      margin-top: 40px;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 24px;
+      font-size: 0.9rem;
+      color: var(--muted);
+    }
+
+    .hero-tags span {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Cards */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 36px 28px;
+      box-shadow: var(--shadow-sm);
+    }
+
+    .card-pain {
+      border-top: 3px solid #e17055;
+    }
+
+    .card-pillar {
+      border-top: 3px solid var(--gold);
+      position: relative;
+    }
+
+    .card-pillar-num {
+      font-family: var(--font-title);
+      font-size: 2.5rem;
+      color: var(--border);
+      line-height: 1;
+      margin-bottom: 12px;
+    }
+
+    /* Mecanismo */
+    .split-box {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 48px;
+      align-items: center;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 40px 30px;
+    }
+
+    @media (min-width: 1024px) {
+      .split-box {
+        grid-template-columns: 1.1fr 0.9fr;
+        padding: 60px;
+      }
+    }
+
+    .checklist {
+      list-style: none;
+      margin-top: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .checklist li {
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+      font-size: 1rem;
+      color: var(--text);
+    }
+
+    .checklist-icon {
+      color: var(--primary);
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    /* Módulos */
+    .module-item {
+      display: flex;
+      gap: 20px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .module-item:last-child {
+      border-bottom: none;
+    }
+
+    .module-index {
+      font-family: var(--font-title);
+      font-size: 2rem;
+      color: var(--gold);
+      line-height: 1;
+      min-width: 40px;
+    }
+
+    /* Depoimentos */
+    .quote-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px;
+      font-style: normal;
+    }
+
+    .quote-tag {
+      font-size: 0.75rem;
+      color: var(--gold);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+      display: block;
+    }
+
+    .quote-author {
+      margin-top: 20px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    /* Oferta */
+    .pricing-card {
+      max-width: 620px;
+      margin: 0 auto;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 48px 32px;
+      text-align: center;
+      box-shadow: var(--shadow-md);
+      position: relative;
+    }
+
+    .pricing-badge {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--gold);
+      color: #fff;
+      font-size: 0.75rem;
+      padding: 4px 16px;
+      border-radius: 50px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      font-weight: 600;
+    }
+
+    .price-value {
+      font-family: var(--font-title);
+      font-size: 3.8rem;
+      font-weight: 700;
+      color: var(--text);
+      line-height: 1;
+      margin: 20px 0 8px;
+    }
+
+    /* Garantia */
+    .guarantee-box {
+      max-width: 760px;
+      margin: 0 auto;
+      text-align: center;
+      background: var(--surface-subtle);
+      border-radius: var(--radius);
+      padding: 48px 32px;
+      border: 1px dashed var(--border);
+    }
+
+    /* FAQ */
+    .faq-item {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+
+    summary {
+      padding: 20px 24px;
+      font-weight: 600;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      color: var(--text);
+      user-select: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      font-size: 1.5rem;
+      color: var(--gold);
+      line-height: 1;
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    details p {
+      padding: 0 24px 24px;
+      font-size: 0.98rem;
+    }
+
+    /* Footer */
+    footer {
+      background: var(--text);
+      color: #a09d96;
+      padding: 60px 0 40px;
+      text-align: center;
+      font-size: 0.85rem;
+    }
+
+    footer p {
+      color: #8c8983;
+      margin-top: 12px;
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section data-section="Hero">
+    <div class="container">
+      <div class="hero-content">
+        <span class="badge">Método Finanças da Família</span>
+        <h1>Transforme o dinheiro em um motivo de <em>união</em> no seu lar</h1>
+        <p class="hero-desc">
+          Um programa prático para casais e famílias alinharem planos, liquidarem dívidas e construírem um patrimônio sólido sem discussões nem restrições sufocantes.
+        </p>
+        <a href="#oferta" class="btn btn-primary">Garantir a vaga da minha família</a>
+        <div class="hero-tags">
+          <span>✓ Reunião guiada de 45 min/mês</span>
+          <span>✓ Planilha familiar intuitiva</span>
+          <span>✓ Plano antirrisco e de dívidas</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DORES -->
+  <section data-section="Dores" style="background-color: var(--surface-subtle);">
+    <div class="container">
+      <span class="section-eyebrow">Diagnóstico Real</span>
+      <h2>O dinheiro tem gerado tensão ou silêncio dentro de casa?</h2>
+      <p class="section-subtitle">A maioria dos casais quer prosperar, mas acaba presa no ciclo invisível do estresse financeiro cotidiano.</p>
+      
+      <div class="grid-3">
+        <div class="card card-pain">
+          <h3>Falta de Diálogo Aberto</h3>
+          <p style="margin-top: 12px;">Conversas sobre dinheiro sempre terminam em desentendimento, cobrança mútua ou em um silêncio desconfortável que nada resolve.</p>
+        </div>
+        <div class="card card-pain">
+          <h3>Sensação de Descontrole</h3>
+          <p style="margin-top: 12px;">Os salários entram na conta, mas somem nos primeiros 10 dias com contas fixas, imprevistos e faturas do cartão de crédito.</p>
+        </div>
+        <div class="card card-pain">
+          <h3>Insegurança com o Futuro</h3>
+          <p style="margin-top: 12px;">Não ter uma reserva financeira significa viver com a angústia constante de saber que qualquer contratempo pode virar uma nova dívida.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MECANISMO -->
+  <section data-section="Mecanismo">
+    <div class="container">
+      <div class="split-box">
+        <div>
+          <span class="section-eyebrow" style="text-align: left;">Estrutura do Programa</span>
+          <h2 style="text-align: left;">Os 4 Pilares da Harmonia Financeira Familiar</h2>
+          <p>Não se trata de cortar o cafezinho ou preencher notas fiscais exaustivas todos os dias. O Finanças da Família foca em rituais claros e processos objetivos que funcionam na rotina moderna.</p>
+          <ul class="checklist">
+            <li>
+              <svg class="checklist-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span><strong>Planilha Familiar Integrada:</strong> sem fórmulas complexas, pensada para visualização rápida do casal.</span>
+            </li>
+            <li>
+              <svg class="checklist-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span><strong>Reunião Financeira Mensal:</strong> roteiro guiado para vocês conversarem por 45 minutos com paz e foco em metas.</span>
+            </li>
+            <li>
+              <svg class="checklist-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span><strong>Plano Quitação sem Pânico:</strong> metodologia para estancar juros e renegociar pendências com critério.</span>
+            </li>
+            <li>
+              <svg class="checklist-icon" width="20" height="20" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+              <span><strong>Reserva de Serenidade:</strong> o passo a passo para construir os primeiros 3 a 6 meses de segurança do lar.</span>
+            </li>
+          </ul>
+        </div>
+        <div style="background: var(--bg); border: 1px solid var(--border); border-radius: var(--radius); padding: 36px;">
+          <h3 style="margin-bottom: 16px;">O Ritmo da Paz no Lar</h3>
+          <p style="font-size: 0.95rem; margin-bottom: 24px;">Ao adotar um protocolo fixo, as finanças deixam de ser uma preocupação diária e viram uma agenda pontual resolvida com leveza.</p>
+          <div style="border-left: 2px solid var(--gold); padding-left: 18px; margin-bottom: 20px;">
+            <p style="font-weight: 600; color: var(--text);">Sem cobranças mútuas</p>
+            <p style="font-size: 0.9rem;">Cada parceiro com autonomia acordada e clareza sobre o teto de gastos do mês.</p>
+          </div>
+          <div style="border-left: 2px solid var(--gold); padding-left: 18px;">
+            <p style="font-weight: 600; color: var(--text);">Objetivos em comum</p>
+            <p style="font-size: 0.9rem;">Viagens, reforma da casa e educação dos filhos planejadas sem comprometer a estabilidade.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULOS -->
+  <section data-section="Módulos" style="background-color: var(--surface-subtle);">
+    <div class="container">
+      <span class="section-eyebrow">Trilha de Aprendizado</span>
+      <h2>O que vocês vão encontrar no treinamento</h2>
+      <p class="section-subtitle">Aulas diretas ao ponto, com modelos prontos para usar e implementar a dois no primeiro final de semana.</p>
+
+      <div class="card" style="max-width: 860px; margin: 0 auto; padding: 12px 32px;">
+        <div class="module-item">
+          <div class="module-index">01</div>
+          <div>
+            <h3>Alinhamento e Mentalidade de Parceria</h3>
+            <p>Como alinhar valores, histórico financeiro de cada um e estabelecer um compromisso mútuo sem julgamentos passados.</p>
+          </div>
+        </div>
+        <div class="module-item">
+          <div class="module-index">02</div>
+          <div>
+            <h3>O Mapa Orçamentário Familiar</h3>
+            <p>Implantação da planilha intuitiva, divisão equilibrada de contas e definição de limites de gastos pessoais.</p>
+          </div>
+        </div>
+        <div class="module-item">
+          <div class="module-index">03</div>
+          <div>
+            <h3>Protocolo Anti-Dívidas</h3>
+            <p>A ordem matemática correta para liquidar parcelamentos, renegociar com bancos e eliminar taxas abusivas.</p>
+          </div>
+        </div>
+        <div class="module-item">
+          <div class="module-index">04</div>
+          <div>
+            <h3>A Reunião Financeira Mensal</h3>
+            <p>O roteiro de 5 passos para realizar o encontro mensal do casal com foco no futuro, em apenas 45 minutos.</p>
+          </div>
+        </div>
+        <div class="module-item">
+          <div class="module-index">05</div>
+          <div>
+            <h3>Reserva de Emergência e Primeiros Investimentos</h3>
+            <p>Onde guardar o dinheiro da família com liquidez diária, proteção contra inflação e segurança absoluta.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BÔNUS -->
+  <section data-section="Bônus">
+    <div class="container">
+      <span class="section-eyebrow">Materiais Inclusos</span>
+      <h2>Ferramentas práticas para facilitar a jornada</h2>
+      <p class="section-subtitle">Tudo o que vocês precisam para aplicar o método sem perder tempo desenhando planilhas ou inventando regras.</p>
+
+      <div class="grid-3">
+        <div class="card">
+          <span style="color: var(--gold); font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">Ferramenta</span>
+          <h3 style="margin: 8px 0;">Planilha Finanças da Família</h3>
+          <p>Configurada para visualização no computador ou celular, com divisão automática por categorias e gráficos simplificados.</p>
+        </div>
+        <div class="card">
+          <span style="color: var(--gold); font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">Guia de Bolso</span>
+          <h3 style="margin: 8px 0;">Roteiro da Reunião Mensal</h3>
+          <p>Checklist em PDF com a pauta pronta da conversa, perguntas-chave para evitar atritos e ata de decisões.</p>
+        </div>
+        <div class="card">
+          <span style="color: var(--gold); font-size: 0.8rem; font-weight: 600; text-transform: uppercase;">Calculadora</span>
+          <h3 style="margin: 8px 0;">Simulador de Quitação Rápida</h3>
+          <p>Planilha de priorização de dívidas para visualizar exatamente a data em que o orçamento estará livre.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPOIMENTOS -->
+  <section data-section="Depoimentos" style="background-color: var(--surface-subtle);">
+    <div class="container">
+      <span class="section-eyebrow">Resultados Compartilhados</span>
+      <h2>Famílias que reencontraram o diálogo e a paz</h2>
+      <p class="section-subtitle">Exemplos reais de quem substituiu o estresse financeiro por planejamento em conjunto.</p>
+
+      <div class="grid-3">
+        <div class="quote-card">
+          <span class="quote-tag">[Exemplo — troque por um depoimento real]</span>
+          <p>"Sempre discutíamos quando chegava a fatura do cartão. A reunião mensal trouxe clareza e hoje guardamos uma parte da renda todos os meses."</p>
+          <div class="quote-author">Mariana e Rodrigo — Casados há 6 anos</div>
+        </div>
+        <div class="quote-card">
+          <span class="quote-tag">[Exemplo — troque por um depoimento real]</span>
+          <p>"Em 8 meses conseguimos quitar duas dívidas que arrastávamos há anos e finalmente começamos a nossa reserva de emergência."</p>
+          <div class="quote-author">Cláudia e Felipe — Pais de 2 filhos</div>
+        </div>
+        <div class="quote-card">
+          <span class="quote-tag">[Exemplo — troque por um depoimento real]</span>
+          <p>"A planilha é simples demais de mexer, sem complicação técnica. O melhor de tudo foi parar de esconder pequenos gastos um do outro."</p>
+          <div class="quote-author">Patrícia e André — Casados há 3 anos</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFERTA -->
+  <section data-section="Oferta" id="oferta">
+    <div class="container">
+      <div class="pricing-card">
+        <span class="pricing-badge">Acesso Completo</span>
+        <h2>Programa Finanças da Família</h2>
+        <p style="margin-top: 8px;">Acesso de 1 ano para o casal ao método, planilhas e suporte.</p>
+        
+        <div class="price-value">[PREÇO]</div>
+        <p style="font-size: 0.9rem; margin-bottom: 28px;">Disponível com parcelamento ou condição especial à vista</p>
+
+        <ul class="checklist" style="text-align: left; margin-bottom: 32px;">
+          <li>
+            <svg class="checklist-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span>Acesso para os dois parceiros com logins individuais</span>
+          </li>
+          <li>
+            <svg class="checklist-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span>Planilha Familiar Inteligente pronta para uso</span>
+          </li>
+          <li>
+            <svg class="checklist-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span>Guia completo da Reunião Mensal em 45 minutos</span>
+          </li>
+          <li>
+            <svg class="checklist-icon" width="18" height="18" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/></svg>
+            <span>Plano de amortização de dívidas e reserva financeira</span>
+          </li>
+        </ul>
+
+        <a href="#oferta" class="btn btn-accent" style="width: 100%;">Começar Agora com a Minha Família</a>
+        <p style="font-size: 0.8rem; margin-top: 14px; color: var(--muted);">Ambiente de pagamento seguro e acesso imediato.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GARANTIA -->
+  <section data-section="Garantia" style="padding-top: 0;">
+    <div class="container">
+      <div class="guarantee-box">
+        <h3>Garantia Incondicional de Satisfação</h3>
+        <p style="margin-top: 12px;">Experimentem o método com calma. Acessem as aulas, baixem a planilha e realizem a primeira reunião guiada. Se dentro do prazo legal de garantia vocês sentirem que o programa não trouxe leveza e organização para a casa de vocês, basta solicitar o reembolso integral sem perguntas nem burocracia.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section data-section="FAQ" style="background-color: var(--surface-subtle);">
+    <div class="container" style="max-width: 820px;">
+      <span class="section-eyebrow">Dúvidas Frequentes</span>
+      <h2>Perguntas comuns antes de começar</h2>
+      <p class="section-subtitle">Tudo o que você precisa saber sobre o funcionamento do treinamento.</p>
+
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>E se o meu cônjuge for resistente a falar sobre dinheiro?</summary>
+          <p>O primeiro módulo foi estruturado exatamente para esse cenário. Ensinamos como convidar o parceiro sem tom de cobrança ou culpa, mostrando o método como uma forma de conquistar objetivos conjuntos em vez de cortar despesas.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Preciso entender de Excel ou finanças complexas?</summary>
+          <p>Não. A planilha foi criada para ser intuitiva e limpa. Não há termos bancários complicados nem fórmulas difíceis. Se você sabe abrir um link no celular ou computador, conseguirá utilizar com tranquilidade.</p>
+        </details>
+        <details class="faq-item">
+          <summary>O curso serve para quem tem rendas autônomas ou variáveis?</summary>
+          <p>Sim. Abordamos com profundidade como organizar o fluxo de caixa doméstico quando um ou ambos os parceiros não possuem salário fixo mensal, criando uma margem de segurança contra meses de baixa.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Por quanto tempo teremos acesso aos conteúdos?</summary>
+          <p>O acesso às aulas e a eventuais atualizações de materiais é garantido por 1 ano completo a partir da data de matrícula.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer data-section="Footer">
+    <div class="container">
+      <h3 style="color: #ffffff; font-size: 1.25rem; margin-bottom: 8px;">Finanças da Família</h3>
+      <p>Um programa dedicado à estabilidade financeira e harmonia nos lares.</p>
+      <p style="margin-top: 24px; font-size: 0.75rem;">© Todos os direitos reservados. Este conteúdo tem caráter exclusivamente educativo e não constitui consultoria financeira individual.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,846 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InstaMastery — Máquina de Vendas Instagram</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Space+Grotesk:wght@700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #e1306c;
+      --primary-gradient: linear-gradient(135deg, #f09433 0%, #e6683c 25%, #dc2743 50%, #cc2366 75%, #bc1888 100%);
+      --primary-contrast: #ffffff;
+      --bg: #0b0712;
+      --surface: #171124;
+      --surface-card: #201833;
+      --border: rgba(255, 255, 255, 0.1);
+      --text: #f8f6fc;
+      --muted: #a69ebd;
+      --accent: #00f2fe;
+      --radius: 16px;
+      --font-title: 'Space Grotesk', sans-serif;
+      --font-body: 'Plus Jakarta Sans', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .container {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 0 20px;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      background: rgba(225, 48, 108, 0.15);
+      border: 1px solid rgba(225, 48, 108, 0.4);
+      color: #ff6b9d;
+      font-size: 0.85rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding: 8px 16px;
+      border-radius: 999px;
+      margin-bottom: 20px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 100%;
+      background: var(--primary-gradient);
+      color: var(--primary-contrast);
+      font-weight: 800;
+      font-size: 1.15rem;
+      text-decoration: none;
+      padding: 20px 32px;
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(220, 39, 67, 0.4);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+      cursor: pointer;
+      border: none;
+      text-align: center;
+    }
+
+    .btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 15px 40px rgba(220, 39, 67, 0.6);
+    }
+
+    .btn-secondary {
+      background: transparent;
+      border: 2px solid var(--border);
+      color: var(--text);
+      box-shadow: none;
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      background: rgba(225, 48, 108, 0.1);
+    }
+
+    h1, h2, h3 {
+      font-family: var(--font-title);
+      line-height: 1.2;
+    }
+
+    .section-title {
+      font-size: 2.2rem;
+      font-weight: 700;
+      text-align: center;
+      margin-bottom: 12px;
+    }
+
+    .section-subtitle {
+      color: var(--muted);
+      text-align: center;
+      max-width: 650px;
+      margin: 0 auto 48px;
+      font-size: 1.05rem;
+    }
+
+    .gradient-text {
+      background: var(--primary-gradient);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    /* Hero */
+    section[data-section="Hero"] {
+      padding: 70px 0 60px;
+      background: radial-gradient(circle at 50% 20%, rgba(225, 48, 108, 0.25) 0%, rgba(11, 7, 18, 0) 70%);
+      text-align: center;
+    }
+
+    .hero-title {
+      font-size: 2.6rem;
+      font-weight: 700;
+      margin-bottom: 24px;
+    }
+
+    .hero-desc {
+      font-size: 1.15rem;
+      color: var(--muted);
+      max-width: 720px;
+      margin: 0 auto 36px;
+    }
+
+    .hero-bullets {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      max-width: 480px;
+      margin: 0 auto 36px;
+      text-align: left;
+    }
+
+    .hero-bullet-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-size: 0.95rem;
+      font-weight: 500;
+    }
+
+    .hero-bullet-icon {
+      flex-shrink: 0;
+      width: 22px;
+      height: 22px;
+      background: rgba(225, 48, 108, 0.2);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      color: #ff6b9d;
+      font-size: 0.8rem;
+    }
+
+    /* Dores */
+    section[data-section="Dores"] {
+      padding: 80px 0;
+      background-color: var(--surface);
+    }
+
+    .grid-cards {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 20px;
+    }
+
+    .pain-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 28px;
+      border-left: 4px solid var(--primary);
+    }
+
+    .pain-card h3 {
+      font-size: 1.25rem;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pain-card p {
+      color: var(--muted);
+      font-size: 0.95rem;
+    }
+
+    /* Mecanismo */
+    section[data-section="Mecanismo"] {
+      padding: 80px 0;
+    }
+
+    .mechanism-box {
+      background: linear-gradient(180deg, var(--surface-card) 0%, var(--surface) 100%);
+      border: 1px solid rgba(225, 48, 108, 0.3);
+      border-radius: calc(var(--radius) * 1.5);
+      padding: 36px 24px;
+      text-align: center;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .mechanism-steps {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 24px;
+      margin-top: 36px;
+      text-align: left;
+    }
+
+    .step-item {
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid var(--border);
+      padding: 24px;
+      border-radius: var(--radius);
+    }
+
+    .step-num {
+      display: inline-block;
+      font-family: var(--font-title);
+      font-size: 1.4rem;
+      font-weight: 700;
+      color: #ff6b9d;
+      margin-bottom: 8px;
+    }
+
+    /* Módulos */
+    section[data-section="Modulos"] {
+      padding: 80px 0;
+      background: var(--surface);
+    }
+
+    .module-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      transition: transform 0.2s;
+    }
+
+    .module-card:hover {
+      border-color: rgba(225, 48, 108, 0.5);
+    }
+
+    .module-tag {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--accent);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      margin-bottom: 8px;
+      display: block;
+    }
+
+    .module-card h3 {
+      font-size: 1.3rem;
+      margin-bottom: 14px;
+    }
+
+    .module-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .module-list li {
+      font-size: 0.9rem;
+      color: var(--muted);
+      display: flex;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .module-list li::before {
+      content: "✦";
+      color: var(--primary);
+    }
+
+    /* Bônus */
+    section[data-section="Bonus"] {
+      padding: 80px 0;
+    }
+
+    .bonus-card {
+      background: linear-gradient(135deg, rgba(225, 48, 108, 0.08) 0%, rgba(20, 15, 30, 0.6) 100%);
+      border: 1px solid rgba(225, 48, 108, 0.4);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      position: relative;
+    }
+
+    .bonus-pill {
+      position: absolute;
+      top: -12px;
+      left: 24px;
+      background: var(--primary-gradient);
+      color: #fff;
+      font-size: 0.75rem;
+      font-weight: 700;
+      padding: 4px 12px;
+      border-radius: 999px;
+      text-transform: uppercase;
+    }
+
+    /* Depoimentos */
+    section[data-section="Depoimentos"] {
+      padding: 80px 0;
+      background: var(--surface);
+    }
+
+    .testimonial-card {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 24px;
+      position: relative;
+    }
+
+    .testimonial-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .avatar {
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      background: var(--primary-gradient);
+      display: grid;
+      place-items: center;
+      font-weight: 700;
+      font-size: 1rem;
+      color: #fff;
+    }
+
+    .testimonial-meta strong {
+      display: block;
+      font-size: 0.95rem;
+    }
+
+    .testimonial-meta span {
+      font-size: 0.8rem;
+      color: var(--muted);
+    }
+
+    .testimonial-tag {
+      margin-top: 16px;
+      font-size: 0.75rem;
+      color: var(--muted);
+      border-top: 1px dashed var(--border);
+      padding-top: 12px;
+      font-style: italic;
+    }
+
+    /* Oferta */
+    section[data-section="Oferta"] {
+      padding: 80px 0;
+    }
+
+    .pricing-card {
+      background: linear-gradient(180deg, #251638 0%, #170d24 100%);
+      border: 2px solid var(--primary);
+      border-radius: calc(var(--radius) * 1.5);
+      padding: 40px 24px;
+      text-align: center;
+      box-shadow: 0 0 50px rgba(225, 48, 108, 0.25);
+      max-width: 580px;
+      margin: 0 auto;
+    }
+
+    .pricing-price {
+      margin: 24px 0;
+    }
+
+    .pricing-installments {
+      font-size: 3.2rem;
+      font-weight: 800;
+      font-family: var(--font-title);
+      line-height: 1;
+      color: #fff;
+    }
+
+    .pricing-installments small {
+      font-size: 1.1rem;
+      font-weight: 500;
+      color: var(--muted);
+    }
+
+    .pricing-cash {
+      color: var(--muted);
+      font-size: 1rem;
+      margin-top: 6px;
+    }
+
+    .pricing-list {
+      list-style: none;
+      text-align: left;
+      margin: 32px 0;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .pricing-list li {
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .pricing-list li::before {
+      content: "✔";
+      color: #22c55e;
+      font-weight: 900;
+    }
+
+    /* Garantia */
+    section[data-section="Garantia"] {
+      padding: 60px 0;
+      background: var(--surface);
+    }
+
+    .guarantee-box {
+      border: 1px solid var(--border);
+      background: var(--surface-card);
+      border-radius: var(--radius);
+      padding: 32px 24px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 20px;
+    }
+
+    .guarantee-icon {
+      width: 70px;
+      height: 70px;
+      background: rgba(225, 48, 108, 0.15);
+      border: 2px solid var(--primary);
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      font-size: 2rem;
+      flex-shrink: 0;
+    }
+
+    /* FAQ */
+    section[data-section="FAQ"] {
+      padding: 80px 0;
+    }
+
+    .faq-list {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      max-width: 800px;
+      margin: 0 auto;
+    }
+
+    details {
+      background: var(--surface-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 20px;
+      transition: background 0.2s;
+    }
+
+    details[open] {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(225, 48, 108, 0.4);
+    }
+
+    summary {
+      font-weight: 700;
+      font-size: 1.05rem;
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: "+";
+      font-size: 1.4rem;
+      color: var(--primary);
+      line-height: 1;
+    }
+
+    details[open] summary::after {
+      content: "−";
+    }
+
+    details p {
+      margin-top: 14px;
+      color: var(--muted);
+      font-size: 0.95rem;
+      border-top: 1px solid rgba(255, 255, 255, 0.05);
+      padding-top: 12px;
+    }
+
+    /* Footer */
+    footer[data-section="Footer"] {
+      padding: 40px 0;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+
+    /* Breakpoints */
+    @media (min-width: 640px) {
+      .hero-title { font-size: 3.4rem; }
+      .section-title { font-size: 2.6rem; }
+      .grid-cards { grid-template-columns: repeat(2, 1fr); }
+      .btn { width: auto; min-width: 300px; }
+    }
+
+    @media (min-width: 1024px) {
+      .hero-title { font-size: 4rem; }
+      .grid-cards-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-cards-4 { grid-template-columns: repeat(4, 1fr); }
+      .mechanism-steps { grid-template-columns: repeat(3, 1fr); }
+      .guarantee-box {
+        flex-direction: row;
+        text-align: left;
+        padding: 40px;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <header data-section="Hero">
+    <div class="container">
+      <div class="badge">🔥 Método Prático de Vendas Diárias</div>
+      <h1 class="hero-title">Transforme seu perfil no Instagram em uma <span class="gradient-text">máquina de vendas</span> todos os dias.</h1>
+      <p class="hero-desc">Descubra o passo a passo exato do InstaMastery para parar de apenas colecionar curtidas vazias e passar a fechar negócios na sua DM e nos seus Stories 24 horas por dia.</p>
+      
+      <div class="hero-bullets">
+        <div class="hero-bullet-item">
+          <div class="hero-bullet-icon">✓</div>
+          <span>Sem precisar dançar ou postar dezenas de Reels por dia</span>
+        </div>
+        <div class="hero-bullet-item">
+          <div class="hero-bullet-icon">✓</div>
+          <span>Funciona mesmo com poucos seguidores ou conta pequena</span>
+        </div>
+        <div class="hero-bullet-item">
+          <div class="hero-bullet-icon">✓</div>
+          <span>Estratégia validada de atração, engajamento e fechamento</span>
+        </div>
+      </div>
+
+      <a href="#oferta" class="btn">QUERO MINHA MÁQUINA DE VENDAS</a>
+    </div>
+  </header>
+
+  <!-- DORES -->
+  <section data-section="Dores">
+    <div class="container">
+      <h2 class="section-title">Você produz conteúdo sem parar, mas o seu <span class="gradient-text">caixa continua zerado?</span></h2>
+      <p class="section-subtitle">A maioria dos empreendedores e profissionais comete estes mesmos erros e acaba alimentando o algoritmo sem colocar dinheiro no bolso.</p>
+
+      <div class="grid-cards">
+        <div class="pain-card">
+          <h3>💬 Directs em silêncio</h3>
+          <p>Você passa horas pensando em posts e carrosséis, ganha alguns comentários de amigos e emojis vazios, mas ninguém pergunta o preço nem pede seu link.</p>
+        </div>
+        <div class="pain-card">
+          <h3>📉 Queda no alcance dos Stories</h3>
+          <p>Seus Stories mal batem poucas dezenas de visualizações e você sente que está falando sozinho para uma parede invisível.</p>
+        </div>
+        <div class="pain-card">
+          <h3>⏳ Sensação de cansaço e esforço à toa</h3>
+          <p>A sensação diária de que você trabalha de graça para a plataforma, refém de tendências passageiras que não pagam seus boletos.</p>
+        </div>
+        <div class="pain-card">
+          <h3>💸 Medo de queimar dinheiro com anúncios</h3>
+          <p>Você até já tentou clicar em "Impulsionar", mas a única coisa que conseguiu foram curiosos sem perfil de compra ou seguidores desqualificados.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MECANISMO -->
+  <section data-section="Mecanismo">
+    <div class="container">
+      <div class="mechanism-box">
+        <div class="badge">O Ecossistema InstaMastery</div>
+        <h2 class="section-title">O ciclo contínuo de conversão diária</h2>
+        <p class="section-subtitle" style="margin-bottom: 0;">Você não precisa de mais visualizações; você precisa de uma rota estruturada que guie o seguidor frio até o fechamento com velocidade.</p>
+        
+        <div class="mechanism-steps">
+          <div class="step-item">
+            <span class="step-num">01. Atração</span>
+            <h4>Filtro de Compradores</h4>
+            <p>Seu perfil estruturado com posicionamento magnético para afastar curiosos e reter apenas pessoas com dinheiro e interesse na mão.</p>
+          </div>
+          <div class="step-item">
+            <span class="step-num">02. Aquecimento</span>
+            <h4>Conversação nos Stories</h4>
+            <p>Narrativas intencionais que despertam urgência, consciência de problema e fazem o público levantar a mão ativamente.</p>
+          </div>
+          <div class="step-item">
+            <span class="step-num">03. Fechamento</span>
+            <h4>Conversão Rápida no Direct</h4>
+            <p>Roteiros sem enrolação para converter conversas em pagamentos aprovados em questão de minutos, sem parecer um vendedor chato.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULOS -->
+  <section data-section="Modulos">
+    <div class="container">
+      <h2 class="section-title">O que você vai aprender no <span class="gradient-text">InstaMastery</span></h2>
+      <p class="section-subtitle">Um currículo direto ao ponto, estruturado em 4 módulos práticos para implementação rápida no seu negócio.</p>
+
+      <div class="grid-cards grid-cards-4">
+        <div class="module-card">
+          <span class="module-tag">Módulo 01</span>
+          <h3>Perfil que Vende</h3>
+          <ul class="module-list">
+            <li>Bio magnética à prova de dispersão</li>
+            <li>Destaques estratégicos como páginas de venda</li>
+            <li>Links e chamadas de alta taxa de clique</li>
+            <li>Posicionamento visual de autoridade imediata</li>
+          </ul>
+        </div>
+        <div class="module-card">
+          <span class="module-tag">Módulo 02</span>
+          <h3>Conteúdo de Atração</h3>
+          <ul class="module-list">
+            <li>Posts focados em intenção de compra</li>
+            <li>Linha editorial minimalista e lucrativa</li>
+            <li>Fim do bloqueio criativo com pautas perpétuas</li>
+            <li>Carrosséis e Reels que convertem visualizações em leads</li>
+          </ul>
+        </div>
+        <div class="module-card">
+          <span class="module-tag">Módulo 03</span>
+          <h3>Stories & Direct</h3>
+          <ul class="module-list">
+            <li>Sequências de Stories com alta retenção</li>
+            <li>Gatilhos de engajamento com enquetes e caixinhas</li>
+            <li>Scripts prontos para conduzir na DM</li>
+            <li>Técnicas de quebra de objeções em tempo real</li>
+          </ul>
+        </div>
+        <div class="module-card">
+          <span class="module-tag">Módulo 04</span>
+          <h3>Escala com Anúncios</h3>
+          <ul class="module-list">
+            <li>Tráfego descomplicado sem gerador de dores de cabeça</li>
+            <li>Como atrair seguidores compradores gastando pouco</li>
+            <li>Campanhas diretas para mensagens no Direct e WhatsApp</li>
+            <li>Métricas reais que você deve acompanhar</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BÔNUS -->
+  <section data-section="Bonus">
+    <div class="container">
+      <h2 class="section-title">Bônus Exclusivos para Acelerar seus Resultados</h2>
+      <p class="section-subtitle">Recursos adicionais preparados para economizar semanas do seu trabalho de criação.</p>
+
+      <div class="grid-cards">
+        <div class="bonus-card">
+          <span class="bonus-pill">Bônus 1</span>
+          <h3>Pacote de Templates de Posts Editáveis</h3>
+          <p style="color: var(--muted); margin-top: 10px;">Modelos de carrosséis e posts estáticos desenhados especificamente para conversão de vendas, 100% personalizáveis com poucos cliques.</p>
+        </div>
+        <div class="bonus-card">
+          <span class="bonus-pill">Bônus 2</span>
+          <h3>Roteiros Validados de Stories Prontos</h3>
+          <p style="color: var(--muted); margin-top: 10px;">Copie e cole estruturas completas de sequências de Stories para abrir carrinhos, vender serviços e bater metas semanais de vendas.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPOIMENTOS -->
+  <section data-section="Depoimentos">
+    <div class="container">
+      <h2 class="section-title">Histórias de quem já destravou as vendas</h2>
+      <p class="section-subtitle">Veja a transformação de quem aplicou o método e saiu do ciclo da frustração.</p>
+
+      <div class="grid-cards grid-cards-3">
+        <div class="testimonial-card">
+          <div class="testimonial-header">
+            <div class="avatar">CR</div>
+            <div class="testimonial-meta">
+              <strong>Camila R.</strong>
+              <span>Consultora de Imagem</span>
+            </div>
+          </div>
+          <p>"Passei meses postando todo dia sem vender nada. Na primeira semana aplicando o roteiro de direct do Módulo 3, fechei 4 clientes de alto valor. O método se pagou no primeiro dia."</p>
+          <div class="testimonial-tag">[Exemplo — troque por um depoimento real]</div>
+        </div>
+        <div class="testimonial-card">
+          <div class="testimonial-header">
+            <div class="avatar">ML</div>
+            <div class="testimonial-meta">
+              <strong>Marcos L.</strong>
+              <span>Infoprodutor & Mentor</span>
+            </div>
+          </div>
+          <p>"Eu tinha mais de 15 mil seguidores e não fazia 3 vendas por mês. Ajustei minha bio e comecei os anúncios simples como ensinado e minhas vendas viraram diárias."</p>
+          <div class="testimonial-tag">[Exemplo — troque por um depoimento real]</div>
+        </div>
+        <div class="testimonial-card">
+          <div class="testimonial-header">
+            <div class="avatar">FS</div>
+            <div class="testimonial-meta">
+              <strong>Fernanda S.</strong>
+              <span>Loja de Acessórios</span>
+            </div>
+          </div>
+          <p>"Os roteiros de stories mudaram tudo. Meus directs antes tinham só perguntas sobre preço sumidas, agora as pessoas mandam o comprovante quase que direto."</p>
+          <div class="testimonial-tag">[Exemplo — troque por um depoimento real]</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFERTA -->
+  <section data-section="Oferta" id="oferta">
+    <div class="container">
+      <div class="pricing-card">
+        <div class="badge">Acesso Imediato e Vitalício</div>
+        <h2>InstaMastery — Máquina de Vendas</h2>
+        <p style="color: var(--muted); margin-top: 8px;">O treinamento definitivo para você faturar no Instagram todos os dias.</p>
+
+        <div class="pricing-price">
+          <div class="pricing-installments">
+            <small>12x de</small> R$ 49,90
+          </div>
+          <div class="pricing-cash">ou R$ 497,00 à vista</div>
+        </div>
+
+        <ul class="pricing-list">
+          <li>Acesso completo aos 4 Módulos do InstaMastery</li>
+          <li>Bônus 1: Templates de Posts Editáveis</li>
+          <li>Bônus 2: Roteiros Validados de Stories Prontos</li>
+          <li>Scripts de abordagem e fechamento no Direct</li>
+          <li>Planilhas e checklists de acompanhamento</li>
+          <li>Atualizações de conteúdo incluídas</li>
+        </ul>
+
+        <a href="#checkout" class="btn">GARANTIR MINHA VAGA AGORA</a>
+        <p style="margin-top: 14px; font-size: 0.8rem; color: var(--muted);">Pagamento 100% seguro via cartão, Pix ou boleto.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- GARANTIA -->
+  <section data-section="Garantia">
+    <div class="container">
+      <div class="guarantee-box">
+        <div class="guarantee-icon">🛡️</div>
+        <div>
+          <h3 style="font-size: 1.5rem; margin-bottom: 8px;">Garantia Incondicional de 7 Dias</h3>
+          <p style="color: var(--muted); font-size: 0.95rem;">Assista às aulas, baixe os templates e coloque a estratégia para rodar. Se por qualquer motivo você achar que o InstaMastery não é para você, basta enviar um e-mail em até 7 dias da compra e nós devolveremos 100% do seu investimento, sem letras miúdas nem burocracia.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section data-section="FAQ">
+    <div class="container">
+      <h2 class="section-title">Perguntas Frequentes</h2>
+      <p class="section-subtitle">Tire suas dúvidas antes de dar o próximo passo.</p>
+
+      <div class="faq-list">
+        <details>
+          <summary>Preciso ter muitos seguidores para aplicar?</summary>
+          <p>Não. O método foi concebido exatamente para transformar perfis pequenos em canais de faturamento. Poucos seguidores qualificados e engajados compram mais do que multidões desinteressadas.</p>
+        </details>
+        <details>
+          <summary>Preciso aparecer nos Stories todos os dias?</summary>
+          <p>Não obrigatoriamente. Você vai aprender a usar estruturas mistas com fotos, textos e bastidores que vendem com consistência, sem exigir que você passe o dia inteiro gravando o próprio rosto.</p>
+        </details>
+        <details>
+          <summary>Como e quando recebo o acesso ao treinamento?</summary>
+          <p>Assim que a compra for confirmada, você receberá um e-mail com seus dados de acesso imediatos para entrar na área de membros e começar a maratonar as aulas.</p>
+        </details>
+        <details>
+          <summary>Vou precisar gastar rios de dinheiro em anúncios?</summary>
+          <p>Não. No módulo de tráfego, ensinamos estratégias eficientes de escala que começam com orçamentos básicos de R$ 10 a R$ 20 por dia, focados estritamente no retorno financeiro sobre o gasto.</p>
+        </details>
+        <details>
+          <summary>Por quanto tempo terei acesso ao conteúdo?</summary>
+          <p>Você terá acesso integral ao treinamento e a todas as futuras atualizações que forem lançadas para esta edição.</p>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer data-section="Footer">
+    <div class="container">
+      <p style="font-weight: 700; margin-bottom: 6px; color: var(--text);">InstaMastery — Máquina de Vendas Instagram</p>
+      <p>© Todos os direitos reservados. Este site não é afiliado ao Instagram ou à Meta Inc.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,613 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Horta em Casa | Cultive Alimentos Frescos Mesmo em Pouco Espaço</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,600;1,600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --primary: #16a34a;
+      --primary-hover: #15803d;
+      --primary-light: #ecfdf5;
+      --primary-contrast: #ffffff;
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --radius: 16px;
+      --radius-sm: 8px;
+      --font-title: 'Playfair Display', Georgia, serif;
+      --font-body: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --shadow-sm: 0 2px 4px rgba(15, 23, 42, 0.04);
+      --shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05), 0 8px 10px -6px rgba(15, 23, 42, 0.03);
+      --shadow-lg: 0 20px 35px -10px rgba(22, 163, 74, 0.15);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: var(--font-body);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    section, footer, header {
+      width: 100%;
+      padding: 4rem 1.25rem;
+      display: flex;
+      justify-content: center;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1120px;
+      margin: 0 auto;
+    }
+
+    .text-center { text-align: center; }
+    .max-w-md { max-width: 720px; margin-left: auto; margin-right: auto; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.35rem 0.9rem;
+      background: var(--primary-light);
+      color: var(--primary);
+      border-radius: 999px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      margin-bottom: 1.25rem;
+      border: 1px solid rgba(22, 163, 74, 0.2);
+    }
+
+    h1, h2, h3 {
+      color: var(--text);
+      line-height: 1.2;
+      font-weight: 700;
+    }
+
+    h1, h2 {
+      font-family: var(--font-title);
+    }
+
+    h1 {
+      font-size: 2.35rem;
+      margin-bottom: 1.25rem;
+    }
+
+    h2 {
+      font-size: 2rem;
+      margin-bottom: 1rem;
+    }
+
+    p {
+      color: var(--muted);
+      font-size: 1.05rem;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--primary);
+      color: var(--primary-contrast);
+      text-decoration: none;
+      padding: 1rem 2rem;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s ease;
+      box-shadow: var(--shadow-lg);
+      border: none;
+      cursor: pointer;
+      width: 100%;
+      max-width: 380px;
+    }
+
+    .btn:hover {
+      background: var(--primary-hover);
+      transform: translateY(-2px);
+    }
+
+    .btn-subtext {
+      display: block;
+      font-size: 0.8rem;
+      color: var(--muted);
+      margin-top: 0.6rem;
+    }
+
+    /* Grid Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 2rem;
+      align-items: center;
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .grid-4 {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1.5rem;
+      margin-top: 2.5rem;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 2rem;
+      box-shadow: var(--shadow-sm);
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .card:hover {
+      transform: translateY(-4px);
+      box-shadow: var(--shadow);
+    }
+
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      background: var(--primary-light);
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.25rem;
+      color: var(--primary);
+    }
+
+    /* Hero específico */
+    [data-section="Hero"] {
+      padding-top: 3.5rem;
+      padding-bottom: 4.5rem;
+      background: radial-gradient(circle at top right, #f0fdf4 0%, var(--bg) 60%);
+    }
+
+    .hero-visual {
+      background: linear-gradient(135deg, #e2fbe8 0%, #dcfce7 100%);
+      border: 1px solid rgba(22, 163, 74, 0.2);
+      border-radius: var(--radius);
+      padding: 2.5rem 1.5rem;
+      text-align: center;
+      position: relative;
+    }
+
+    .hero-badge-float {
+      background: var(--surface);
+      border-radius: var(--radius-sm);
+      padding: 1rem;
+      box-shadow: var(--shadow);
+      display: inline-flex;
+      align-items: center;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+      border: 1px solid var(--border);
+      text-align: left;
+    }
+
+    /* Oferta */
+    .offer-card {
+      background: var(--surface);
+      border: 2px solid var(--primary);
+      border-radius: var(--radius);
+      padding: 3rem 2rem;
+      max-width: 540px;
+      margin: 2.5rem auto 0;
+      box-shadow: var(--shadow-lg);
+      text-align: center;
+      position: relative;
+    }
+
+    .offer-card .badge-top {
+      position: absolute;
+      top: -14px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--primary);
+      color: #fff;
+      padding: 0.25rem 1rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      border-radius: 999px;
+    }
+
+    .price {
+      font-size: 3rem;
+      font-weight: 800;
+      color: var(--text);
+      line-height: 1;
+      margin: 1.5rem 0 0.5rem;
+    }
+
+    .check-list {
+      list-style: none;
+      text-align: left;
+      margin: 2rem 0;
+    }
+
+    .check-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.75rem;
+      margin-bottom: 0.9rem;
+      font-size: 0.95rem;
+      color: var(--text);
+    }
+
+    .check-list svg {
+      flex-shrink: 0;
+      margin-top: 3px;
+    }
+
+    /* FAQ */
+    details {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      margin-bottom: 1rem;
+      overflow: hidden;
+      transition: all 0.2s ease;
+    }
+
+    summary {
+      padding: 1.25rem;
+      font-weight: 600;
+      font-size: 1.05rem;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      list-style: none;
+    }
+
+    summary::-webkit-details-marker {
+      display: none;
+    }
+
+    summary::after {
+      content: '+';
+      font-size: 1.4rem;
+      color: var(--primary);
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    details[open] summary::after {
+      content: '−';
+    }
+
+    details[open] {
+      box-shadow: var(--shadow-sm);
+      border-color: rgba(22, 163, 74, 0.3);
+    }
+
+    details p {
+      padding: 0 1.25rem 1.25rem;
+      font-size: 0.95rem;
+    }
+
+    /* Breakpoints */
+    @media (min-width: 640px) {
+      .btn { width: auto; }
+      .grid-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    @media (min-width: 1024px) {
+      h1 { font-size: 3.25rem; }
+      h2 { font-size: 2.5rem; }
+      .grid-3 { grid-template-columns: repeat(3, 1fr); }
+      .grid-4 { grid-template-columns: repeat(4, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- HERO -->
+  <section data-section="Hero">
+    <div class="container grid-2">
+      <div>
+        <span class="tag">🌱 Do vaso para a mesa</span>
+        <h1>Colha temperos e verduras frescas na sua janela ou varanda</h1>
+        <p>Aprenda a montar uma horta produtiva e livre de agrotóxicos em apartamentos ou casas pequenas. Mesmo com pouco espaço, sem sol o dia todo e começando do absoluto zero.</p>
+        <div style="margin-top: 2rem;">
+          <a href="#oferta" class="btn">Quero Começar Minha Horta</a>
+          <span class="btn-subtext">Acesso imediato • Aulas curtas e práticas</span>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <svg width="120" height="120" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 10v10M12 14c-2.5 0-4-2-4-4 0-3 4-8 4-8s4 5 4 8c0 2-1.5 4-4 4z"/>
+          <path d="M7 20h10M9 20a4 4 0 0 0-4-4v-1a2 2 0 0 1 2-2h1M15 20a4 4 0 0 1 4-4v-1a2 2 0 0 0-2-2h-1"/>
+        </svg>
+        <div class="hero-badge-float">
+          <span style="font-size: 1.75rem;">🌿</span>
+          <div>
+            <strong style="display:block; font-size: 0.95rem; color: var(--text);">Manjericão, Alecrim e Alface</strong>
+            <span style="font-size: 0.8rem; color: var(--muted);">Cultivo em vasos de 20cm</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DORES -->
+  <section data-section="Dores" style="background: #ffffff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);">
+    <div class="container text-center">
+      <span class="tag">Você se identifica?</span>
+      <h2 class="max-w-md">Cultivar em espaço pequeno não precisa ser um jogo de adivinhação</h2>
+      <p class="max-w-md">A maioria das pessoas falha porque tenta aplicar técnicas de quintal grande dentro de vasos e apartamentos.</p>
+
+      <div class="grid-3">
+        <div class="card" style="text-align: left;">
+          <div class="card-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M18.364 5.636a9 9 0 010 12.728m0 0l-12.728-12.728m0 12.728a9 9 0 010-12.728"/></svg>
+          </div>
+          <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Plantas morrendo rápido</h3>
+          <p style="font-size: 0.95rem;">Você compra a mudinha bonita no mercado, traz para casa e em duas semanas as folhas murcham e amarelam sem você entender o motivo.</p>
+        </div>
+
+        <div class="card" style="text-align: left;">
+          <div class="card-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+          </div>
+          <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Falta de tempo e espaço</h3>
+          <p style="font-size: 0.95rem;">Acha que precisa de horas de dedicação por semana ou de uma grande área aberta com luz solar constante para colher algo decente.</p>
+        </div>
+
+        <div class="card" style="text-align: left;">
+          <div class="card-icon">
+            <svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          </div>
+          <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">Medo de pragas e venenos</h3>
+          <p style="font-size: 0.95rem;">Pulgões e cochonilhas aparecem de surpresa e você não quer aplicar químicos tóxicos naquilo que pretende colocar no prato da família.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MECANISMO -->
+  <section data-section="Mecanismo">
+    <div class="container">
+      <div class="text-center">
+        <span class="tag">Método Horta em Casa</span>
+        <h2>O caminho simples para colher em qualquer cantinho</h2>
+        <p class="max-w-md">Uma rotina planejada que respeita a luminosidade da sua casa e o volume de cada vaso.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card" style="text-align: left;">
+          <div class="card-icon">☀️</div>
+          <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">1. Escolha inteligente</h3>
+          <p style="font-size: 0.95rem;">Entenda exatamente quanta luz sua janela ou varanda recebe e plante apenas espécies que vão prosperar nessa condição.</p>
+        </div>
+
+        <div class="card" style="text-align: left;">
+          <div class="card-icon">🪴</div>
+          <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">2. Drenagem e solo vivo</h3>
+          <p style="font-size: 0.95rem;">Monte a camada de drenagem perfeita em vasos sem sujeira e misture substratos leves que não sufocam as raízes.</p>
+        </div>
+
+        <div class="card" style="text-align: left;">
+          <div class="card-icon">✂️</div>
+          <h3 style="font-size: 1.15rem; margin-bottom: 0.5rem;">3. Poda e colheita contínua</h3>
+          <p style="font-size: 0.95rem;">Técnicas de poda de estímulo para que pés de manjericão, alecrim e folhas verdes continuem crescendo mês após mês.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- MÓDULOS -->
+  <section data-section="Módulos" style="background: #ffffff; border-top: 1px solid var(--border);">
+    <div class="container">
+      <div class="text-center">
+        <span class="tag">Conteúdo do Curso</span>
+        <h2>O que você vai aprender em vídeo</h2>
+        <p class="max-w-md">Aulas curtas, direto ao ponto, gravadas em ambiente doméstico real.</p>
+      </div>
+
+      <div class="grid-4">
+        <div class="card">
+          <strong style="color: var(--primary); font-size: 0.85rem; text-transform: uppercase;">Módulo 1</strong>
+          <h3 style="font-size: 1.15rem; margin: 0.5rem 0;">Vasos e Espaços</h3>
+          <p style="font-size: 0.9rem;">Tamanhos ideais de vaso por espécie, drenagem limpa para apartamento e posicionamento solar.</p>
+        </div>
+
+        <div class="card">
+          <strong style="color: var(--primary); font-size: 0.85rem; text-transform: uppercase;">Módulo 2</strong>
+          <h3 style="font-size: 1.15rem; margin: 0.5rem 0;">Ervas e Temperos</h3>
+          <p style="font-size: 0.9rem;">Cultivo definitivo de alecrim, manjericão, hortelã, salsinha, cebolinha, orégano e tomilho.</p>
+        </div>
+
+        <div class="card">
+          <strong style="color: var(--primary); font-size: 0.85rem; text-transform: uppercase;">Módulo 3</strong>
+          <h3 style="font-size: 1.15rem; margin: 0.5rem 0;">Verduras e Folhas</h3>
+          <p style="font-size: 0.9rem;">Alfaces, rúcula, espinafre e microverdes com colheita rápida em pequenos recipientes.</p>
+        </div>
+
+        <div class="card">
+          <strong style="color: var(--primary); font-size: 0.85rem; text-transform: uppercase;">Módulo 4</strong>
+          <h3 style="font-size: 1.15rem; margin: 0.5rem 0;">Flores e Polinização</h3>
+          <p style="font-size: 0.9rem;">Flores comestíveis e espécies companheiras que atraem vida e decoram sua casa.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- BÔNUS -->
+  <section data-section="Bônus">
+    <div class="container">
+      <div class="text-center">
+        <span class="tag">Materiais Exclusivos</span>
+        <h2>Bônus inclusos na sua inscrição</h2>
+        <p class="max-w-md">Ferramentas de suporte prático para acelerar seus resultados.</p>
+      </div>
+
+      <div class="grid-3">
+        <div class="card" style="text-align: left; border-left: 4px solid var(--primary);">
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem;">📅 Calendário Anual de Plantio</h3>
+          <p style="font-size: 0.95rem;">Saiba exatamente o que plantar em cada estação e mês do ano no Brasil, evitando desperdício de sementes e mudas.</p>
+        </div>
+
+        <div class="card" style="text-align: left; border-left: 4px solid var(--primary);">
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem;">🛡️ Guia de Pragas Sem Veneno</h3>
+          <p style="font-size: 0.95rem;">Receitas caseiras, ecológicas e seguras contra pulgões, cochonilhas e fungos, usando itens que você já tem na cozinha.</p>
+        </div>
+
+        <div class="card" style="text-align: left; border-left: 4px solid var(--primary);">
+          <h3 style="font-size: 1.2rem; margin-bottom: 0.5rem;">👥 Comunidade de Alunos</h3>
+          <p style="font-size: 0.95rem;">Um espaço acolhedor para trocar fotos dos seus vasos, tirar dúvidas de cultivo e acompanhar a evolução de outros hortelãos.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- DEPOIMENTOS -->
+  <section data-section="Depoimentos" style="background: #ffffff; border-top: 1px solid var(--border);">
+    <div class="container text-center">
+      <span class="tag">Histórias de Sucesso</span>
+      <h2>Quem começou agora colhe todos os dias</h2>
+      <p class="max-w-md">Veja a experiência de alunos que transformaram suas rotinas cultivando em vasos.</p>
+
+      <div class="grid-3">
+        <div class="card" style="text-align: left;">
+          <div style="color: #eab308; margin-bottom: 0.75rem;">★★★★★</div>
+          <p style="font-size: 0.95rem; font-style: italic; margin-bottom: 1rem;">[Exemplo — troque por um depoimento real: "Moro no 11º andar em um apartamento sem varanda. Com as técnicas do curso, montei duas floreiras na janela da cozinha e hoje não compro mais cheiro-verde nem manjericão."]</p>
+          <strong style="display:block; font-size: 0.9rem; color: var(--text);">[Nome do Aluno(a)]</strong>
+          <span style="font-size: 0.8rem; color: var(--muted);">Apartamento em São Paulo</span>
+        </div>
+
+        <div class="card" style="text-align: left;">
+          <div style="color: #eab308; margin-bottom: 0.75rem;">★★★★★</div>
+          <p style="font-size: 0.95rem; font-style: italic; margin-bottom: 1rem;">[Exemplo — troque por um depoimento real: "O guia de pragas salvou minha horta. Minha hortelã estava tomada de pulgões e a receita natural resolveu em três dias sem precisar usar nada tóxico."]</p>
+          <strong style="display:block; font-size: 0.9rem; color: var(--text);">[Nome do Aluno(a)]</strong>
+          <span style="font-size: 0.8rem; color: var(--muted);">Casa sem quintal em Curitiba</span>
+        </div>
+
+        <div class="card" style="text-align: left;">
+          <div style="color: #eab308; margin-bottom: 0.75rem;">★★★★★</div>
+          <p style="font-size: 0.95rem; font-style: italic; margin-bottom: 1rem;">[Exemplo — troque por um depoimento real: "As aulas curtas facilitam muito para quem trabalha fora. Dedico 10 minutos por dia e meus vasos de verduras estão sempre verdes e cheios."]</p>
+          <strong style="display:block; font-size: 0.9rem; color: var(--text);">[Nome do Aluno(a)]</strong>
+          <span style="font-size: 0.8rem; color: var(--muted);">Apartamento Studio no Rio</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- OFERTA -->
+  <section data-section="Oferta" id="oferta">
+    <div class="container text-center">
+      <span class="tag">Inscrições Abertas</span>
+      <h2>Tudo o que você precisa para cultivar hoje</h2>
+      <p class="max-w-md">Receba acesso imediato ao treinamento completo e a todos os recursos bônus.</p>
+
+      <div class="offer-card">
+        <span class="badge-top">Acesso Completo</span>
+        <h3 style="font-size: 1.5rem; margin-top: 0.5rem;">Curso Horta em Casa</h3>
+        <p style="font-size: 0.95rem; margin-top: 0.25rem;">Do zero ao cultivo produtivo em vasos</p>
+
+        <div class="price">[PREÇO]</div>
+        <p style="font-size: 0.85rem; color: var(--muted);">Pagamento único com acesso a todas as aulas</p>
+
+        <ul class="check-list">
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Aulas práticas em vídeo em alta definição</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span><strong>Bônus:</strong> Calendário Anual de Plantio</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span><strong>Bônus:</strong> Guia de Pragas Sem Veneno</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Acesso à Comunidade exclusiva de alunos</span>
+          </li>
+          <li>
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#16a34a" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Suporte para dúvidas nas aulas</span>
+          </li>
+        </ul>
+
+        <a href="#oferta" class="btn" style="width: 100%;">Garantir Minha Vaga Agora</a>
+        <span class="btn-subtext">Plataforma 100% segura</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- GARANTIA -->
+  <section data-section="Garantia" style="background: #ffffff; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 3rem 1.25rem;">
+    <div class="container" style="max-width: 800px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 1rem;">
+      <div style="width: 56px; height: 56px; background: var(--primary-light); border-radius: 50%; display: flex; align-items: center; justify-content: center; color: var(--primary);">
+        <svg width="28" height="28" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      </div>
+      <h2>Sua tranquilidade garantida</h2>
+      <p style="font-size: 0.95rem;">Você tem tempo garantido para acessar o conteúdo, assistir aos módulos e testar as primeiras orientações. Se achar que o método não é para a sua casa ou rotina, basta solicitar o reembolso integral sem burocracia.</p>
+    </div>
+  </section>
+
+  <!-- FAQ -->
+  <section data-section="FAQ">
+    <div class="container" style="max-width: 760px;">
+      <div class="text-center" style="margin-bottom: 2.5rem;">
+        <span class="tag">Tire Suas Dúvidas</span>
+        <h2>Perguntas Frequentes</h2>
+      </div>
+
+      <details>
+        <summary>Moro em apartamento sem varanda, o curso serve para mim?</summary>
+        <p>Sim. O curso aborda técnicas focadas em parapeitos de janela, prateleiras e locais com luminosidade indireta, ensinando a escolher as espécies adequadas para o nível de luz do seu espaço.</p>
+      </details>
+
+      <details>
+        <summary>Nunca plantei nada na vida. Vou conseguir acompanhar?</summary>
+        <p>Com certeza. O método parte do zero, ensinando desde a escolha do vaso e substrato correto até o momento da rega e colheita sem termos técnicos complicados.</p>
+      </details>
+
+      <details>
+        <summary>Quanto tempo preciso dedicar por dia?</summary>
+        <p>Poucos minutos. Uma das grandes vantagens da horta em vasos planejada é que os cuidados diários de checagem e rega levam cerca de 5 a 10 minutos.</p>
+      </details>
+
+      <details>
+        <summary>Como recebo o acesso ao curso e bônus?</summary>
+        <p>Assim que o pagamento for confirmado, os dados de login e senha chegam automaticamente no seu e-mail cadastrado, dando acesso imediato à plataforma de aulas e aos materiais para download.</p>
+      </details>
+    </div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer data-section="Footer" style="background: #ffffff; border-top: 1px solid var(--border); padding: 2.5rem 1.25rem;">
+    <div class="container text-center">
+      <p style="font-weight: 700; color: var(--text); margin-bottom: 0.5rem;">Horta em Casa</p>
+      <p style="font-size: 0.85rem; color: var(--muted); margin-bottom: 1rem;">Todos os direitos reservados. Cultive saúde e alimentos frescos em pequenos espaços.</p>
+      <p style="font-size: 0.75rem; color: var(--muted);">Este site não é afiliado ao Facebook ou a qualquer entidade externa. Os resultados podem variar de acordo com o clima, espaço e dedicação pessoal.</p>
+    </div>
+  </footer>
+
+</body>
+</html>

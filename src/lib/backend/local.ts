@@ -1,0 +1,807 @@
+// Modo demonstração: tudo fica no navegador (localStorage), sem servidor.
+// Serve para navegar e testar o painel antes de conectar o Supabase.
+// Repete as regras da migração SQL (acesso, créditos, primeiro usuário admin).
+import type { Backend, SessionUser } from "./types";
+import {
+  GenerationError,
+  type AccessStatus, type ApiKeyInfo, type Branding, type Generation, type LedgerEntry, type PaymentEvent, type PaymentProduct,
+  type Carousel, type Influencer, type Page, type Plan, type Profile, type Template, type Tool, type ToolAccess, type ToolId, type Training,
+} from "../types";
+import { seedBranding, seedPlans, seedTools } from "./seed";
+import {
+  demoTemplatePoster, mockAngles, mockAssistantReply, mockCarouselScript, mockCopies, mockCopyResult, mockDna, renderMockCreative, renderMockImage,
+  renderMockPhoto, renderMockThumb,
+} from "./demoArt";
+import { COPY_TYPES, COPYWRITERS } from "../../tools/copies/options";
+
+interface DemoDb {
+  accounts: { id: string; email: string; pwHash: string }[];
+  profiles: Profile[];
+  userTools: { user_id: string; tool_id: ToolId; source: "admin" | "purchase" }[];
+  ledger: LedgerEntry[];
+  generations: Generation[];
+  apiKeys: (ApiKeyInfo & { user_id: string })[];
+  branding: Branding;
+  tools: Tool[];
+  plans: Plan[];
+  trainings: Training[];
+  paymentProducts: PaymentProduct[];
+  paymentEvents: PaymentEvent[];
+  templates: Template[];
+  favorites: { user_id: string; template_id: string }[];
+  pages: Page[];
+  carousels: Carousel[];
+  influencers: Influencer[];
+  seedVersion?: number;
+}
+
+// Template usado para simular a criação de página no modo demonstração (por estilo)
+const DEMO_PAGE_BY_STYLE: Record<string, string> = {
+  escuro: "criativos", claro: "jardinagem", premium: "financas", vibrante: "instamastery", minimalista: "violao",
+};
+const escapeHtml = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
+
+const DEMO_TEMPLATES = ["Cartas", "Roubo ao Cofre", "Foi Pego", "Grafit Neon", "Prisão", "Cinema", "Ataque do Gato", "Bastidores"];
+
+// Estilos de exemplo do Fotos Pro (nomes vistos no vídeo de referência)
+const DEMO_PHOTO_STYLES: [string, string, string][] = [
+  ["Retrato corporativo", "Profissional", "Ótimo para advogados, médicos, consultores e perfis de LinkedIn"],
+  ["Empresário Brilhante", "Profissional", "Fundo escuro elegante, terno e luz de estúdio"],
+  ["Corporativo Espontâneo", "Profissional", "Ar natural de quem está no meio de uma reunião"],
+  ["Retrato Editorial Intimista", "Profissional", "Biblioteca clássica, luz quente e clima de revista"],
+  ["Lifestyle Urbano", "Lifestyle", "Rua da cidade, roupa casual e luz do fim de tarde"],
+  ["Moda Editorial", "Moda", "Look de passarela com luz dramática"],
+  ["Anos 80", "Criativo", "Estética retrô com cores neon e granulado de filme"],
+  ["Fitness Studio", "Fitness", "Academia moderna, roupa esportiva e energia"],
+  ["Palestrante no Palco", "Evento", "Palco com luzes e plateia desfocada ao fundo"],
+];
+
+const photoSeeds = (): Template[] => DEMO_PHOTO_STYLES.map(([name, category, description], i) => ({
+  id: `demo-fotos-${i}`, tool_id: "fotos", name, category, description, image_url: demoTemplatePoster(name, i + 3),
+  prompt: "", uses: 0, likes: 0, sort: i, active: true, created_at: new Date(Date.now() - i * 86400000).toISOString(),
+}));
+
+const GEN_ERRORS: Record<string, string> = {
+  TOOL_LOCKED: "Você não tem acesso a esta ferramenta. Libere o acesso para continuar.",
+  NO_CREDITS: "Seus créditos acabaram. Recarregue ou mude de plano para continuar.",
+  USER_BLOCKED: "Sua conta está bloqueada.",
+  MISSING_USER_KEY: "Seu plano usa sua própria chave de API. Cadastre a chave em Configurações > Chaves de API.",
+  EDIT_NEEDS_ACCESS: "A edição com IA faz parte do acesso completo às Páginas. Libere a ferramenta para editar com IA (a edição manual continua liberada).",
+};
+
+const DB_KEY = "hubia-demo-db-v1";
+const SESSION_KEY = "hubia-demo-session";
+
+function freshDb(): DemoDb {
+  return {
+    accounts: [], profiles: [], userTools: [], ledger: [], generations: [], apiKeys: [],
+    branding: seedBranding, tools: seedTools, plans: seedPlans, trainings: [], paymentProducts: [], paymentEvents: [],
+    templates: [
+      ...DEMO_TEMPLATES.map((name, i) => ({
+        id: `demo-${i}`, tool_id: "criativos" as const, name, category: "anúncio", description: "", image_url: demoTemplatePoster(name, i),
+        prompt: "", uses: 0, likes: 0, sort: i, active: true,
+      })),
+      ...photoSeeds(),
+    ],
+    favorites: [],
+    pages: [],
+    carousels: [],
+    influencers: [],
+    seedVersion: 4,
+  };
+}
+
+function load(): DemoDb {
+  try {
+    const raw = localStorage.getItem(DB_KEY);
+    if (!raw) return freshDb();
+    const saved = JSON.parse(raw) as Partial<DemoDb>;
+    const db: DemoDb = { ...freshDb(), ...saved };
+    // Dados salvos antes da Fase 3: completa os campos novos e os estilos do Fotos Pro
+    if ((saved.seedVersion ?? 0) < 3) {
+      db.templates = [
+        ...db.templates.map((t) => ({ ...t, description: t.description ?? "", likes: db.favorites.filter((f) => f.template_id === t.id).length })),
+        ...photoSeeds().filter((s) => !db.templates.some((t) => t.id === s.id)),
+      ];
+      db.tools = db.tools.map((t) => (t.id === "fotos" ? { ...t, description: "Fotos profissionais mantendo sua identidade" } : t));
+      db.seedVersion = 3;
+    }
+    // Fase 8: Slides deixou de ser "Em breve"
+    if ((db.seedVersion ?? 0) < 4) {
+      db.tools = db.tools.map((t) => (t.id === "slides" ? { ...t, coming_soon: false } : t));
+      db.seedVersion = 4;
+    }
+    return db;
+  } catch {
+    return freshDb();
+  }
+}
+
+function save(db: DemoDb) {
+  try {
+    localStorage.setItem(DB_KEY, JSON.stringify(db));
+  } catch (e) {
+    // Sem armazenamento (aba privada) ou espaço cheio: os dados valem só nesta visita
+    console.warn("Modo demonstração: não foi possível salvar no navegador", e);
+  }
+}
+
+async function hash(text: string) {
+  const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+async function downscaleToDataUrl(file: File, maxSide: number) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+      const i = new Image();
+      i.onload = () => resolve(i);
+      i.onerror = () => reject(new Error("Não foi possível ler a imagem"));
+      i.src = url;
+    });
+    const s = Math.min(1, maxSide / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * s);
+    canvas.height = Math.round(img.height * s);
+    canvas.getContext("2d")!.drawImage(img, 0, 0, canvas.width, canvas.height);
+    return canvas.toDataURL("image/jpeg", 0.85);
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+const delay = () => new Promise((r) => setTimeout(r, 120));
+const now = () => new Date().toISOString();
+let ledgerSeq = Date.now();
+
+export function toolAccessFor(db: DemoDb, userId: string, toolId: ToolId): { status: AccessStatus; trials_left: number } {
+  const t = db.tools.find((x) => x.id === toolId);
+  const p = db.profiles.find((x) => x.id === userId);
+  if (!t || !p || !t.enabled || t.coming_soon) return { status: "disabled", trials_left: 0 };
+  if (p.role === "admin") return { status: "full", trials_left: 0 };
+  const plan = db.plans.find((x) => x.id === p.plan_id);
+  if (plan?.tools.includes(toolId) || db.userTools.some((u) => u.user_id === userId && u.tool_id === toolId)) {
+    return { status: "full", trials_left: 0 };
+  }
+  const used = db.generations.filter((g) => g.user_id === userId && g.tool_id === toolId && g.mode === "trial").length;
+  if (used < t.free_trials) return { status: "trial", trials_left: t.free_trials - used };
+  return { status: "locked", trials_left: 0 };
+}
+
+export function createLocalBackend(): Backend {
+  const db = load();
+  const listeners = new Set<(u: SessionUser | null) => void>();
+
+  const commit = () => save(db);
+  const sessionUser = (): SessionUser | null => {
+    let id: string | null = null;
+    try { id = localStorage.getItem(SESSION_KEY); } catch { /* sem armazenamento */ }
+    const acc = db.accounts.find((a) => a.id === id);
+    return acc ? { id: acc.id, email: acc.email } : null;
+  };
+  const setSession = (id: string | null) => {
+    try {
+      if (id) localStorage.setItem(SESSION_KEY, id);
+      else localStorage.removeItem(SESSION_KEY);
+    } catch { /* sem armazenamento */ }
+    listeners.forEach((cb) => cb(sessionUser()));
+  };
+  const me = () => {
+    const u = sessionUser();
+    if (!u) throw new Error("Sessão expirada");
+    const p = db.profiles.find((x) => x.id === u.id);
+    if (!p) throw new Error("Perfil não encontrado");
+    return p;
+  };
+  const requireAdmin = () => {
+    if (me().role !== "admin") throw new Error("Acesso restrito ao administrador");
+  };
+  const addLedger = (user_id: string, delta: number, reason: string) => {
+    db.ledger.unshift({ id: ++ledgerSeq, user_id, delta, reason, created_at: now() });
+  };
+
+  // Mesma regra de start_generation (SQL): acesso, gerações grátis, créditos e BYOK
+  function chargeFor(toolId: ToolId, model: string) {
+    const p = me();
+    const acc = toolAccessFor(db, p.id, toolId);
+    const fail = (code: string) => { throw new GenerationError(GEN_ERRORS[code], code); };
+    if (acc.status === "locked" || acc.status === "disabled") fail("TOOL_LOCKED");
+    if (p.status === "blocked") fail("USER_BLOCKED");
+    const plan = db.plans.find((x) => x.id === p.plan_id);
+    const tool = db.tools.find((x) => x.id === toolId)!;
+    const mode: Generation["mode"] = p.role === "admin" ? "admin" : acc.status === "trial" ? "trial" : plan?.tools.includes(toolId) ? "plan" : "tool";
+    if (plan?.byok && !db.apiKeys.some((k) => k.user_id === p.id && k.provider === (model.startsWith("gpt") ? "openai" : "google"))) {
+      fail("MISSING_USER_KEY");
+    }
+    let cost = 0;
+    if ((mode === "plan" || mode === "tool") && !plan?.byok) {
+      cost = tool.credit_cost;
+      if (p.credits < cost) fail("NO_CREDITS");
+    }
+    return {
+      p, mode,
+      // Só desconta depois que a geração deu certo (no servidor real, falha = estorno)
+      pay: () => {
+        if (!cost) return 0;
+        p.credits -= cost;
+        addLedger(p.id, -cost, `Geração: ${tool.name}`);
+        return cost;
+      },
+    };
+  }
+
+  // Mesma regra de charge_tool_credits (SQL): edição com IA das Páginas / Legenda IA dos Carrosséis custa 1 crédito
+  function chargeEdit(model: string, toolId: ToolId = "paginas") {
+    const p = me();
+    const acc = toolAccessFor(db, p.id, toolId);
+    const fail = (code: string) => {
+      const msg = code === "EDIT_NEEDS_ACCESS" && toolId === "carrosseis" ? "A Legenda IA avulsa faz parte do acesso completo aos Carrosséis. A legenda que vem com o roteiro continua disponível." : GEN_ERRORS[code];
+      throw new GenerationError(msg, code);
+    };
+    if (acc.status === "locked" || acc.status === "disabled") fail("TOOL_LOCKED");
+    if (p.status === "blocked") fail("USER_BLOCKED");
+    if (p.role === "admin") return;
+    if (acc.status === "trial") fail("EDIT_NEEDS_ACCESS");
+    const plan = db.plans.find((x) => x.id === p.plan_id);
+    if (plan?.byok) {
+      if (!db.apiKeys.some((k) => k.user_id === p.id && k.provider === (model.startsWith("gpt") ? "openai" : "google"))) fail("MISSING_USER_KEY");
+      return;
+    }
+    if (p.credits < 1) fail("NO_CREDITS");
+    p.credits -= 1;
+    addLedger(p.id, -1, toolId === "carrosseis" ? "Legenda IA: Carrosséis" : "Edição com IA: Páginas");
+  }
+
+  const myPage = (id: string) => {
+    const pg = db.pages.find((x) => x.id === id && x.user_id === me().id);
+    if (!pg) throw new Error("Página não encontrada");
+    return pg;
+  };
+
+  async function simulateGeneration(
+    toolId: ToolId,
+    model: string,
+    title: string,
+    templateId: string | null,
+    render: () => Promise<string>,
+    content?: Record<string, unknown>,
+  ): Promise<Generation> {
+    await new Promise((r) => setTimeout(r, 900));
+    const { p, mode, pay } = chargeFor(toolId, model);
+    const url = await render();
+    const cost = pay();
+    if (templateId) {
+      const t = db.templates.find((x) => x.id === templateId);
+      if (t) t.uses += 1;
+    }
+    const g: Generation = {
+      id: crypto.randomUUID(), user_id: p.id, tool_id: toolId, title: title.slice(0, 120),
+      kind: "image", file_url: url || null, thumb_url: url || null, mode, credits_spent: cost,
+      saved: false, hidden: false, created_at: now(),
+      content: { ...content, model, prompt: "(modo demonstração: sem prompt de IA)" },
+    };
+    db.generations.push(g);
+    commit();
+    return { ...g };
+  }
+
+  return {
+    mode: "demo",
+
+    async getSessionUser() {
+      return sessionUser();
+    },
+    onAuthChange(cb) {
+      listeners.add(cb);
+      return () => listeners.delete(cb);
+    },
+    async signIn(email, password) {
+      await delay();
+      const acc = db.accounts.find((a) => a.email === email.trim().toLowerCase());
+      if (!acc || acc.pwHash !== (await hash(password))) throw new Error("E-mail ou senha incorretos");
+      if (db.profiles.find((p) => p.id === acc.id)?.status === "blocked") throw new Error("Conta bloqueada. Fale com o suporte.");
+      setSession(acc.id);
+    },
+    async signUp(fullName, email, password) {
+      await delay();
+      const mail = email.trim().toLowerCase();
+      if (db.accounts.some((a) => a.email === mail)) throw new Error("Já existe uma conta com este e-mail");
+      if (password.length < 6) throw new Error("A senha precisa ter pelo menos 6 caracteres");
+      const id = crypto.randomUUID();
+      const free = db.plans.find((p) => p.id === "free");
+      db.accounts.push({ id, email: mail, pwHash: await hash(password) });
+      db.profiles.push({
+        id, email: mail, full_name: fullName.trim() || mail.split("@")[0], avatar_url: null,
+        role: db.profiles.length === 0 ? "admin" : "user", status: "active",
+        plan_id: "free", credits: free?.initial_credits ?? 0, created_at: now(),
+      });
+      if (free?.initial_credits) addLedger(id, free.initial_credits, "Créditos iniciais");
+      commit();
+      setSession(id);
+    },
+    async resetPassword() {
+      await delay();
+      throw new Error("No modo demonstração não há envio de e-mail. Crie outra conta para testar.");
+    },
+    async signOut() {
+      setSession(null);
+    },
+
+    async getMyProfile() {
+      return { ...me() };
+    },
+    async updateMyProfile(patch) {
+      Object.assign(me(), patch);
+      commit();
+    },
+    async getMyAccess(): Promise<ToolAccess[]> {
+      const id = me().id;
+      return db.tools.map((t) => ({ tool_id: t.id, ...toolAccessFor(db, id, t.id) }));
+    },
+    async listMyLedger() {
+      const id = me().id;
+      return db.ledger.filter((l) => l.user_id === id);
+    },
+    async listMyKeys() {
+      const id = me().id;
+      return db.apiKeys.filter((k) => k.user_id === id).map(({ provider, last4, created_at }) => ({ provider, last4, created_at }));
+    },
+    async saveKey(provider, key) {
+      await delay();
+      const k = key.trim();
+      if (k.length < 20) throw new Error("Chave muito curta");
+      const id = me().id;
+      // No modo demonstração a chave não é validada nem guardada; fica só o final
+      db.apiKeys = db.apiKeys.filter((x) => !(x.user_id === id && x.provider === provider));
+      db.apiKeys.push({ user_id: id, provider, last4: k.slice(-4), created_at: now() });
+      commit();
+    },
+    async deleteKey(provider) {
+      const id = me().id;
+      db.apiKeys = db.apiKeys.filter((x) => !(x.user_id === id && x.provider === provider));
+      commit();
+    },
+
+    async listMyGenerations(opts = {}) {
+      const id = me().id;
+      let list = db.generations.filter((g) => g.user_id === id && !g.hidden);
+      if (opts.tool) list = list.filter((g) => g.tool_id === opts.tool);
+      if (opts.savedOnly) list = list.filter((g) => g.saved);
+      list.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      return opts.limit ? list.slice(0, opts.limit) : list;
+    },
+    async updateGeneration(genId, patch) {
+      const g = db.generations.find((x) => x.id === genId && x.user_id === me().id);
+      if (g) Object.assign(g, patch);
+      commit();
+    },
+
+    async generateCreative(req) {
+      const editOf = req.mode === "edit" ? req.reference_url ?? undefined : undefined;
+      return simulateGeneration("criativos", req.model, req.mode === "edit" ? "Criativo editado" : req.headline, req.template_id, () => renderMockCreative(req, editOf));
+    },
+    async generateImage(req) {
+      if (req.tool === "thumbnails") {
+        if (!req.title.trim()) throw new Error("Escreva o título principal");
+        return simulateGeneration("thumbnails", req.model, req.title, null, () => renderMockThumb(req), { title: req.title });
+      }
+      if (!req.people.length) throw new Error("Envie pelo menos uma foto sua");
+      const style = db.templates.find((t) => t.id === req.template_id)?.name;
+      return simulateGeneration("fotos", req.model, req.title, req.variation === 0 ? req.template_id : null, () => renderMockPhoto(req, style));
+    },
+    async analyzeThumbnail(opts) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const acc = toolAccessFor(db, me().id, "thumbnails");
+      if (acc.status === "locked" || acc.status === "disabled") throw new GenerationError(GEN_ERRORS.TOOL_LOCKED, "TOOL_LOCKED");
+      if (!opts.reference && !opts.reference_url) throw new Error("Envie a thumbnail ou cole o link do vídeo");
+      return mockDna();
+    },
+    async youtubeSearch() {
+      await delay();
+      throw new Error("A busca do YouTube não funciona no modo demonstração. Cole o link do vídeo na aba Clonar capa.");
+    },
+    async copyAngles({ brief, exclude = [] }) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const acc = toolAccessFor(db, me().id, "copies");
+      if (acc.status === "locked" || acc.status === "disabled") throw new GenerationError(GEN_ERRORS.TOOL_LOCKED, "TOOL_LOCKED");
+      if (!brief.product || !brief.avatar || !brief.pain || !brief.promise) throw new Error("Preencha produto, avatar, dor e resultado prometido no briefing.");
+      return mockAngles(brief, Math.ceil(exclude.length / 4));
+    },
+    async writeCopy({ brief, model, angle, previous }) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const { p, mode, pay } = chargeFor("copies", model);
+      const writer = COPYWRITERS.find((c) => c.id === brief.copywriter)?.name ?? "Alex Hormozi";
+      const typeLabel = COPY_TYPES.find((t) => t.id === brief.type)?.label ?? "Anúncio pago";
+      const result = mockCopyResult(brief, angle, writer, typeLabel, previous?.feedback);
+      const g: Generation = {
+        id: crypto.randomUUID(), user_id: p.id, tool_id: "copies", title: result.title.slice(0, 120),
+        kind: "text", file_url: null, thumb_url: null, mode, credits_spent: pay(),
+        saved: false, hidden: false, created_at: now(),
+        content: { ...result, brief, angle, copywriter: writer, type_label: typeLabel, feedback: previous?.feedback ?? null, model },
+      };
+      db.generations.push(g);
+      commit();
+      return { ...g };
+    },
+    async assistantChat({ messages }) {
+      await new Promise((r) => setTimeout(r, 900));
+      if (toolAccessFor(db, me().id, "copies").status !== "full") {
+        throw new GenerationError("O assistente com IA faz parte do Robô de Copy. Libere o Robô de Copy ou um plano para conversar.", "TOOL_LOCKED");
+      }
+      return mockAssistantReply(messages[messages.length - 1]?.content ?? "");
+    },
+    async listPages() {
+      const id = me().id;
+      return db.pages.filter((p) => p.user_id === id).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map((p) => ({ ...p }));
+    },
+    async createPage({ name, html }) {
+      const pg: Page = { id: crypto.randomUUID(), user_id: me().id, name, html, slug: null, published: false, created_at: now(), updated_at: now() };
+      db.pages.push(pg);
+      commit();
+      return { ...pg };
+    },
+    async savePage(id, patch) {
+      Object.assign(myPage(id), patch, { updated_at: now() });
+      commit();
+    },
+    async deletePage(id) {
+      myPage(id);
+      db.pages = db.pages.filter((p) => p.id !== id);
+      commit();
+    },
+    async publishPage(id, slug) {
+      const pg = myPage(id);
+      if (slug) {
+        if (!/^[a-z0-9][a-z0-9-]{2,59}$/.test(slug)) throw new Error("Use de 3 a 60 letras minúsculas, números e hífen.");
+        if (db.pages.some((p) => p.slug === slug && p.id !== id)) throw new Error("Esse endereço já está em uso. Escolha outro.");
+        Object.assign(pg, { slug, published: true });
+      } else {
+        pg.published = false;
+      }
+      commit();
+      return { ...pg };
+    },
+    async getPublishedPage(slug) {
+      const pg = db.pages.find((p) => p.slug === slug.toLowerCase() && p.published);
+      return pg ? { name: pg.name, html: pg.html } : null;
+    },
+    async uploadAsset(image) {
+      // No modo demonstração a imagem fica dentro da própria página/carrossel (data URL)
+      return `data:${image.mime};base64,${image.data}`;
+    },
+    async generatePage(req) {
+      await new Promise((r) => setTimeout(r, 1500));
+      const { p, mode, pay } = chargeFor("paginas", req.model);
+      let html = req.template_html ?? "";
+      if (!html) {
+        const res = await fetch(`/page-templates/${DEMO_PAGE_BY_STYLE[req.brief.style] ?? "jardinagem"}.html`);
+        html = await res.text();
+      }
+      const name = req.brief.name.trim() || "Nova página";
+      html = html
+        .replace(/<title>[^<]*<\/title>/i, `<title>${escapeHtml(name)}</title>`)
+        .replace(/(<h1[^>]*>)[\s\S]*?(<\/h1>)/i, `$1${escapeHtml(name)}$2`);
+      const pg: Page = { id: crypto.randomUUID(), user_id: p.id, name, html, slug: null, published: false, created_at: now(), updated_at: now() };
+      db.pages.push(pg);
+      db.generations.push({
+        id: crypto.randomUUID(), user_id: p.id, tool_id: "paginas", title: name, kind: "page", file_url: null, thumb_url: null,
+        mode, credits_spent: pay(), saved: false, hidden: false, created_at: now(), content: { page_id: pg.id, mode: req.mode, model: req.model },
+      });
+      commit();
+      return { ...pg };
+    },
+    async editPageAi({ model, instruction, css, html }) {
+      await new Promise((r) => setTimeout(r, 1200));
+      chargeEdit(model);
+      commit();
+      // Sem IA no modo demonstração: devolve o mesmo conteúdo, só registrando o pedido no CSS
+      return { css: `${css}\n/* modo demonstração — pedido: ${instruction.replace(/\*\//g, "")} */`, html };
+    },
+    async addPageSection({ model, instruction }) {
+      await new Promise((r) => setTimeout(r, 1200));
+      chargeEdit(model);
+      commit();
+      const title = escapeHtml(instruction.slice(0, 80));
+      return {
+        css: "",
+        html: `<section data-section="${title.split(/\s+/)[0] || "Nova"}" style="padding:64px 20px;text-align:center"><div style="max-width:720px;margin:0 auto"><h2>${title}</h2><p>Prévia de demonstração: conecte o Supabase para a IA criar esta seção de verdade.</p></div></section>`,
+      };
+    },
+    async listCarousels(kind) {
+      const id = me().id;
+      return db.carousels.filter((c) => c.user_id === id && (c.kind ?? "carrossel") === kind).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map((c) => structuredClone(c));
+    },
+    async createCarousel(c) {
+      const item: Carousel = { ...structuredClone(c), id: crypto.randomUUID(), user_id: me().id, created_at: now(), updated_at: now() };
+      db.carousels.push(item);
+      commit();
+      return structuredClone(item);
+    },
+    async saveCarousel(id, patch) {
+      const c = db.carousels.find((x) => x.id === id && x.user_id === me().id);
+      if (!c) throw new Error("Carrossel não encontrado");
+      Object.assign(c, structuredClone(patch), { updated_at: now() });
+      commit();
+    },
+    async deleteCarousel(id) {
+      db.carousels = db.carousels.filter((x) => !(x.id === id && x.user_id === me().id));
+      commit();
+    },
+    async carouselScript({ kind, model, topic, copy, template, count, cta }) {
+      await new Promise((r) => setTimeout(r, 1500));
+      if (!topic.trim() && !copy.trim()) throw new Error("Escreva o tema ou cole o conteúdo base.");
+      const tool = kind === "slides" ? "slides" : "carrosseis";
+      const { p, mode, pay } = chargeFor(tool, model);
+      const script = mockCarouselScript(topic || copy.split("\n")[0], count, cta);
+      if (kind === "slides") script.slides.forEach((s) => { s.notes = `(Notas de demonstração) Explique "${s.title}" com um exemplo prático.`; });
+      db.generations.push({
+        id: crypto.randomUUID(), user_id: p.id, tool_id: tool, title: script.title, kind: kind === "slides" ? "slides" : "carousel", file_url: null, thumb_url: null,
+        mode, credits_spent: pay(), saved: false, hidden: false, created_at: now(), content: { ...script, template, model },
+      });
+      commit();
+      return script;
+    },
+    async carouselCaption({ model, slides }) {
+      await new Promise((r) => setTimeout(r, 1000));
+      chargeEdit(model, "carrosseis");
+      commit();
+      return `${slides[0]?.title ?? "Carrossel"}\n\nLegenda de demonstração: conecte o Supabase para a IA escrever a legenda de verdade.\n\nSalve e compartilhe com quem precisa ver isso.\n\n#conteudo #dicas`;
+    },
+    async carouselImage({ kind, model, prompt, aspect }) {
+      return simulateGeneration(kind === "slides" ? "slides" : "carrosseis", model, prompt.slice(0, 80), null, () => renderMockImage(prompt, aspect), { source: "carousel-image" });
+    },
+    async listInfluencers() {
+      const id = me().id;
+      return db.influencers.filter((i) => i.user_id === id).sort((a, b) => b.updated_at.localeCompare(a.updated_at)).map((i) => structuredClone(i));
+    },
+    async listPublicInfluencers() {
+      return db.influencers.filter((i) => i.public).map((i) => structuredClone(i));
+    },
+    async getInfluencer(id) {
+      const inf = db.influencers.find((i) => i.id === id && (i.user_id === me().id || i.public));
+      if (!inf) throw new Error("Influencer não encontrado");
+      return structuredClone(inf);
+    },
+    async createInfluencer(req) {
+      await new Promise((r) => setTimeout(r, 1200));
+      const acc = toolAccessFor(db, me().id, "influencer");
+      if (acc.status === "locked" || acc.status === "disabled") throw new GenerationError(GEN_ERRORS.TOOL_LOCKED, "TOOL_LOCKED");
+      if (!req.name.trim()) throw new Error("Dê um nome ao influencer");
+      const inf: Influencer = {
+        id: crypto.randomUUID(), user_id: me().id, name: req.name.trim(), niche: req.niche, bio: req.bio, age: req.age, gender: req.gender,
+        appearance: req.appearance, refs: req.refs, photos: [], cover_url: null, public: false, created_at: now(), updated_at: now(),
+        dna: {
+          idade: req.age ? `${req.age} anos` : "", genero: req.gender, etnia: "", pele: "", rosto: "", olhos: "", cabelo: "", corpo: "",
+          tracos_marcantes: [], estilo: req.niche, descricao_visual: req.appearance || "(modo demonstração: a IA descreve a aparência a partir das fotos)",
+        },
+      };
+      db.influencers.push(inf);
+      commit();
+      return structuredClone(inf);
+    },
+    async influencerPhoto({ model, influencer_id, tag }) {
+      const inf = db.influencers.find((i) => i.id === influencer_id && i.user_id === me().id);
+      if (!inf) throw new Error("Influencer não encontrado");
+      const g = await simulateGeneration("influencer", model, `${inf.name} · ${tag}`, null, () => renderMockImage(`${inf.name} ${tag}`, tag === "corpo" ? "9:16" : "4:5"), { influencer_id, tag });
+      inf.photos.push({ url: g.file_url!, tag, generation_id: g.id });
+      inf.cover_url ??= g.file_url;
+      inf.updated_at = now();
+      commit();
+      return g;
+    },
+    async updateInfluencer(id, patch) {
+      const inf = db.influencers.find((i) => i.id === id && i.user_id === me().id);
+      if (!inf) throw new Error("Influencer não encontrado");
+      Object.assign(inf, structuredClone(patch), me().role === "admin" ? {} : { public: false }, { updated_at: now() });
+      commit();
+    },
+    async deleteInfluencer(id) {
+      db.influencers = db.influencers.filter((i) => !(i.id === id && i.user_id === me().id));
+      commit();
+    },
+    async cloneInfluencer(id) {
+      const src = db.influencers.find((i) => i.id === id && i.public);
+      if (!src) throw new Error("Influencer não encontrado");
+      const copy: Influencer = { ...structuredClone(src), id: crypto.randomUUID(), user_id: me().id, public: false, created_at: now(), updated_at: now() };
+      db.influencers.push(copy);
+      commit();
+      return structuredClone(copy);
+    },
+    async videoScript({ description }) {
+      await new Promise((r) => setTimeout(r, 800));
+      return `Olha só isso: ${description.split(/[,.]/)[0].toLowerCase().slice(0, 60)}. Comenta aqui que eu te mando o link!`;
+    },
+    async startVideo(req) {
+      // Sem IA no modo demonstração: registra a geração (com as mesmas regras de crédito) sem arquivo de vídeo
+      const g = await simulateGeneration("videos", req.model, req.description.slice(0, 80) || "Vídeo", null, async () => "", {
+        status: "done", demo: true, op: req.op, parent_id: req.parent_id ?? null, title: req.description.slice(0, 80),
+        params: req, summary: `${req.aspect} · 1× 8s · ${req.style}`, influencer_id: req.influencer_id,
+      });
+      const saved = db.generations.find((x) => x.id === g.id)!;
+      Object.assign(saved, { kind: "video", file_url: null, thumb_url: null });
+      commit();
+      return { ...saved };
+    },
+    async videoStatus(id) {
+      const g = db.generations.find((x) => x.id === id && x.user_id === me().id);
+      return g ? { status: "done", generation: { ...g } } : { status: "failed", error: "Vídeo não encontrado" };
+    },
+    async copyMasters({ audience, count }) {
+      await new Promise((r) => setTimeout(r, 1200));
+      if (audience.trim().length < 10) throw new Error("Descreva o público com um pouco mais de detalhe");
+      return mockCopies(audience, Math.min(Math.max(count, 1), 10));
+    },
+    async listTemplates(tool) {
+      const id = me().id;
+      return db.templates
+        .filter((t) => t.tool_id === tool && t.active)
+        .sort((a, b) => a.sort - b.sort)
+        .map((t) => ({ ...t, favorite: db.favorites.some((f) => f.user_id === id && f.template_id === t.id) }));
+    },
+    async setFavorite(templateId, favorite) {
+      const id = me().id;
+      db.favorites = db.favorites.filter((f) => !(f.user_id === id && f.template_id === templateId));
+      if (favorite) db.favorites.push({ user_id: id, template_id: templateId });
+      const t = db.templates.find((x) => x.id === templateId);
+      if (t) t.likes = db.favorites.filter((f) => f.template_id === templateId).length;
+      commit();
+    },
+
+    async getBranding() {
+      return { ...db.branding };
+    },
+    async listTools() {
+      return [...db.tools].sort((a, b) => a.sort - b.sort);
+    },
+    async listPlans() {
+      return [...db.plans].sort((a, b) => a.sort - b.sort);
+    },
+    async listTrainings() {
+      const admin = sessionUser() && me().role === "admin";
+      return db.trainings.filter((t) => t.published || admin).sort((a, b) => a.sort - b.sort);
+    },
+
+    async adminOverview() {
+      requireAdmin();
+      const monthAgo = Date.now() - 30 * 86400000;
+      return {
+        total_users: db.profiles.length,
+        active_users: db.profiles.filter((p) => p.status === "active").length,
+        mrr_cents: db.profiles
+          .filter((p) => p.status === "active")
+          .reduce((sum, p) => sum + (db.plans.find((pl) => pl.id === p.plan_id)?.price_cents ?? 0), 0),
+        generations_30d: db.generations.filter((g) => new Date(g.created_at).getTime() > monthAgo).length,
+      };
+    },
+    async adminListUsers() {
+      requireAdmin();
+      return db.profiles
+        .map((p) => ({ ...p, tools: db.userTools.filter((u) => u.user_id === p.id).map((u) => u.tool_id) }))
+        .sort((a, b) => b.created_at.localeCompare(a.created_at));
+    },
+    async adminUpdateUser(id, patch) {
+      requireAdmin();
+      const p = db.profiles.find((x) => x.id === id);
+      if (p) Object.assign(p, patch);
+      commit();
+    },
+    async adminSetPlan(id, planId) {
+      requireAdmin();
+      const p = db.profiles.find((x) => x.id === id);
+      const plan = db.plans.find((x) => x.id === planId);
+      if (!p || !plan) throw new Error("Plano não encontrado");
+      p.plan_id = planId;
+      if (plan.initial_credits > 0) {
+        p.credits += plan.initial_credits;
+        addLedger(id, plan.initial_credits, `Créditos do plano ${plan.name}`);
+      }
+      commit();
+    },
+    async adminAdjustCredits(id, delta, reason) {
+      requireAdmin();
+      const p = db.profiles.find((x) => x.id === id);
+      if (!p) return;
+      p.credits = Math.max(0, p.credits + delta);
+      addLedger(id, delta, reason || "Ajuste do admin");
+      commit();
+    },
+    async adminSetUserTool(id, tool, enabled) {
+      requireAdmin();
+      db.userTools = db.userTools.filter((u) => !(u.user_id === id && u.tool_id === tool));
+      if (enabled) db.userTools.push({ user_id: id, tool_id: tool, source: "admin" });
+      commit();
+    },
+    async adminSavePlan(plan) {
+      requireAdmin();
+      db.plans = [...db.plans.filter((p) => p.id !== plan.id), plan];
+      commit();
+    },
+    async adminDeletePlan(id) {
+      requireAdmin();
+      if (db.profiles.some((p) => p.plan_id === id)) throw new Error("Há clientes neste plano. Mova-os antes de excluir.");
+      db.plans = db.plans.filter((p) => p.id !== id);
+      commit();
+    },
+    async adminSaveTool(tool) {
+      requireAdmin();
+      db.tools = db.tools.map((t) => (t.id === tool.id ? tool : t));
+      commit();
+    },
+    async adminSaveBranding(branding) {
+      requireAdmin();
+      db.branding = branding;
+      commit();
+    },
+    async adminUploadLogo(file) {
+      requireAdmin();
+      if (file.size > 500_000) throw new Error("No modo demonstração use uma imagem de até 500 KB");
+      return new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error("Não foi possível ler a imagem"));
+        reader.readAsDataURL(file);
+      });
+    },
+    async adminSaveTraining(t) {
+      requireAdmin();
+      const item: Training = { ...t, id: t.id ?? crypto.randomUUID() };
+      db.trainings = [...db.trainings.filter((x) => x.id !== item.id), item];
+      commit();
+    },
+    async adminDeleteTraining(id) {
+      requireAdmin();
+      db.trainings = db.trainings.filter((x) => x.id !== id);
+      commit();
+    },
+    async adminListTemplates(tool) {
+      requireAdmin();
+      return db.templates.filter((t) => t.tool_id === tool).sort((a, b) => a.sort - b.sort);
+    },
+    async adminSaveTemplate(t) {
+      requireAdmin();
+      const old = db.templates.find((x) => x.id === t.id);
+      const item: Template = {
+        ...t, id: t.id ?? crypto.randomUUID(), uses: old?.uses ?? 0, likes: old?.likes ?? 0, created_at: old?.created_at ?? now(),
+      };
+      db.templates = [...db.templates.filter((x) => x.id !== item.id), item];
+      commit();
+    },
+    async adminDeleteTemplate(id) {
+      requireAdmin();
+      db.templates = db.templates.filter((x) => x.id !== id);
+      db.favorites = db.favorites.filter((f) => f.template_id !== id);
+      commit();
+    },
+    async adminUploadTemplateImage(file) {
+      requireAdmin();
+      // Reduz a imagem para caber no armazenamento do navegador
+      return downscaleToDataUrl(file, 720);
+    },
+    async adminListPaymentProducts() {
+      requireAdmin();
+      return db.paymentProducts;
+    },
+    async adminSavePaymentProduct(p) {
+      requireAdmin();
+      if (db.paymentProducts.some((x) => x.id !== p.id && x.provider === p.provider && x.external_product_id === p.external_product_id)) {
+        throw new Error("Este produto já está cadastrado");
+      }
+      const item: PaymentProduct = { ...p, id: p.id ?? crypto.randomUUID() };
+      db.paymentProducts = [...db.paymentProducts.filter((x) => x.id !== item.id), item];
+      commit();
+    },
+    async adminDeletePaymentProduct(id) {
+      requireAdmin();
+      db.paymentProducts = db.paymentProducts.filter((x) => x.id !== id);
+      commit();
+    },
+    async adminListPaymentEvents() {
+      requireAdmin();
+      return db.paymentEvents;
+    },
+    webhookUrl(provider) {
+      return `https://SEU-PROJETO.supabase.co/functions/v1/payment-webhook?provider=${provider}&token=SEU_WEBHOOK_TOKEN`;
+    },
+  };
+}
