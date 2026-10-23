@@ -411,6 +411,13 @@ Erros das funções aparecem em Supabase > Edge Functions > (função) > **Logs*
   gerando). Influencer → Criativos (`peopleUrls`), Carrosséis (`authorName`/`avatarUrl`), Vídeos
   (`influencerId`) via `location.state`; `urlToInputImage` em `lib/images.ts`.
 - Não feito: botão "ouvir" a voz (o modelo não tem vozes fixas para prévia); ElevenLabs.
+- **23/10 — vídeos com influencer "presos":** o Omni recusa (`INVALID_ARGUMENT`, na hora) vídeo cujas fotos
+  de referência mostram rosto de pessoa real conhecida (testado: influencer "Thomas Shelby"/Cillian Murphy
+  falha até com 1 foto e texto neutro; influencer de rosto inventado funciona, com ou sem
+  `task: reference_to_video`). Corrigido no app: `videoStatus` não transforma mais a resposta "failed" em
+  exceção (a tela ficava em "Criando seu vídeo" para sempre), a consulta desiste após ~30 s de erros seguidos
+  ou 10 min, trava contra clique duplo (ref, não estado), mensagem do Google lida de `errors` com explicação
+  para o cliente, e avisos sobre famosos no Influencer e no Vídeo.
 
 ### 5.8 Fase 8 — Slides ("Slides Dopaminérgicos")
 - Decisão do usuário (22/10): **reaproveitar o motor do Carrossel em 16:9, roteiro por IA e PDF**.

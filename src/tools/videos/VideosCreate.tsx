@@ -6,7 +6,7 @@ import { useApp } from "../../state/app";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { downloadFile } from "../../lib/images";
-import { GenerationError, type Generation, type Influencer, type InputImage, type VideoRequest } from "../../lib/types";
+import { GenerationError, type Generation, type Influencer, type InputImage, type VideoRequest, type VideoStatus } from "../../lib/types";
 import { cn, errorMessage, formatDateTime } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Select, Spinner, Tabs, Textarea } from "../../components/ui";
 import { ImageDrop } from "../../components/ImageDrop";
@@ -19,6 +19,8 @@ const DEFAULTS: Params = {
   emotion: "neutro", voice: "", ambience: "", image: null, influencer_id: null,
 };
 const POLL_MS = 5000;
+const MAX_POLL_ERRORS = 6; // ~30 s de falhas seguidas de rede
+const MAX_WAIT_MS = 10 * 60 * 1000;
 const EXPECTED_S = 60; // tempo típico, só para a barra de progresso
 
 const content = (g: Generation) => (g.content ?? {}) as Record<string, unknown> & { status?: string; summary?: string; title?: string; demo?: boolean; params?: Params; prompt?: string };
@@ -58,6 +60,8 @@ export default function VideosCreate() {
   const [scenes, setScenes] = useState<string[]>(["", ""]);
   const [influencers, setInfluencers] = useState<Influencer[]>([]);
   const [writing, setWriting] = useState(false);
+  const [starting, setStarting] = useState(false);
+  const startLock = useRef(false);
   const [current, setCurrent] = useState<Generation | null>(null);
   const [startedAt, setStartedAt] = useState(0);
   const [now, setNow] = useState(Date.now());
@@ -87,16 +91,35 @@ export default function VideosCreate() {
   }, [view]);
 
   // Consulta o andamento até ficar pronto (ou falhar). Devolve a geração pronta.
+  // Erros de rede passageiros são tolerados; se a consulta falhar várias vezes seguidas (ou passar do tempo
+  // máximo), a tela para de esperar e o vídeo continua em "Seus vídeos" para conferir depois.
   const waitFor = useCallback(async (g: Generation): Promise<Generation | null> => {
     if (content(g).status === "done") return g;
     polling.current.add(g.id);
+    const started = Date.now();
+    let errors = 0;
     try {
       while (mounted.current) {
         await new Promise((r) => setTimeout(r, POLL_MS));
-        const st = await backend.videoStatus(g.id).catch(() => ({ status: "processing" as const }));
-        if (st.status === "done" && "generation" in st && st.generation) return st.generation;
+        let st: VideoStatus;
+        try {
+          st = await backend.videoStatus(g.id);
+          errors = 0;
+        } catch {
+          errors += 1;
+          if (errors >= MAX_POLL_ERRORS) {
+            toast.error("Não consegui consultar o andamento do vídeo. Ele continua em \"Seus vídeos\"; abra de novo daqui a pouco.");
+            return null;
+          }
+          continue;
+        }
+        if (st.status === "done" && st.generation) return st.generation;
         if (st.status === "failed") {
-          toast.error("error" in st && st.error ? st.error : "O vídeo não pôde ser gerado. Os créditos foram devolvidos.");
+          toast.error(st.error ?? "O vídeo não pôde ser gerado. Os créditos foram devolvidos.", { duration: 12000 });
+          return null;
+        }
+        if (Date.now() - started > MAX_WAIT_MS) {
+          toast("O vídeo está demorando mais que o normal. Ele continua sendo feito e aparece em \"Seus vídeos\".");
           return null;
         }
       }
@@ -125,13 +148,25 @@ export default function VideosCreate() {
 
   function onError(e: unknown) {
     const msg = errorMessage(e);
+    if (msg === "ALREADY_STARTING") return;
     if (e instanceof GenerationError && e.code === "MISSING_USER_KEY") toast.error(msg, { action: { label: "Cadastrar chave", onClick: () => navigate("/configuracoes?aba=api") } });
     else if (e instanceof GenerationError && (e.code === "NO_CREDITS" || e.code === "TOOL_LOCKED")) toast.error(msg, { action: { label: "Ver planos", onClick: () => navigate("/configuracoes?aba=plano") } });
     else toast.error(msg);
   }
 
   async function run(req: VideoRequest, label?: { i: number; n: number }) {
-    const g = await backend.startVideo(req);
+    // Trava contra clique duplo: iniciar leva alguns segundos (o servidor baixa as fotos de referência).
+    // A ref trava na hora; o estado só serve para mostrar "Iniciando..." no botão.
+    if (startLock.current) throw new Error("ALREADY_STARTING");
+    startLock.current = true;
+    setStarting(true);
+    let g: Generation;
+    try {
+      g = await backend.startVideo(req);
+    } finally {
+      startLock.current = false;
+      setStarting(false);
+    }
     setCurrent(g);
     setStartedAt(Date.now());
     setSceneInfo(label ?? null);
@@ -141,6 +176,7 @@ export default function VideosCreate() {
   }
 
   async function generate() {
+    if (startLock.current) return;
     const base: VideoRequest = { ...p, model: videoModel, op: "new", image: p.mode === "imagem" ? image[0] ?? null : null };
     try {
       if (p.mode === "storyboard") {
@@ -160,7 +196,7 @@ export default function VideosCreate() {
   }
 
   async function followUp(op: "refine" | "extend" | "vary") {
-    if (!current) return;
+    if (!current || startLock.current) return;
     if (op !== "vary" && instruction.trim().length < 3) return toast.error(op === "refine" ? "Diga o que mudar" : "Diga o que acontece na continuação");
     try {
       finish(await run({ ...p, model: videoModel, op, parent_id: current.id, instruction: instruction.trim(), image: null }));
@@ -308,7 +344,7 @@ export default function VideosCreate() {
                   <Textarea className="min-h-24" placeholder={tab === "refinar" ? "Ex.: deixe a luz mais quente e faça ela sorrir no final" : "Ex.: ela vira para a câmera e mostra o produto de perto"} value={instruction} onChange={(e) => setInstruction(e.target.value)} />
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-xs text-muted">{costNote}</p>
-                    <Button variant="brand" onClick={() => followUp(tab === "refinar" ? "refine" : "extend")}><Sparkles className="size-4" /> {tab === "refinar" ? "Refinar" : "Estender"}</Button>
+                    <Button variant="brand" loading={starting} onClick={() => followUp(tab === "refinar" ? "refine" : "extend")}><Sparkles className="size-4" /> {tab === "refinar" ? "Refinar" : "Estender"}</Button>
                   </div>
                 </div>
               )}
@@ -317,7 +353,7 @@ export default function VideosCreate() {
                   <p className="text-sm text-muted">Gera outra versão com as mesmas escolhas (cena, estilo, roteiro e voz).</p>
                   <div className="flex items-center justify-between gap-3">
                     <p className="text-xs text-muted">{costNote}</p>
-                    <Button variant="brand" onClick={() => followUp("vary")}><RefreshCw className="size-4" /> Gerar variação</Button>
+                    <Button variant="brand" loading={starting} onClick={() => followUp("vary")}><RefreshCw className="size-4" /> Gerar variação</Button>
                   </div>
                 </div>
               )}
@@ -367,7 +403,10 @@ export default function VideosCreate() {
         <Card className="space-y-5 p-6">
           <h3 className="font-display text-xl font-bold">Conteúdo</h3>
           {(p.mode === "influencer" || p.mode === "ugc") && (
-            <Field label={p.mode === "influencer" ? "Influencer" : "Influencer (opcional)"}>
+            <Field
+              label={p.mode === "influencer" ? "Influencer" : "Influencer (opcional)"}
+              hint="Influencers com rosto de pessoa famosa (atores, personagens) são recusados pelo Google no vídeo."
+            >
               {influencers.length === 0 ? (
                 <button onClick={() => navigate("/influencer")} className="flex items-center gap-2 rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted hover:text-primary"><UserRound className="size-4" /> Crie um influencer primeiro</button>
               ) : (
@@ -496,7 +535,7 @@ export default function VideosCreate() {
           <div className="rounded-xl bg-surface-2 px-3 py-2 text-sm"><p className="text-[11px] text-muted uppercase">Cena</p><p>{p.description}</p>{p.script && <p className="mt-1 text-muted">Fala: “{p.script}”</p>}</div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-xs text-muted">{costNote}</p>
-            <Button variant="brand" size="lg" onClick={generate} disabled={!contentOk}><Wand2 className="size-4" /> Gerar vídeo</Button>
+            <Button variant="brand" size="lg" onClick={generate} loading={starting} disabled={!contentOk}><Wand2 className="size-4" /> {starting ? "Iniciando..." : "Gerar vídeo"}</Button>
           </div>
         </Card>
       )}

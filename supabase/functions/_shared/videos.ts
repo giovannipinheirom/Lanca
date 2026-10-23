@@ -139,15 +139,28 @@ function findVideo(node: any): { data?: string; uri?: string; mime: string } | n
   return null;
 }
 
+// Motivo da falha em linguagem do cliente. O Omni devolve o erro em `errors` (lista); INVALID_ARGUMENT
+// acontece principalmente com rosto de pessoa real conhecida nas referências (testado em 23/10/2026)
+// deno-lint-ignore no-explicit-any
+function failureReason(data: any) {
+  const e = Array.isArray(data?.errors) ? data.errors[0] : data?.error;
+  if (!e) return undefined;
+  console.error("omni falhou", JSON.stringify(e).slice(0, 300));
+  if (String(e.code ?? e.status ?? "").includes("INVALID_ARGUMENT")) {
+    return "o Google recusou este vídeo. Isso acontece principalmente quando as fotos ou o texto mostram uma pessoa real conhecida (famosos, personagens de atores) ou conteúdo fora das regras. Use um influencer com rosto original ou mude a descrição";
+  }
+  return String(e.message ?? "erro no provedor de vídeo");
+}
+
 export async function omniStatus(apiKey: string, id: string): Promise<{ status: string; bytes?: Uint8Array; error?: string }> {
   const r = await fetch(`${API}/${encodeURIComponent(id)}`, { headers: HEADERS(apiKey) });
   const data = await r.json().catch(() => ({}));
   if (!r.ok) {
     console.error("omni status", r.status, JSON.stringify(data).slice(0, 500));
-    return { status: r.status === 404 ? "failed" : "in_progress", error: data?.error?.message };
+    return { status: r.status === 404 ? "failed" : "in_progress", error: failureReason(data) };
   }
   const status = String(data.status ?? "in_progress");
-  if (status !== "completed") return { status, error: data?.error?.message };
+  if (status !== "completed") return { status, error: failureReason(data) };
   const video = findVideo(data.steps ?? data.outputs ?? data);
   if (!video) return { status: "failed", error: "O provedor não devolveu o vídeo." };
   if (video.data) return { status, bytes: Uint8Array.from(atob(video.data), (c) => c.charCodeAt(0)) };

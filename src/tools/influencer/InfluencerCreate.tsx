@@ -195,6 +195,9 @@ export default function InfluencerCreate() {
               ))}
             </div>
             <p className="mt-4 text-xs text-muted">Use fotos de pessoas que autorizaram o uso da imagem (ou a sua). O avatar é sempre adulto.</p>
+            <p className="mt-2 rounded-xl bg-warning/10 p-3 text-xs text-warning">
+              Não crie influencers com rosto ou nome de famosos (atores, personagens, celebridades): as fotos até podem sair, mas o Google recusa gerar <strong>vídeo</strong> com rosto de pessoa real conhecida.
+            </p>
           </>
         )}
 

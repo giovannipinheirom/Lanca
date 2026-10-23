@@ -230,7 +230,14 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       return res.generation;
     },
     async videoStatus(generationId) {
-      return invoke<VideoStatus>(sb, "generate-video", { action: "status", generation_id: generationId });
+      // Não usa invoke(): a resposta "failed" traz um campo error, que invoke() transformaria em exceção
+      // (e a tela entenderia como "ainda gerando", ficando presa)
+      const { data, error } = await sb.functions.invoke("generate-video", { body: { action: "status", generation_id: generationId } });
+      if (error) {
+        const payload = await (error as { context?: Response }).context?.json?.().catch(() => null);
+        throw new GenerationError(payload?.error ?? "Não foi possível consultar o andamento do vídeo.");
+      }
+      return data as VideoStatus;
     },
     async listTemplates(tool) {
       const [list, favs] = await Promise.all([
