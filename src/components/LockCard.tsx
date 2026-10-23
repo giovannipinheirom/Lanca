@@ -1,15 +1,19 @@
 import { Link } from "react-router-dom";
-import { ExternalLink, Lock } from "lucide-react";
+import { Check, Crown, ExternalLink, Lock } from "lucide-react";
 import { useApp } from "../state/app";
+import { cheapestPlanWith, toolCreditsLine } from "../lib/offers";
 import type { ToolId } from "../lib/types";
-import { formatMoney } from "../lib/utils";
+import { checkoutLink, formatMoney } from "../lib/utils";
 import { Button, Card } from "./ui";
 
-// Cadeado da ferramenta: link de compra avulsa e planos que a incluem
+// Cadeado da ferramenta: oferta da compra avulsa (com os créditos inclusos) e o plano que libera tudo
 export function LockCard({ id }: { id: ToolId }) {
-  const { toolById, plans } = useApp();
+  const { toolById, plans, plan: current, profile, tools } = useApp();
   const tool = toolById(id);
-  const plansWithTool = plans.filter((p) => p.active && p.tools.includes(id) && p.price_cents > 0);
+  const plan = cheapestPlanWith(plans, id, current);
+  const activeTools = tools.filter((t) => t.enabled && !t.coming_soon).length;
+  const credits = tool && toolCreditsLine(tool);
+
   return (
     <Card className="mx-auto max-w-xl p-8 text-center">
       <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
@@ -18,25 +22,51 @@ export function LockCard({ id }: { id: ToolId }) {
       <h2 className="mt-4 font-display text-xl font-bold">Desbloqueie {tool?.name}</h2>
       <p className="mt-2 text-sm text-muted">
         {tool?.free_trials ? "Você já usou suas gerações grátis desta ferramenta. " : ""}
-        {tool?.description}. Libere o acesso para continuar criando.
+        {tool?.pitch || `${tool?.description}.`}
       </p>
-      <div className="mt-6 flex flex-col items-center gap-2">
-        {tool?.checkout_url && (
-          <a href={tool.checkout_url} target="_blank" rel="noreferrer" className="w-full max-w-xs">
-            <Button variant="brand" size="lg" className="w-full">
-              Liberar por {formatMoney(tool.price_cents)} <ExternalLink className="size-4" />
-            </Button>
+
+      {tool?.checkout_url && (
+        <div className="mt-6 rounded-2xl border border-primary/30 bg-primary/5 p-5">
+          <p className="font-display text-3xl font-bold">
+            {formatMoney(tool.price_cents)}
+            <span className="text-sm font-normal text-muted">{tool.recurring ? "/mês" : " pagamento único"}</span>
+          </p>
+          <ul className="mx-auto mt-3 max-w-xs space-y-1.5 text-left text-sm">
+            <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> Acesso completo a {tool.name}</li>
+            {credits && <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> {credits}</li>}
+            <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> Sem precisar de chave de API</li>
+          </ul>
+          <a href={checkoutLink(tool.checkout_url, profile, "cadeado")} target="_blank" rel="noreferrer" className="mx-auto mt-4 block max-w-xs">
+            <Button variant="brand" size="lg" className="w-full">Liberar agora <ExternalLink className="size-4" /></Button>
           </a>
-        )}
-        {plansWithTool.length > 0 && (
-          <Link to="/configuracoes?aba=plano" className="w-full max-w-xs">
-            <Button variant="outline" size="lg" className="w-full">Ver planos com tudo liberado</Button>
-          </Link>
-        )}
-        {!tool?.checkout_url && plansWithTool.length === 0 && (
-          <p className="text-xs text-muted">Fale com o suporte para liberar esta ferramenta.</p>
-        )}
-      </div>
+        </div>
+      )}
+
+      {plan && (
+        <div className="mt-4 rounded-2xl border border-line p-4 text-sm">
+          <p className="flex items-center justify-center gap-1.5 font-medium">
+            <Crown className="size-4 text-warning" />
+            {tool?.checkout_url ? "Ou leve" : "Leve"} {plan.tools.length >= activeTools ? `todas as ${activeTools} ferramentas` : `${plan.tools.length} ferramentas`} no {plan.name}
+          </p>
+          <p className="mt-1 text-muted">
+            {formatMoney(plan.price_cents)}/mês{!plan.byok && plan.monthly_credits ? ` com ${plan.monthly_credits.toLocaleString("pt-BR")} créditos por mês` : ""}
+            {tool?.checkout_url && tool.price_cents && plan.price_cents > tool.price_cents ? `: só ${formatMoney(plan.price_cents - tool.price_cents)} a mais` : ""}
+          </p>
+          {plan.checkout_url ? (
+            <a href={checkoutLink(plan.checkout_url, profile, "cadeado-plano")} target="_blank" rel="noreferrer" className="mx-auto mt-3 block max-w-xs">
+              <Button variant="outline" className="w-full">Assinar o {plan.name} <ExternalLink className="size-4" /></Button>
+            </a>
+          ) : (
+            <Link to="/configuracoes?aba=plano" className="mx-auto mt-3 block max-w-xs">
+              <Button variant="outline" className="w-full">Ver planos</Button>
+            </Link>
+          )}
+        </div>
+      )}
+
+      {!tool?.checkout_url && !plan && (
+        <p className="mt-6 text-xs text-muted">Fale com o suporte para liberar esta ferramenta.</p>
+      )}
     </Card>
   );
 }

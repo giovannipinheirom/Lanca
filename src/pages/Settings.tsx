@@ -1,11 +1,13 @@
 import { useEffect, useState } from "react";
-import { useSearchParams } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, Coins, ExternalLink, KeyRound, Moon, Sun, Trash2 } from "lucide-react";
 import { useApp } from "../state/app";
 import { backend } from "../lib/backend";
+import { TOOL_META } from "../lib/catalog";
+import { toolCreditsLine, toolPrice } from "../lib/offers";
 import type { ApiKeyInfo, LedgerEntry, Provider } from "../lib/types";
-import { cn, errorMessage, formatDate, formatDateTime, formatMoney } from "../lib/utils";
+import { checkoutLink, cn, errorMessage, formatDate, formatDateTime, formatMoney } from "../lib/utils";
 import { Badge, Button, Card, Field, Input, PageHeader, Tabs } from "../components/ui";
 
 type Tab = "perfil" | "plano" | "api" | "aparencia";
@@ -37,10 +39,16 @@ function ProfileTab() {
 }
 
 function PlanTab() {
-  const { profile, plan, plans } = useApp();
+  const { profile, plan, plans, tools, access, creditPacks } = useApp();
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
   useEffect(() => { backend.listMyLedger().then(setLedger).catch(() => {}); }, []);
   const sellable = plans.filter((p) => p.active && p.id !== "free");
+  const live = tools.filter((t) => t.enabled && !t.coming_soon);
+  // Ferramentas liberadas fora do plano (compra avulsa ou pelo suporte)
+  const ownTools = profile?.role === "admin" ? [] : live.filter((t) => access[t.id]?.status === "full" && !plan?.tools.includes(t.id));
+  // Upsell: ferramentas que o cliente ainda não tem e que têm link de compra
+  const upsell = live.filter((t) => access[t.id] && access[t.id].status !== "full" && t.checkout_url);
+  const packs = creditPacks.filter((c) => c.active && c.checkout_url);
 
   return (
     <div className="space-y-6">
@@ -49,6 +57,12 @@ function PlanTab() {
           <p className="text-xs font-semibold tracking-wider text-muted uppercase">Plano atual</p>
           <p className="mt-1 font-display text-2xl font-bold">{plan?.name ?? "Free"}</p>
           <p className="mt-1 text-sm text-muted">{plan?.description}</p>
+          {ownTools.length > 0 && (
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span className="text-xs text-muted">Ferramentas avulsas:</span>
+              {ownTools.map((t) => <Badge key={t.id} tone="success">{t.name}</Badge>)}
+            </div>
+          )}
         </Card>
         <Card className="p-5">
           <p className="text-xs font-semibold tracking-wider text-muted uppercase">Créditos</p>
@@ -60,11 +74,35 @@ function PlanTab() {
           ) : (
             <>
               <p className="mt-1 flex items-center gap-2 font-display text-2xl font-bold"><Coins className="size-5 text-warning" /> {profile?.credits.toLocaleString("pt-BR")}</p>
-              <p className="mt-1 text-sm text-muted">Cada geração consome créditos conforme a ferramenta.</p>
+              <p className="mt-1 text-sm text-muted">Cada geração consome créditos conforme a ferramenta. Os créditos do mês são repostos na renovação.</p>
+              {packs.length > 0 && (
+                <Button size="sm" variant="soft" className="mt-3" onClick={() => document.getElementById("recarga")?.scrollIntoView({ behavior: "smooth" })}>
+                  <Coins className="size-3.5" /> Recarregar créditos
+                </Button>
+              )}
             </>
           )}
         </Card>
       </div>
+
+      {!plan?.byok && packs.length > 0 && (
+        <div id="recarga" className="scroll-mt-20">
+          <h2 className="mb-3 font-display text-lg font-bold">Recarregar créditos</h2>
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {packs.map((c) => (
+              <Card key={c.id} className={cn("relative flex flex-col p-5", c.highlight && "border-primary shadow-lg shadow-primary/10")}>
+                {c.highlight && <Badge tone="brand" className="absolute top-4 right-4">Mais vendido</Badge>}
+                <p className="font-display font-semibold">{c.name}</p>
+                <p className="mt-2 flex items-center gap-2 font-display text-2xl font-bold"><Coins className="size-5 text-warning" /> {c.credits.toLocaleString("pt-BR")}</p>
+                <p className="mt-1 flex-1 text-sm text-muted">{formatMoney(c.price_cents)} · pagamento único, os créditos não expiram</p>
+                <a href={checkoutLink(c.checkout_url!, profile, "recarga")} target="_blank" rel="noreferrer" className="mt-4">
+                  <Button variant={c.highlight ? "brand" : "outline"} className="w-full">Comprar <ExternalLink className="size-4" /></Button>
+                </a>
+              </Card>
+            ))}
+          </div>
+        </div>
+      )}
 
       {sellable.length > 0 && (
         <div>
@@ -79,7 +117,7 @@ function PlanTab() {
                   <p className="mt-1 text-sm text-muted">{p.description}</p>
                   <p className="mt-4 font-display text-3xl font-bold">{formatMoney(p.price_cents)}<span className="text-sm font-normal text-muted">/mês</span></p>
                   <ul className="mt-4 flex-1 space-y-2 text-sm">
-                    <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> {p.tools.length} ferramentas liberadas</li>
+                    <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> {p.tools.length >= live.length ? `Todas as ${live.length} ferramentas` : `${p.tools.length} ferramentas`} liberadas</li>
                     {p.byok ? (
                       <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> Uso ilimitado com sua chave de API</li>
                     ) : (
@@ -89,12 +127,45 @@ function PlanTab() {
                   {current ? (
                     <Button variant="outline" disabled className="mt-5">Seu plano</Button>
                   ) : p.checkout_url ? (
-                    <a href={p.checkout_url} target="_blank" rel="noreferrer" className="mt-5">
+                    <a href={checkoutLink(p.checkout_url, profile, "planos")} target="_blank" rel="noreferrer" className="mt-5">
                       <Button variant={p.highlight ? "brand" : "primary"} className="w-full">Assinar <ExternalLink className="size-4" /></Button>
                     </a>
                   ) : (
                     <Button variant="outline" disabled className="mt-5">Link de compra não configurado</Button>
                   )}
+                </Card>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {upsell.length > 0 && (
+        <div>
+          <h2 className="mb-1 font-display text-lg font-bold">Libere mais ferramentas</h2>
+          <p className="mb-3 text-sm text-muted">Compre só a ferramenta de que precisa. Cada uma já vem com créditos para usar.</p>
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
+            {upsell.map((t) => {
+              const meta = TOOL_META[t.id];
+              const Icon = meta.icon;
+              const credits = toolCreditsLine(t);
+              return (
+                <Card key={t.id} className="flex flex-col p-5">
+                  <div className="flex items-center gap-3">
+                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: meta.color }}><Icon className="size-4" /></span>
+                    <div className="min-w-0">
+                      <p className="font-display font-semibold">{t.name}</p>
+                      <p className="text-xs text-muted">{toolPrice(t)}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 flex-1 text-sm text-muted">{t.pitch || t.description}</p>
+                  {credits && <p className="mt-2 flex items-center gap-1.5 text-xs"><Coins className="size-3.5 text-warning" /> {credits}</p>}
+                  <div className="mt-4 flex gap-2">
+                    <a href={checkoutLink(t.checkout_url!, profile, "loja")} target="_blank" rel="noreferrer" className="flex-1">
+                      <Button size="sm" className="w-full">Liberar <ExternalLink className="size-3.5" /></Button>
+                    </a>
+                    <Link to={meta.path}><Button size="sm" variant="ghost">Ver</Button></Link>
+                  </div>
                 </Card>
               );
             })}

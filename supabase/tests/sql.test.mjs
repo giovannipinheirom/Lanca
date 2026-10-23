@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -226,6 +226,31 @@ ok((await db.query("select renew_plan_credits($1, 'premium') as n", [USER])).row
 ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === 800, "saldo acima do limite fica como está");
 await asUser(USER, async () => {
   await expectError("select renew_plan_credits($1, 'premium')", [USER], /permission denied/, "cliente NÃO chama a renovação direto");
+});
+
+// --- Funil por ferramenta (0009): compra avulsa libera a ferramenta e os créditos dela ---
+await db.query("select admin_set_plan($1, 'free')", [USER2]);
+await db.query("update profiles set credits = 0 where id = $1", [USER2]);
+ok((await db.query("select grant_tool_purchase($1, 'criativos') as n", [USER2])).rows[0].n === 100, "compra de Criativos soma os 100 créditos inclusos");
+ok((await db.query("select status from tool_access($1, 'criativos')", [USER2])).rows[0].status === "full", "compra libera a ferramenta");
+const g = (await db.query("select mode, credits_spent from start_generation($1, 'criativos', 't', 'image')", [USER2])).rows[0];
+ok(g.mode === "tool" && g.credits_spent === 5, "quem comprou só a ferramenta gera com os créditos dela");
+ok((await db.query("select status from tool_access($1, 'thumbnails')", [USER2])).rows[0].status !== "full", "as outras ferramentas continuam como upsell");
+await db.query("select grant_tool_purchase($1, 'videos')", [USER2]);
+ok((await db.query("select credit_limit($1) as n", [USER2])).rows[0].n === 300, "limite mensal soma as ferramentas compradas (100 + 200)");
+await db.query("update profiles set credits = 40 where id = $1", [USER2]);
+ok((await db.query("select grant_tool_purchase($1, 'criativos', true) as n", [USER2])).rows[0].n === 260, "renovação da ferramenta completa até o limite");
+await db.query("select admin_set_plan($1, 'basico')", [USER2]);
+await db.query("update profiles set credits = 0 where id = $1", [USER2]);
+ok((await db.query("select renew_plan_credits($1, 'basico') as n", [USER2])).rows[0].n === 450, "renovação do plano conta as ferramentas avulsas (150 + 300)");
+const packs = (await db.query("select credits, price_cents from credit_packs order by sort")).rows;
+ok(packs.length === 3 && packs.every((p) => p.price_cents / p.credits > 11900 / 500), "pacotes de recarga custam mais por crédito que o Premium");
+ok((await db.query("select price_cents, included_credits from tools where id = 'thumbnails'")).rows[0].price_cents === 2700, "ferramenta de entrada sai por R$ 27");
+await asUser(USER, async () => {
+  ok((await db.query("select id from credit_packs")).rows.length === 3, "cliente vê os pacotes de recarga");
+  await expectError("insert into credit_packs (name, credits) values ('x', 9)", [], /row-level security/, "cliente NÃO cria pacote");
+  await expectError("select grant_tool_purchase($1, 'paginas')", [USER], /permission denied/, "cliente NÃO se libera ferramenta");
+  await expectError("select credit_limit($1)", [USER], /permission denied/, "cliente NÃO consulta limite direto");
 });
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");

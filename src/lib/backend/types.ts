@@ -8,6 +8,7 @@ import type {
   CarouselKind,
   CarouselScript,
   ChatMessage,
+  CreditPack,
   CopyAngle,
   CopyBrief,
   Page,
@@ -123,6 +124,7 @@ export interface Backend {
   getBranding(): Promise<Branding>;
   listTools(): Promise<Tool[]>;
   listPlans(): Promise<Plan[]>;
+  listCreditPacks(): Promise<CreditPack[]>;
   listTrainings(): Promise<Training[]>;
 
   // Admin
@@ -135,6 +137,8 @@ export interface Backend {
   adminSavePlan(plan: Plan): Promise<void>;
   adminDeletePlan(id: string): Promise<void>;
   adminSaveTool(tool: Tool): Promise<void>;
+  adminSaveCreditPack(p: Omit<CreditPack, "id"> & { id?: string }): Promise<void>;
+  adminDeleteCreditPack(id: string): Promise<void>;
   adminSaveBranding(branding: Branding): Promise<void>;
   adminUploadLogo(file: File): Promise<string>;
   adminSaveTraining(t: Omit<Training, "id"> & { id?: string }): Promise<void>;

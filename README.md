@@ -83,12 +83,15 @@ e a primeira conta criada vira administradora. Serve para navegar e testar antes
 | Básico | R$ 37/mês | 150 por mês |
 | Premium | R$ 119/mês | 500 por mês |
 
+Funil por ferramenta (migração `0009_funil_ferramentas.sql`): cada ferramenta também é vendida sozinha por **R$ 27/mês com 100 créditos** (Vídeos R$ 47 com 200). Quem compra recebe só ela e os créditos dela; as outras aparecem como oferta no cadeado, no teste grátis, no início e em Configurações > Plano e créditos, junto com as **recargas** (100 por R$ 29, 300 por R$ 79, 1.000 por R$ 247). Tudo se ajusta em Administração > Ferramentas, > Planos e > Pagamentos (que mostra as pendências do funil). Passo a passo para configurar: plano, seção 7.1.
+
 Créditos por geração: imagem 5 · copy 2 · página 8 · edição de página com IA 3 · roteiro de carrossel 2 · roteiro de slides 3 · Legenda IA 1 · vídeo 60. Na renovação, o saldo volta ao limite do plano (não acumula). Os valores vêm da migração `0008_precos.sql` e podem ser ajustados em Administração > Planos e > Ferramentas. O raciocínio de custo está no plano (seção 7).
 
 ## Como funcionam acesso e créditos
 
 - Cada plano define as ferramentas incluídas e se o cliente usa a **própria chave de API** (BYOK, sem gastar créditos) ou **créditos**.
-- Uma ferramenta fora do plano aparece com cadeado. O cliente ganha as **gerações grátis** configuradas para ela e depois vê o link de compra avulsa.
+- Uma ferramenta fora do plano aparece com cadeado. O cliente ganha as **gerações grátis** configuradas para ela e depois vê a oferta da compra avulsa (com os créditos inclusos) e o plano que libera tudo.
+- A compra avulsa pelo webhook libera a ferramenta e soma os créditos inclusos dela. Na renovação (plano ou ferramenta), o saldo é completado até o limite mensal: o do plano mais o de cada ferramenta comprada.
 - A função `start_generation` do banco confere o acesso, desconta os créditos e registra a geração de uma vez só. Se a geração falhar, `refund_generation` devolve os créditos. As ferramentas das próximas fases chamam essas funções a partir das Edge Functions.
 - As chaves de API ficam cifradas no servidor. O navegador só vê os 4 últimos caracteres.
 

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Copy, Plus, Trash2 } from "lucide-react";
+import { AlertTriangle, CheckCircle2, Copy, Plus, Trash2 } from "lucide-react";
 import { useApp } from "../../state/app";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
-import type { PaymentEvent, PaymentProduct, PaymentProvider } from "../../lib/types";
+import type { PaymentEvent, PaymentProduct, PaymentProvider, ToolId } from "../../lib/types";
 import { errorMessage, formatDateTime } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Modal, Select } from "../../components/ui";
 
@@ -19,7 +19,7 @@ type Draft = Omit<PaymentProduct, "id"> & { id?: string };
 const empty: Draft = { provider: "hotmart", external_product_id: "", label: "", grant_type: "plan", grant_value: "premium", credits: 0, active: true };
 
 function ProductForm({ initial, onClose, onSaved }: { initial: Draft; onClose: () => void; onSaved: () => void }) {
-  const { plans } = useApp();
+  const { plans, toolById } = useApp();
   const [p, setP] = useState<Draft>(initial);
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setP((x) => ({ ...x, [k]: v }));
@@ -67,14 +67,17 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Draft; onClose: (
           </Field>
         )}
         {p.grant_type === "tool" && (
-          <Field label="Ferramenta">
+          <Field
+            label="Ferramenta"
+            hint={`Libera só esta ferramenta e soma ${toolById(p.grant_value as ToolId)?.included_credits ?? 0} créditos (na renovação, completa até esse limite). Os créditos inclusos se ajustam na aba Ferramentas.`}
+          >
             <Select value={p.grant_value ?? ""} onChange={(e) => set("grant_value", e.target.value)}>
               {MENU_ORDER.map((id) => <option key={id} value={id}>{TOOL_META[id].menuLabel}</option>)}
             </Select>
           </Field>
         )}
         {p.grant_type === "credits" && (
-          <Field label="Quantidade de créditos"><Input type="number" min={1} value={p.credits} onChange={(e) => set("credits", Number(e.target.value))} /></Field>
+          <Field label="Quantidade de créditos" hint="Use a mesma quantidade do pacote de recarga (aba Planos). Serve também para order bump de créditos."><Input type="number" min={1} value={p.credits} onChange={(e) => set("credits", Number(e.target.value))} /></Field>
         )}
       </div>
     </Modal>
@@ -82,7 +85,7 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Draft; onClose: (
 }
 
 export default function PaymentsAdmin() {
-  const { plans } = useApp();
+  const { plans, tools, creditPacks, toolById } = useApp();
   const [products, setProducts] = useState<PaymentProduct[]>([]);
   const [events, setEvents] = useState<PaymentEvent[]>([]);
   const [editing, setEditing] = useState<Draft | null>(null);
@@ -95,7 +98,7 @@ export default function PaymentsAdmin() {
 
   const describe = (p: PaymentProduct) =>
     p.grant_type === "plan" ? `Plano ${plans.find((x) => x.id === p.grant_value)?.name ?? p.grant_value}`
-    : p.grant_type === "tool" ? `Ferramenta ${TOOL_META[p.grant_value as keyof typeof TOOL_META]?.menuLabel ?? p.grant_value}`
+    : p.grant_type === "tool" ? `Ferramenta ${TOOL_META[p.grant_value as ToolId]?.menuLabel ?? p.grant_value} + ${toolById(p.grant_value as ToolId)?.included_credits ?? 0} créditos`
     : `${p.credits} créditos`;
 
   async function remove(p: PaymentProduct) {
@@ -108,12 +111,41 @@ export default function PaymentsAdmin() {
     }
   }
 
+  // O que falta para o funil vender sozinho: links de checkout e produtos cadastrados aqui
+  const active = products.filter((p) => p.active);
+  const sold = (type: PaymentProduct["grant_type"], value: string | null, credits = 0) =>
+    active.some((p) => p.grant_type === type && (type === "credits" ? p.credits === credits : p.grant_value === value));
+  const live = tools.filter((t) => t.enabled && !t.coming_soon);
+  const paidPlans = plans.filter((p) => p.active && p.price_cents > 0);
+  const packs = creditPacks.filter((c) => c.active);
+  const todo = [
+    ...live.filter((t) => !t.checkout_url).map((t) => `${t.name}: falta o link de compra avulsa (aba Ferramentas)`),
+    ...live.filter((t) => t.checkout_url && !sold("tool", t.id)).map((t) => `${t.name}: falta cadastrar o produto aqui (A compra libera: Uma ferramenta)`),
+    ...live.filter((t) => t.checkout_url && !t.included_credits).map((t) => `${t.name}: a compra avulsa não dá créditos, o cliente não vai conseguir gerar`),
+    ...paidPlans.filter((p) => !p.checkout_url).map((p) => `Plano ${p.name}: falta o link de compra (aba Planos)`),
+    ...paidPlans.filter((p) => !sold("plan", p.id)).map((p) => `Plano ${p.name}: falta cadastrar o produto aqui`),
+    ...packs.filter((c) => !c.checkout_url).map((c) => `${c.name}: falta o link de compra (aba Planos > Pacotes)`),
+    ...packs.filter((c) => !sold("credits", null, c.credits)).map((c) => `${c.name}: falta um produto de ${c.credits} créditos aqui`),
+  ];
+
   return (
     <div className="space-y-6">
       <Card className="p-5">
+        <p className="flex items-center gap-2 font-display font-semibold">
+          {todo.length ? <AlertTriangle className="size-4 text-warning" /> : <CheckCircle2 className="size-4 text-success" />}
+          {todo.length ? `Pendências do funil (${todo.length})` : "Funil pronto: tudo tem link de compra e produto cadastrado"}
+        </p>
+        {todo.length > 0 && (
+          <ul className="mt-2 max-h-48 list-disc space-y-0.5 overflow-y-auto pl-5 text-sm text-muted">
+            {todo.map((t) => <li key={t}>{t}</li>)}
+          </ul>
+        )}
+      </Card>
+
+      <Card className="p-5">
         <p className="font-display font-semibold">Como funciona</p>
         <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-muted">
-          <li>Cadastre abaixo cada produto que você vende e o que ele libera.</li>
+          <li>Cadastre abaixo cada produto que você vende e o que ele libera. Order bump e upsell da plataforma também são produtos: cadastre cada um.</li>
           <li>Na plataforma de pagamento, cadastre o webhook com o endereço correspondente.</li>
           <li>Quando a venda for aprovada, a conta do cliente é criada (ele recebe um convite por e-mail) e o acesso é liberado. Reembolso ou cancelamento retiram o acesso.</li>
         </ol>
@@ -179,7 +211,7 @@ export default function PaymentsAdmin() {
                     <td className="px-4 py-3 text-muted">{formatDateTime(e.created_at)}</td>
                     <td className="px-4 py-3">{e.provider} · {e.event}</td>
                     <td className="px-4 py-3">{e.email}</td>
-                    <td className="px-4 py-3"><Badge tone={e.status === "processed" ? "success" : e.status === "error" ? "danger" : "neutral"}>{e.status}</Badge></td>
+                    <td className="px-4 py-3"><Badge tone={e.status === "processed" ? "success" : e.status === "error" ? "danger" : e.status === "duplicate" ? "warning" : "neutral"}>{e.status}</Badge></td>
                     <td className="px-4 py-3 text-xs text-muted">{e.detail}</td>
                   </tr>
                 ))}

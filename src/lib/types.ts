@@ -19,6 +19,23 @@ export interface Tool {
   free_trials: number;
   price_cents: number | null;
   checkout_url: string | null;
+  // Compra avulsa (funil por ferramenta): créditos que ela libera e repõe a cada mês,
+  // se é assinatura mensal ou pagamento único, e o texto de venda do cadeado
+  included_credits: number;
+  recurring: boolean;
+  pitch: string;
+  sort: number;
+}
+
+// Recarga de créditos vendida pelo link de checkout (a venda chega pelo webhook)
+export interface CreditPack {
+  id: string;
+  name: string;
+  credits: number;
+  price_cents: number;
+  checkout_url: string | null;
+  highlight: boolean;
+  active: boolean;
   sort: number;
 }
 

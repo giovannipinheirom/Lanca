@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useApp } from "../../state/app";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
-import type { Plan, Tool } from "../../lib/types";
+import type { CreditPack, Plan, Tool } from "../../lib/types";
 import { errorMessage, formatMoney } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Modal, Switch, Textarea } from "../../components/ui";
 
@@ -131,6 +131,113 @@ export function PlansAdmin() {
         ))}
       </div>
       {editing && <PlanForm plan={editing.plan} isNew={editing.isNew} onClose={() => setEditing(null)} />}
+      <CreditPacksAdmin />
+    </div>
+  );
+}
+
+type PackDraft = Omit<CreditPack, "id"> & { id?: string };
+const emptyPack: PackDraft = { name: "", credits: 100, price_cents: 0, checkout_url: null, highlight: false, active: true, sort: 10 };
+// Referência para o admin não vender crédito avulso mais barato que o plano
+const packPriceHint = (plans: Plan[]) => {
+  const best = plans.filter((p) => p.active && !p.byok && p.monthly_credits > 0 && p.price_cents > 0)
+    .map((p) => p.price_cents / p.monthly_credits).sort((a, b) => a - b)[0];
+  return best ? `O crédito no plano mais vantajoso sai por ${formatMoney(best)}. Cobre mais caro aqui para o plano continuar sendo a melhor compra.` : "";
+};
+
+function PackForm({ pack, onClose, onSaved }: { pack: PackDraft; onClose: () => void; onSaved: () => void }) {
+  const { plans } = useApp();
+  const [c, setC] = useState<PackDraft>(pack);
+  const [price, setPrice] = useState(reais(pack.price_cents));
+  const [saving, setSaving] = useState(false);
+  const set = <K extends keyof PackDraft>(k: K, v: PackDraft[K]) => setC((x) => ({ ...x, [k]: v }));
+  const unit = c.credits > 0 ? cents(price) / c.credits : 0;
+
+  async function save() {
+    if (!c.name.trim() || c.credits <= 0) return toast.error("Preencha o nome e a quantidade de créditos");
+    setSaving(true);
+    try {
+      await backend.adminSaveCreditPack({ ...c, name: c.name.trim(), price_cents: cents(price), checkout_url: c.checkout_url || null });
+      toast.success("Pacote salvo");
+      onSaved();
+      onClose();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return (
+    <Modal open onClose={onClose} title={c.id ? `Editar ${pack.name}` : "Novo pacote de créditos"} footer={<><Button variant="ghost" onClick={onClose}>Cancelar</Button><Button onClick={save} loading={saving}>Salvar</Button></>}>
+      <div className="grid gap-4 sm:grid-cols-2">
+        <Field label="Nome"><Input placeholder="Ex.: Recarga M" value={c.name} onChange={(e) => set("name", e.target.value)} /></Field>
+        <Field label="Créditos"><Input type="number" min={1} value={c.credits} onChange={(e) => set("credits", Number(e.target.value))} /></Field>
+        <Field label="Preço (R$)" hint={unit ? `${formatMoney(unit)} por crédito` : undefined}><Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
+        <Field label="Ordem"><Input type="number" value={c.sort} onChange={(e) => set("sort", Number(e.target.value))} /></Field>
+        <Field label="Link de compra (checkout)" className="sm:col-span-2" hint="Sem link, o pacote não aparece para o cliente. Cadastre também o produto em Pagamentos como Pacote de créditos.">
+          <Input placeholder="https://pay.hotmart.com/..." value={c.checkout_url ?? ""} onChange={(e) => set("checkout_url", e.target.value)} />
+        </Field>
+        <p className="text-xs text-muted sm:col-span-2">{packPriceHint(plans)}</p>
+        <div className="flex items-center gap-6 sm:col-span-2">
+          <label className="flex items-center gap-2 text-sm"><Switch checked={c.active} onChange={(v) => set("active", v)} label="Ativo" /> Ativo</label>
+          <label className="flex items-center gap-2 text-sm"><Switch checked={c.highlight} onChange={(v) => set("highlight", v)} label="Destaque" /> Destaque ("Mais vendido")</label>
+        </div>
+      </div>
+    </Modal>
+  );
+}
+
+function CreditPacksAdmin() {
+  const { creditPacks, refresh } = useApp();
+  const [packs, setPacks] = useState<CreditPack[]>(creditPacks);
+  const [editing, setEditing] = useState<PackDraft | null>(null);
+  const load = () => {
+    refresh().catch(() => {});
+    backend.listCreditPacks().then(setPacks).catch((e) => toast.error(errorMessage(e)));
+  };
+  useEffect(load, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  async function remove(c: CreditPack) {
+    if (!confirm(`Excluir o pacote ${c.name}?`)) return;
+    try {
+      await backend.adminDeleteCreditPack(c.id);
+      load();
+    } catch (e) {
+      toast.error(errorMessage(e));
+    }
+  }
+
+  return (
+    <div className="pt-4">
+      <div className="mb-3 flex items-center justify-between gap-3">
+        <div>
+          <h2 className="font-display text-lg font-bold">Pacotes de créditos (recarga)</h2>
+          <p className="text-sm text-muted">Aparecem em Plano e créditos para quem não usa chave própria. Os créditos não expiram.</p>
+        </div>
+        <Button onClick={() => setEditing(emptyPack)}><Plus className="size-4" /> Novo pacote</Button>
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        {packs.map((c) => (
+          <Card key={c.id} className="p-5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="font-display text-lg font-bold">{c.name}</p>
+              <div className="flex gap-1">
+                {!c.active && <Badge tone="danger">Inativo</Badge>}
+                {c.highlight && <Badge tone="brand">Destaque</Badge>}
+                {!c.checkout_url && <Badge tone="warning">Sem link</Badge>}
+              </div>
+            </div>
+            <p className="mt-2 font-display text-2xl font-bold">{formatMoney(c.price_cents)}</p>
+            <p className="mt-1 text-sm text-muted">{c.credits.toLocaleString("pt-BR")} créditos · {formatMoney(c.price_cents / c.credits)} cada</p>
+            <div className="mt-4 flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => setEditing(c)}><Pencil className="size-3.5" /> Editar</Button>
+              <Button size="sm" variant="danger" onClick={() => remove(c)}><Trash2 className="size-3.5" /></Button>
+            </div>
+          </Card>
+        ))}
+      </div>
+      {editing && <PackForm pack={editing} onClose={() => setEditing(null)} onSaved={load} />}
     </div>
   );
 }
@@ -163,8 +270,25 @@ function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
         <Field label="Descrição curta"><Input value={t.description} onChange={(e) => set("description", e.target.value)} /></Field>
         <Field label="Créditos por geração" hint="Só vale para planos com créditos."><Input type="number" min={0} value={t.credit_cost} onChange={(e) => set("credit_cost", Number(e.target.value))} /></Field>
         <Field label="Gerações grátis" hint="Para quem ainda não tem a ferramenta."><Input type="number" min={0} value={t.free_trials} onChange={(e) => set("free_trials", Number(e.target.value))} /></Field>
+        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">Venda avulsa (funil por ferramenta)</p>
         <Field label="Preço avulso (R$)"><Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
-        <Field label="Link de compra avulsa" hint="Aparece no cadeado para quem não tem acesso."><Input placeholder="https://pay.kiwify.com.br/..." value={t.checkout_url ?? ""} onChange={(e) => set("checkout_url", e.target.value)} /></Field>
+        <Field label="Link de compra avulsa" hint="Aparece no cadeado, no teste grátis e na loja. O e-mail do cliente vai preenchido."><Input placeholder="https://pay.kiwify.com.br/..." value={t.checkout_url ?? ""} onChange={(e) => set("checkout_url", e.target.value)} /></Field>
+        <Field
+          label="Créditos inclusos na compra"
+          hint={`Somados na compra e repostos a cada renovação.${t.credit_cost > 0 && t.included_credits > 0 ? ` Dá ≈ ${Math.floor(t.included_credits / t.credit_cost)} gerações.` : ""}`}
+        >
+          <Input type="number" min={0} value={t.included_credits} onChange={(e) => set("included_credits", Number(e.target.value))} />
+        </Field>
+        <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2">
+          <div>
+            <p className="text-sm font-medium">Assinatura mensal</p>
+            <p className="text-xs text-muted">Desligado: pagamento único (mostra sem "/mês").</p>
+          </div>
+          <Switch checked={t.recurring} onChange={(v) => set("recurring", v)} label="Assinatura mensal" />
+        </div>
+        <Field label="Texto de venda" hint="Aparece no cadeado e na loja. Vazio: usa a descrição curta." className="sm:col-span-2">
+          <Textarea className="min-h-16" value={t.pitch} onChange={(e) => set("pitch", e.target.value)} />
+        </Field>
         <div className="flex items-center gap-6 sm:col-span-2">
           <label className="flex items-center gap-2 text-sm"><Switch checked={t.enabled} onChange={(v) => set("enabled", v)} label="Ativa" /> Ativa</label>
           <label className="flex items-center gap-2 text-sm"><Switch checked={t.coming_soon} onChange={(v) => set("coming_soon", v)} label="Em breve" /> Mostrar como "Em breve"</label>
@@ -179,7 +303,10 @@ export function ToolsAdmin() {
   const [editing, setEditing] = useState<Tool | null>(null);
   return (
     <div>
-      <p className="mb-4 text-sm text-muted">Defina o custo em créditos, as gerações grátis e o link de venda avulsa de cada ferramenta (funil dentro da plataforma).</p>
+      <p className="mb-4 text-sm text-muted">
+        Defina o custo em créditos, as gerações grátis e a venda avulsa de cada ferramenta: preço, link, créditos inclusos e texto do cadeado.
+        Quem compra uma ferramenta recebe só ela e os créditos dela; as outras aparecem como oferta dentro do app.
+      </p>
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
@@ -209,7 +336,10 @@ export function ToolsAdmin() {
                   </td>
                   <td className="px-4 py-3">{t.credit_cost}</td>
                   <td className="px-4 py-3">{t.free_trials}</td>
-                  <td className="px-4 py-3">{formatMoney(t.price_cents)} {!t.checkout_url && <span className="text-xs text-warning">(sem link)</span>}</td>
+                  <td className="px-4 py-3">
+                    {formatMoney(t.price_cents)}{t.recurring ? "/mês" : ""} {!t.checkout_url && <span className="text-xs text-warning">(sem link)</span>}
+                    <p className="text-xs text-muted">{t.included_credits} créditos inclusos</p>
+                  </td>
                   <td className="px-4 py-3">
                     {!t.enabled ? <Badge tone="danger">Desativada</Badge> : t.coming_soon ? <Badge>Em breve</Badge> : <Badge tone="success">Ativa</Badge>}
                   </td>

@@ -1,7 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { backend, type SessionUser } from "../lib/backend";
 import { seedBranding } from "../lib/backend/seed";
-import type { Branding, Plan, Profile, Tool, ToolAccess, ToolId } from "../lib/types";
+import type { Branding, CreditPack, Plan, Profile, Tool, ToolAccess, ToolId } from "../lib/types";
 
 type Theme = "light" | "dark";
 
@@ -13,6 +13,7 @@ interface AppState {
   branding: Branding;
   tools: Tool[];
   plans: Plan[];
+  creditPacks: CreditPack[];
   access: Record<string, ToolAccess>;
   theme: Theme;
   setTheme: (t: Theme) => void;
@@ -57,6 +58,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [branding, setBranding] = useState<Branding>(seedBranding);
   const [tools, setTools] = useState<Tool[]>([]);
   const [plans, setPlans] = useState<Plan[]>([]);
+  const [creditPacks, setCreditPacks] = useState<CreditPack[]>([]);
   const [access, setAccess] = useState<Record<string, ToolAccess>>({});
   const [theme, setThemeState] = useState<Theme>(readTheme);
 
@@ -72,9 +74,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const refresh = useCallback(async () => {
-    const [t, p] = await Promise.all([backend.listTools(), backend.listPlans()]);
+    const [t, p, c] = await Promise.all([backend.listTools(), backend.listPlans(), backend.listCreditPacks().catch(() => [])]);
     setTools(t);
     setPlans(p);
+    setCreditPacks(c);
     const u = await backend.getSessionUser();
     setUser(u);
     if (u) {
@@ -98,12 +101,12 @@ export function AppProvider({ children }: { children: ReactNode }) {
   }, [refresh, refreshBranding]);
 
   const value = useMemo<AppState>(() => ({
-    ready, user, profile, branding, tools, plans, access, theme,
+    ready, user, profile, branding, tools, plans, creditPacks, access, theme,
     plan: plans.find((p) => p.id === profile?.plan_id) ?? null,
     setTheme: setThemeState,
     refresh, refreshBranding,
     toolById: (id) => tools.find((t) => t.id === id),
-  }), [ready, user, profile, branding, tools, plans, access, theme, refresh, refreshBranding]);
+  }), [ready, user, profile, branding, tools, plans, creditPacks, access, theme, refresh, refreshBranding]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

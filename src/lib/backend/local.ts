@@ -4,10 +4,10 @@
 import type { Backend, SessionUser } from "./types";
 import {
   GenerationError,
-  type AccessStatus, type ApiKeyInfo, type Branding, type Generation, type LedgerEntry, type PaymentEvent, type PaymentProduct,
+  type AccessStatus, type ApiKeyInfo, type Branding, type CreditPack, type Generation, type LedgerEntry, type PaymentEvent, type PaymentProduct,
   type Carousel, type Influencer, type Page, type Plan, type Profile, type Template, type Tool, type ToolAccess, type ToolId, type Training,
 } from "../types";
-import { CAPTION_COST, PAGE_EDIT_COST, seedBranding, seedPlans, seedTools } from "./seed";
+import { CAPTION_COST, PAGE_EDIT_COST, seedBranding, seedCreditPacks, seedPlans, seedTools } from "./seed";
 import {
   demoTemplatePoster, mockAngles, mockAssistantReply, mockCarouselScript, mockCopies, mockCopyResult, mockDna, renderMockCreative, renderMockImage,
   renderMockPhoto, renderMockThumb,
@@ -24,6 +24,7 @@ interface DemoDb {
   branding: Branding;
   tools: Tool[];
   plans: Plan[];
+  creditPacks: CreditPack[];
   trainings: Training[];
   paymentProducts: PaymentProduct[];
   paymentEvents: PaymentEvent[];
@@ -75,7 +76,7 @@ const SESSION_KEY = "hubia-demo-session";
 function freshDb(): DemoDb {
   return {
     accounts: [], profiles: [], userTools: [], ledger: [], generations: [], apiKeys: [],
-    branding: seedBranding, tools: seedTools, plans: seedPlans, trainings: [], paymentProducts: [], paymentEvents: [],
+    branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, trainings: [], paymentProducts: [], paymentEvents: [],
     templates: [
       ...DEMO_TEMPLATES.map((name, i) => ({
         id: `demo-${i}`, tool_id: "criativos" as const, name, category: "anúncio", description: "", image_url: demoTemplatePoster(name, i),
@@ -87,7 +88,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 5,
+    seedVersion: 6,
   };
 }
 
@@ -122,6 +123,16 @@ function load(): DemoDb {
         return s ? { ...p, price_cents: s.price_cents, byok: s.byok, initial_credits: s.initial_credits, monthly_credits: s.monthly_credits, description: s.description } : p;
       });
       db.seedVersion = 5;
+    }
+    // Funil por ferramenta (migração 0009): créditos inclusos, texto de venda e preço de entrada
+    if ((db.seedVersion ?? 0) < 6) {
+      db.tools = db.tools.map((t) => {
+        const s = seedTools.find((x) => x.id === t.id);
+        if (!s) return t;
+        const factoryPrice = t.price_cents == null || t.price_cents === 9700 || t.price_cents === 4700;
+        return { ...t, included_credits: s.included_credits, recurring: true, pitch: s.pitch, price_cents: factoryPrice ? s.price_cents : t.price_cents };
+      });
+      db.seedVersion = 6;
     }
     return db;
   } catch {
@@ -674,6 +685,10 @@ export function createLocalBackend(): Backend {
     async listPlans() {
       return [...db.plans].sort((a, b) => a.sort - b.sort);
     },
+    async listCreditPacks() {
+      const admin = sessionUser() && me().role === "admin";
+      return db.creditPacks.filter((p) => p.active || admin).sort((a, b) => a.sort - b.sort);
+    },
     async listTrainings() {
       const admin = sessionUser() && me().role === "admin";
       return db.trainings.filter((t) => t.published || admin).sort((a, b) => a.sort - b.sort);
@@ -743,6 +758,17 @@ export function createLocalBackend(): Backend {
     async adminSaveTool(tool) {
       requireAdmin();
       db.tools = db.tools.map((t) => (t.id === tool.id ? tool : t));
+      commit();
+    },
+    async adminSaveCreditPack(p) {
+      requireAdmin();
+      const item: CreditPack = { ...p, id: p.id ?? crypto.randomUUID() };
+      db.creditPacks = [...db.creditPacks.filter((x) => x.id !== item.id), item];
+      commit();
+    },
+    async adminDeleteCreditPack(id) {
+      requireAdmin();
+      db.creditPacks = db.creditPacks.filter((x) => x.id !== id);
       commit();
     },
     async adminSaveBranding(branding) {

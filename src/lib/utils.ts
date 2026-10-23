@@ -9,6 +9,24 @@ export function formatMoney(cents: number | null | undefined) {
   return ((cents ?? 0) / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
+// Link de checkout com o e-mail e o nome do cliente já preenchidos (Hotmart, Kiwify e Ticto
+// leem ?email= e ?name=). A venda chega pelo webhook com esse e-mail, então a compra cai na
+// mesma conta. utm_medium diz de onde veio o clique (cadeado, loja, início).
+export function checkoutLink(url: string, who: { email?: string; full_name?: string } | null, place: string) {
+  try {
+    const u = new URL(url);
+    if (who?.email && !u.searchParams.has("email")) u.searchParams.set("email", who.email);
+    if (who?.full_name && !u.searchParams.has("name")) u.searchParams.set("name", who.full_name);
+    if (!u.searchParams.has("utm_source")) {
+      u.searchParams.set("utm_source", "app");
+      u.searchParams.set("utm_medium", place);
+    }
+    return u.toString();
+  } catch {
+    return url;
+  }
+}
+
 export function formatDate(iso: string) {
   return new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "short", year: "numeric" });
 }

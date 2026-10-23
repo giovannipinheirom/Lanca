@@ -4,6 +4,7 @@ import { ArrowLeft, Construction, Gift, Grid2x2, Library, Wand2 } from "lucide-r
 import { useApp } from "../state/app";
 import { TOOL_META } from "../lib/catalog";
 import type { ToolId } from "../lib/types";
+import { checkoutLink, formatMoney } from "../lib/utils";
 import { Badge, Button, EmptyState, Tabs } from "../components/ui";
 import { LockCard } from "../components/LockCard";
 import { TOOL_VIEWS } from "../tools/registry";
@@ -15,7 +16,7 @@ import { GenerationGrid } from "./Library";
 // As telas próprias de cada ferramenta vêm de tools/registry.tsx.
 export default function ToolPage({ id }: { id: ToolId }) {
   const meta = TOOL_META[id];
-  const { toolById, access, plan } = useApp();
+  const { toolById, access, plan, profile } = useApp();
   const navigate = useNavigate();
   const [tab, setTab] = useState<ToolTab>("criar");
   const [pick, setPick] = useState<TemplatePick | null>(null);
@@ -76,7 +77,17 @@ export default function ToolPage({ id }: { id: ToolId }) {
           ]}
         />
         {a?.status === "trial" && (
-          <Badge tone="success" className="ml-auto"><Gift className="size-3" /> {a.trials_left} {a.trials_left === 1 ? "geração grátis" : "gerações grátis"}</Badge>
+          <div className="ml-auto flex items-center gap-2">
+            <Badge tone="success"><Gift className="size-3" /> {a.trials_left} {a.trials_left === 1 ? "geração grátis" : "gerações grátis"}</Badge>
+            {/* Upsell já no teste: quem gostou compra sem esperar o cadeado */}
+            {tool?.checkout_url ? (
+              <a href={checkoutLink(tool.checkout_url, profile, "teste")} target="_blank" rel="noreferrer">
+                <Button size="sm" variant="soft">Liberar por {formatMoney(tool.price_cents)}{tool.recurring ? "/mês" : ""}</Button>
+              </a>
+            ) : (
+              <Link to="/configuracoes?aba=plano"><Button size="sm" variant="soft">Ver planos</Button></Link>
+            )}
+          </div>
         )}
       </div>
       {/* A tela da ferramenta continua montada nas outras abas para não perder o que foi preenchido

@@ -523,11 +523,28 @@ docs/                      MAPA-DO-SISTEMA.md, este arquivo, (telas/ e transcric
     roteiro de vídeo, assistente. Imagem dentro de carrossel/slide cobra o custo de Criativos
     (`start_generation(..., p_cost)`).
   - **Gerações grátis (Free):** 1 em cada ferramenta; **Vídeos 0**.
-  - **Renovação mensal:** `renew_plan_credits` **completa o saldo até o limite do plano** (não acumula);
-    quem tem mais que o limite (ex.: comprou pacote) não perde nada.
-  - Sugestão de pacotes avulsos (cadastrar em Administração > Pagamentos, tipo "créditos"): 100 por R$ 29,
-    300 por R$ 79, 1.000 por R$ 229.
-  - **Preço avulso por ferramenta** (sem plano): R$ 97 (Thumbnails R$ 47) — não mudou.
+  - **Renovação mensal:** `renew_plan_credits` **completa o saldo até o limite mensal** (não acumula);
+    quem tem mais que o limite (ex.: comprou pacote) não perde nada. Desde a 0009 o limite é o do plano
+    **mais** os créditos inclusos de cada ferramenta comprada avulsa (`credit_limit`).
+- **Funil por ferramenta (definido com o dono em 23/10/2026, migração `0009_funil_ferramentas.sql`):** um
+  anúncio para cada ferramenta; quem compra recebe **só aquela ferramenta e os créditos dela**; as outras
+  ficam como upsell dentro do app. Escada de preços (tudo editável no admin):
+  - **Entrada:** ferramenta avulsa **R$ 27/mês com 100 créditos** (≈ 20 imagens ou 50 copies); **Vídeos
+    R$ 47/mês com 200 créditos** (3 vídeos). Campos novos em `tools`: `included_credits`, `recurring`
+    (mensal ou pagamento único) e `pitch` (texto de venda do cadeado e da loja).
+  - **Order bump** (configurado na plataforma de pagamento): pacote de créditos ou segunda ferramenta, cada um
+    cadastrado como produto em Pagamentos.
+  - **Upsell dentro do app:** outra ferramenta por R$ 27 ou o **Básico por R$ 37** ("só R$ 10 a mais", todas
+    as ferramentas e 150 créditos); depois o **Premium R$ 119**.
+  - **Recargas** (`credit_packs`, editáveis em Administração > Planos): 100 por R$ 29, 300 por R$ 79
+    (destaque), 1.000 por R$ 247 — sempre mais caras por crédito que o Premium (R$ 0,238), para o plano
+    continuar sendo a melhor compra.
+  - **Onde o cliente vê as ofertas:** cadeado (preço, créditos inclusos, comparação com o plano), selo de
+    geração grátis ("Liberar por R$ 27/mês"), card de upgrade no início (próximo degrau, com a diferença do que
+    ele já paga) e Configurações > Plano e créditos (recargas, planos e "Libere mais ferramentas").
+  - **Links de checkout** saem com `?email=&name=` do cliente (a venda cai na mesma conta pelo webhook) e
+    `utm_source=app&utm_medium=<lugar>` (cadeado, teste, loja, recarga, planos, inicio) para medir de onde
+    vem cada upsell.
 - **Admin troca plano** → soma os créditos iniciais do novo plano. Ajuste manual de créditos com motivo.
 - **Cliente não consegue** alterar o próprio papel, plano, créditos, status ou e-mail (trigger), nem chamar
   funções do servidor, nem ler chaves cifradas, nem alterar custo/modo das gerações (só título, salvo, oculto).
@@ -538,10 +555,37 @@ docs/                      MAPA-DO-SISTEMA.md, este arquivo, (telas/ e transcric
     Campos `Customer.email`, `Product.product_id`.
   - Ticto: `authorized`/`approved`/`paid`, revoga em refunded/chargeback/canceled. Campos `customer.email`,
     `item.product_id`.
-  - Outro: `{event: approved|renewed|refunded, email, name, product_id}` (Stripe, Doppus, n8n, Make).
-  - Aprovado: cria a conta por convite se não existir; plano → `admin_set_plan`; ferramenta → `user_tools`;
-    créditos → `grant_credits`. Renovação de plano → `renew_plan_credits` (completa até o limite mensal). Reembolso → volta para `free`
-    ou retira a ferramenta. Tudo registrado em `payment_events`.
+  - Outro: `{event: approved|renewed|refunded, email, name, product_id, transaction_id}` (Stripe, Doppus,
+    n8n, Make).
+  - Aprovado: cria a conta por convite se não existir; plano → `admin_set_plan`; ferramenta →
+    `grant_tool_purchase` (libera e **soma os créditos inclusos**); créditos → `grant_credits`. Renovação de
+    plano → `renew_plan_credits`; de ferramenta → `grant_tool_purchase(..., true)` (os dois completam até o
+    limite mensal). Reembolso/cancelamento → volta para `free` ou retira a ferramenta (os créditos ficam).
+  - **Venda repetida:** o código da transação (Hotmart `purchase.transaction`, Kiwify `order_id`, Ticto
+    `order.hash`) fica em `payment_events.transaction`; a mesma notificação reenviada é registrada como
+    `duplicate` e não libera de novo. Erro do banco vira `error` + resposta 500 (a plataforma reenvia).
+  - Tudo registrado em `payment_events` (Administração > Pagamentos > Últimas notificações).
+
+### 7.1 Como colocar o funil para vender (passo a passo)
+
+1. **Na Hotmart/Kiwify**, crie um produto de assinatura mensal para cada ferramenta que vai anunciar
+   (comece por Criativos, Thumbnails, Influencer IA e Robô de Copy), um para cada plano (Básico R$ 37,
+   Premium R$ 119) e um de pagamento único para cada recarga.
+2. **Order bump:** no checkout de cada ferramenta, adicione como order bump a Recarga P (100 créditos,
+   R$ 17–19 no bump) ou outra ferramenta. O bump chega pelo webhook como uma venda separada, com o ID do
+   próprio produto.
+3. **Webhook:** em cada plataforma, cadastre o endereço de Administração > Pagamentos (troque
+   `SEU_WEBHOOK_TOKEN` pelo valor de `WEBHOOK_TOKEN` em `secrets.local`). Marque os eventos de compra
+   aprovada, renovação, reembolso, chargeback e cancelamento.
+4. **Administração > Pagamentos > Novo produto:** um cadastro por produto da plataforma (ID do produto →
+   o que libera). Ferramenta = "Uma ferramenta avulsa"; plano = "Um plano"; recarga e bump de créditos =
+   "Pacote de créditos" com a mesma quantidade.
+5. **Administração > Ferramentas:** cole o link de checkout de cada ferramenta e ajuste preço, créditos
+   inclusos e texto de venda. **Administração > Planos:** links dos planos e das recargas.
+6. Confira o card **"Pendências do funil"** no topo de Pagamentos: ele lista o que falta (link, produto
+   cadastrado, ferramenta sem créditos inclusos). Quando ficar verde, o funil está fechado.
+7. Faça uma compra de teste (cupom de 100% ou valor mínimo) e veja em "Últimas notificações" se ficou
+   `processed` com "+100 créditos".
 
 ---
 
@@ -809,6 +853,15 @@ Google nesta sessão: ~US$ 1 (vídeo de teste + imagens + textos).
 migração `0007_slides.sql` aplicada (Slides liberado) e somada ao `SETUP-COMPLETO.sql`; `generate-carousel`
 republicada; dependência `jspdf`. **Todas as 8 fases estão construídas** — falta subir o código para o GitHub
 (Vercel) e rodar `docs/TESTES-PENDENTES.md` no site real.
+
+**Sessão 3, 23/10/2026 (continuação)**: preços e créditos redefinidos (migração `0008_precos.sql`); vídeos
+presos em "gerando" corrigidos (o Omni recusa rosto de pessoa famosa; a tela agora mostra a falha). Decidida a
+estratégia de tráfego: **um criativo por ferramenta, cliente leva só a ferramenta, o resto é upsell**. Feito o
+funil (migração `0009_funil_ferramentas.sql`, aplicada no banco real e somada ao `SETUP-COMPLETO.sql`):
+compra de ferramenta libera também os créditos dela, escada R$ 27 → R$ 37 → R$ 119, recargas, ofertas no
+cadeado/teste grátis/início/loja, links com e-mail preenchido, proteção contra venda repetida e pendências do
+funil no admin. `payment-webhook` republicada e testada de verdade (venda +100 créditos, repetição barrada,
+estorno retira a ferramenta; dados de teste apagados depois).
 
 **Preferências do usuário observadas**: comunica em português; quer fidelidade ao sistema original dos vídeos
 ("não resumir nada"); prefere fazer ele mesmo alguns commits; quer o passo a passo detalhado (onde clicar)

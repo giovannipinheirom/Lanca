@@ -5,7 +5,8 @@ import { useApp } from "../state/app";
 import { backend } from "../lib/backend";
 import { DASHBOARD_ORDER, TOOL_META } from "../lib/catalog";
 import type { Generation } from "../lib/types";
-import { cn } from "../lib/utils";
+import { nextPlan } from "../lib/offers";
+import { checkoutLink, cn, formatMoney } from "../lib/utils";
 import { Badge, Card } from "../components/ui";
 import { GenerationCard } from "../components/GenerationCard";
 import { AssistantChat } from "../components/AssistantChat";
@@ -35,7 +36,7 @@ function ProgressRing({ value }: { value: number }) {
 }
 
 export default function Dashboard() {
-  const { profile, plan, plans, branding, access, toolById } = useApp();
+  const { profile, plan, plans, branding, access, tools, toolById } = useApp();
   const navigate = useNavigate();
   const [gens, setGens] = useState<Generation[]>([]);
   const [view, setView] = useState<"grid" | "list">("grid");
@@ -58,7 +59,13 @@ export default function Dashboard() {
   }, [gens]);
 
   const firstName = (profile?.full_name || profile?.email || "").split(" ")[0];
-  const upgradePlan = plans.find((p) => p.highlight && p.id !== plan?.id);
+  // Próximo degrau da escada (Free/ferramenta avulsa → Básico → Premium)
+  const upgradePlan = profile?.role === "admin" ? undefined : nextPlan(plans, plan);
+  const live = tools.filter((t) => t.enabled && !t.coming_soon);
+  const owned = live.filter((t) => access[t.id]?.status === "full").length;
+  // Quanto o cliente já paga em ferramentas avulsas (para mostrar a diferença até o plano)
+  const avulsas = live.filter((t) => access[t.id]?.status === "full" && !plan?.tools.includes(t.id) && t.price_cents && t.recurring)
+    .reduce((sum, t) => sum + (t.price_cents ?? 0), 0);
 
   return (
     <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
@@ -152,7 +159,7 @@ export default function Dashboard() {
               <span className="absolute inset-0 flex items-center justify-center font-display text-sm font-bold">{stats.productivity}%</span>
             </div>
             <p className="text-xs text-muted">
-              {stats.recent ? `${stats.recent} gerações nos últimos 30 dias.` : "Nenhuma geração nos últimos 30 dias."}
+              {stats.recent ? `${stats.recent} ${stats.recent === 1 ? "geração" : "gerações"} nos últimos 30 dias.` : "Nenhuma geração nos últimos 30 dias."}
             </p>
           </div>
         </Card>
@@ -163,10 +170,22 @@ export default function Dashboard() {
               <span className="bg-brand flex size-7 items-center justify-center rounded-lg text-white"><Crown className="size-3.5" /></span>
               {branding.app_name} {upgradePlan.name}
             </p>
-            <p className="mt-2 text-xs text-muted">Desbloqueie recursos avançados e aumente seus resultados.</p>
-            <button onClick={() => navigate("/configuracoes?aba=plano")} className="bg-brand mt-4 h-10 w-full rounded-xl text-sm font-medium text-white shadow-md shadow-primary/25">
-              Upgrade agora
-            </button>
+            <p className="mt-2 text-xs text-muted">
+              {owned < live.length && upgradePlan.tools.length >= live.length
+                ? `Você tem ${owned} de ${live.length} ferramentas. Libere todas`
+                : "Mais créditos para criar"}
+              {upgradePlan.byok ? "" : `, com ${upgradePlan.monthly_credits.toLocaleString("pt-BR")} créditos por mês`}, por {formatMoney(upgradePlan.price_cents)}/mês
+              {avulsas > 0 && upgradePlan.price_cents > avulsas ? ` (só ${formatMoney(upgradePlan.price_cents - avulsas)} a mais do que você já paga)` : ""}.
+            </p>
+            {upgradePlan.checkout_url ? (
+              <a href={checkoutLink(upgradePlan.checkout_url, profile, "inicio")} target="_blank" rel="noreferrer" className="bg-brand mt-4 flex h-10 w-full items-center justify-center rounded-xl text-sm font-medium text-white shadow-md shadow-primary/25">
+                Assinar o {upgradePlan.name}
+              </a>
+            ) : (
+              <button onClick={() => navigate("/configuracoes?aba=plano")} className="bg-brand mt-4 h-10 w-full rounded-xl text-sm font-medium text-white shadow-md shadow-primary/25">
+                Upgrade agora
+              </button>
+            )}
           </div>
         )}
 

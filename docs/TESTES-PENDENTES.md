@@ -136,6 +136,24 @@ Já conferido por mim: valores aplicados no banco real (planos, custos, grátis,
 - [ ] **Cadastrar os links de checkout** dos novos preços na Hotmart/Kiwify e nos planos (Administração > Planos).
 - [ ] (Opcional) Pacotes avulsos de créditos em Administração > Pagamentos.
 
+## Funil por ferramenta (migração 0009)
+Já conferido por mim: migração aplicada no banco real, 13 testes SQL novos, telas testadas em demo (cadeado,
+selo de teste, loja, card do início, admin) e o webhook real com um produto de teste (venda +100 créditos,
+venda repetida barrada, estorno retira a ferramenta; dados apagados depois).
+- [ ] **Administração > Ferramentas**: editar uma ferramenta, colar o link de checkout, mudar créditos inclusos
+      e texto de venda; a tabela mostra "R$ 27,00/mês · 100 créditos inclusos".
+- [ ] **Administração > Planos > Pacotes de créditos**: criar, editar e excluir uma recarga.
+- [ ] **Administração > Pagamentos**: o card "Pendências do funil" lista o que falta e fica verde quando tudo
+      tem link e produto.
+- [ ] **Cliente Free** numa ferramenta com link: selo "1 geração grátis" + botão "Liberar por R$ 27,00/mês";
+      depois do teste, o cadeado mostra preço, créditos inclusos e "Ou leve todas as 9 ferramentas no Básico".
+- [ ] Clicar em "Liberar agora": o checkout abre com o e-mail e o nome do cliente preenchidos.
+- [ ] **Compra real de teste** (cupom 100% na Hotmart/Kiwify) de uma ferramenta: a conta recebe a ferramenta e
+      100 créditos; em Pagamentos a notificação fica `processed` com "+100 créditos".
+- [ ] **Configurações > Plano e créditos** do cliente que comprou uma ferramenta: aparece em "Ferramentas
+      avulsas", as recargas e "Libere mais ferramentas" com as outras.
+- [ ] **Início** do mesmo cliente: card "Você tem 1 de 9 ferramentas... só R$ 10,00 a mais do que você já paga".
+
 ## Antes dos testes do site
 - [ ] Subir o código novo para o GitHub (esta pasta veio de zip, sem Git) para a Vercel publicar o front-end
       atualizado. Sem isso o site não mostra as telas novas.
