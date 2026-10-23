@@ -37,7 +37,7 @@ e a primeira conta criada vira administradora. Serve para navegar e testar antes
 ## Conectar o Supabase (modo real)
 
 1. Crie um projeto em https://supabase.com.
-2. No **SQL Editor**, rode os arquivos de `supabase/migrations` em ordem (`0001_base.sql`, `0002_criativos.sql`, `0003_thumbs_fotos.sql`, `0004_paginas.sql`, `0005_carrosseis.sql`, `0006_influencer_videos.sql`, `0007_slides.sql`) — ou o `supabase/SETUP-COMPLETO.sql`, que junta todos. Eles criam as tabelas, as regras de segurança, os planos, as ferramentas e a galeria de modelos.
+2. No **SQL Editor**, rode os arquivos de `supabase/migrations` em ordem (`0001_base.sql`, `0002_criativos.sql`, `0003_thumbs_fotos.sql`, `0004_paginas.sql`, `0005_carrosseis.sql`, `0006_influencer_videos.sql`, `0007_slides.sql`, `0008_precos.sql`) — ou o `supabase/SETUP-COMPLETO.sql`, que junta todos. Eles criam as tabelas, as regras de segurança, os planos, as ferramentas e a galeria de modelos.
 3. Copie `.env.example` para `.env` e preencha `VITE_SUPABASE_URL` e `VITE_SUPABASE_ANON_KEY` (Project Settings > API).
 4. Publique as Edge Functions com a [CLI do Supabase](https://supabase.com/docs/guides/cli):
    ```bash
@@ -74,6 +74,16 @@ e a primeira conta criada vira administradora. Serve para navegar e testar antes
 - **Lote:** gera um criativo por vez, com Pausar, Parar e Retomar. Se a aba fechar no meio, o lote reaparece como "Lote anterior interrompido". Sem créditos, sem acesso ou sem chave de API, o lote pausa e mostra o motivo.
 - **Resultados:** Baixar, Salvar (vai para a Biblioteca), Editar (nova versão a partir de um pedido em texto) e Excluir.
 - **Servidor:** `generate-creative` monta o prompt, chama Nano Banana (Gemini) ou GPT Image (OpenAI), guarda a imagem no Storage e devolve os créditos se a geração falhar. No modo demonstração as imagens são simuladas no navegador, sem IA.
+
+## Planos e preços
+
+| Plano | Preço | Créditos |
+|---|---|---|
+| Free | R$ 0 | 0 (1 geração grátis por ferramenta; Vídeos nenhuma) |
+| Básico | R$ 37/mês | 150 por mês |
+| Premium | R$ 119/mês | 500 por mês |
+
+Créditos por geração: imagem 5 · copy 2 · página 8 · edição de página com IA 3 · roteiro de carrossel 2 · roteiro de slides 3 · Legenda IA 1 · vídeo 60. Na renovação, o saldo volta ao limite do plano (não acumula). Os valores vêm da migração `0008_precos.sql` e podem ser ajustados em Administração > Planos e > Ferramentas. O raciocínio de custo está no plano (seção 7).
 
 ## Como funcionam acesso e créditos
 

@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -58,7 +58,8 @@ const asUser = async (id, fn) => {
 
 await asUser(USER, async () => {
   const acc = (await db.query("select * from my_tool_access() order by tool_id")).rows;
-  ok(acc.find((a) => a.tool_id === "criativos")?.status === "trial" && acc.find((a) => a.tool_id === "criativos")?.trials_left === 2, "cliente Free tem 2 gerações grátis em Criativos");
+  ok(acc.find((a) => a.tool_id === "criativos")?.status === "trial" && acc.find((a) => a.tool_id === "criativos")?.trials_left === 1, "cliente Free tem 1 geração grátis em Criativos");
+  ok(acc.find((a) => a.tool_id === "videos")?.status === "locked", "Vídeos não tem geração grátis no Free");
   ok(acc.find((a) => a.tool_id === "slides")?.status === "trial", "Slides liberado (1 geração grátis no Free)");
   await expectError("select grant_credits($1, 1000, 'hack')", [USER], /permission denied/, "cliente NÃO consegue se dar créditos");
   await expectError("select start_generation($1, 'criativos')", [USER], /permission denied/, "cliente NÃO chama start_generation direto");
@@ -84,26 +85,36 @@ await asUser(USER, async () => {
 // --- Como o servidor (Edge Function com chave de serviço = superusuário aqui) ---
 const start = (tool = "criativos") => db.query("select * from start_generation($1, $2, 'teste', 'image')", [USER, tool]);
 const g1 = (await start()).rows[0];
-const g2 = (await start()).rows[0];
-ok(g1.mode === "trial" && g2.mode === "trial" && g1.credits_spent === 0, "2 gerações grátis não gastam créditos");
-await expectError("select * from start_generation($1, 'criativos', 't', 'image')", [USER], /TOOL_LOCKED/, "terceira geração sem plano é bloqueada");
+ok(g1.mode === "trial" && g1.credits_spent === 0, "geração grátis não gasta créditos");
+await expectError("select * from start_generation($1, 'criativos', 't', 'image')", [USER], /TOOL_LOCKED/, "segunda geração sem plano é bloqueada");
+
+const planRow = (id) => db.query("select price_cents, byok, initial_credits, monthly_credits from plans where id = $1", [id]).then((r) => r.rows[0]);
+const bas = await planRow("basico");
+const pre = await planRow("premium");
+ok(bas.price_cents === 3700 && !bas.byok && bas.monthly_credits === 150, "Básico: R$ 37 com 150 créditos/mês, sem chave própria");
+ok(pre.price_cents === 11900 && pre.monthly_credits === 500, "Premium: R$ 119 com 500 créditos/mês");
 
 await db.query("select admin_set_plan($1, 'premium')", [USER]);
 let credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
-ok(credits === 1000, "plano Premium dá 1000 créditos");
+ok(credits === 500, "plano Premium dá 500 créditos");
 const g3 = (await start()).rows[0];
 credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
-ok(g3.mode === "plan" && g3.credits_spent === 2 && credits === 998, "geração no Premium desconta 2 créditos");
+ok(g3.mode === "plan" && g3.credits_spent === 5 && credits === 495, "criativo no Premium desconta 5 créditos");
 await db.query("select refund_generation($1)", [g3.id]);
 credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
-ok(credits === 1000, "falha devolve os créditos");
+ok(credits === 500, "falha devolve os créditos");
+const gImg = (await db.query("select * from start_generation($1, 'carrosseis', 'img', 'image', 5)", [USER])).rows[0];
+ok(gImg.credits_spent === 5, "imagem de carrossel cobra o custo informado (5), não o do roteiro (2)");
+await db.query("select refund_generation($1)", [gImg.id]);
 
 await db.query("update profiles set credits = 1 where id = $1", [USER]);
 await expectError("select * from start_generation($1, 'criativos', 't', 'image')", [USER], /NO_CREDITS/, "sem créditos suficientes bloqueia");
 
-await db.query("select admin_set_plan($1, 'basico')", [USER]);
+// Planos com chave própria continuam possíveis (criados pelo admin)
+await db.query("insert into plans (id, name, price_cents, byok, tools) values ('byok_teste', 'BYOK teste', 2000, true, (select tools from plans where id = 'premium'))");
+await db.query("select admin_set_plan($1, 'byok_teste')", [USER]);
 const g4 = (await start("fotos")).rows[0];
-ok(g4.mode === "plan" && g4.credits_spent === 0, "plano Básico (chave própria) não gasta créditos");
+ok(g4.mode === "plan" && g4.credits_spent === 0, "plano com chave própria não gasta créditos");
 
 // Cliente pode esconder/salvar a geração, mas não mexer no custo
 await asUser(USER, async () => {
@@ -119,7 +130,7 @@ await asUser(ADMIN, async () => {
   const all = (await db.query("select count(*)::int as n from profiles")).rows[0].n;
   ok(all === 2, "admin enxerga todos os clientes");
   const ov = (await db.query("select * from admin_overview")).rows[0];
-  ok(Number(ov.total_users) === 2 && Number(ov.mrr_cents) === 4700, "visão geral do admin (clientes e receita)");
+  ok(Number(ov.total_users) === 2 && Number(ov.mrr_cents) === 2000, "visão geral do admin (clientes e receita)");
   await db.query("insert into templates (tool_id, name, image_url) values ('fotos', 'Teste', 'https://x/y.png')");
 });
 
@@ -139,7 +150,7 @@ const USER2 = "00000000-0000-0000-0000-000000000003";
 await db.query("insert into auth.users (id, email) values ($1, 'outro@x.com')", [USER2]);
 const charge = (user, cost = 1) => db.query("select charge_tool_credits($1, 'paginas', $2, 'Edição de página') as n", [user, cost]);
 
-ok((await charge(USER)).rows[0].n === 0, "edição com IA no plano Básico (chave própria) não gasta créditos");
+ok((await charge(USER)).rows[0].n === 0, "edição com IA em plano com chave própria não gasta créditos");
 await db.query("select admin_set_plan($1, 'premium')", [USER]);
 const before = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
 ok((await charge(USER)).rows[0].n === 1, "edição com IA no Premium cobra 1 crédito");
@@ -203,6 +214,18 @@ await asUser(USER, async () => {
   await db.query("insert into carousels (user_id, name, format, kind) values ($1, 'Minha aula', '16:9', 'slides')", [USER]);
   ok((await db.query("select kind from carousels where name = 'Minha aula'")).rows[0]?.kind === "slides", "apresentação de slides fica na mesma tabela, com kind = slides");
   await expectError("insert into carousels (user_id, kind) values ($1, 'video')", [USER], /check constraint/, "tipo inválido é recusado");
+});
+
+// --- Preços (0008): renovação completa o saldo até o limite ---
+await db.query("select admin_set_plan($1, 'premium')", [USER]);
+await db.query("update profiles set credits = 120 where id = $1", [USER]);
+ok((await db.query("select renew_plan_credits($1, 'premium') as n", [USER])).rows[0].n === 380, "renovação completa de 120 até 500 (soma 380)");
+ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === 500, "saldo volta ao limite do plano");
+await db.query("update profiles set credits = 800 where id = $1", [USER]);
+ok((await db.query("select renew_plan_credits($1, 'premium') as n", [USER])).rows[0].n === 0, "quem tem mais que o limite não ganha nem perde na renovação");
+ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === 800, "saldo acima do limite fica como está");
+await asUser(USER, async () => {
+  await expectError("select renew_plan_credits($1, 'premium')", [USER], /permission denied/, "cliente NÃO chama a renovação direto");
 });
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");

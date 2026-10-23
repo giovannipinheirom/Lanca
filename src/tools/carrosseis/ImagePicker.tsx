@@ -67,7 +67,7 @@ export function ImagePicker({ open, onClose, onPick, aspect, title = "Adicionar 
   }
 
   const acc = access[toolId];
-  const cost = profile?.role === "admin" ? "Administrador: sem custo." : acc?.status === "trial" ? "Usa uma geração grátis." : plan?.byok ? "Usa a sua chave de API." : `Custa ${toolById(toolId)?.credit_cost ?? 3} créditos.`;
+  const cost = profile?.role === "admin" ? "Administrador: sem custo." : acc?.status === "trial" ? "Usa uma geração grátis." : plan?.byok ? "Usa a sua chave de API." : `Custa ${toolById("criativos")?.credit_cost ?? 5} créditos (mesmo valor de um criativo).`;
 
   return (
     <Modal open={open} onClose={() => !busy && onClose()} title={title} wide>

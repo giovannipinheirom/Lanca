@@ -5,6 +5,7 @@ import {
   Play, Plus, Redo2, Sparkles, Square, Trash2, Type, Undo2, UserRound,
 } from "lucide-react";
 import { Presenter } from "./Presenter";
+import { CAPTION_COST } from "../../lib/backend/seed";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
 import { useModel } from "../../state/models";
@@ -328,7 +329,7 @@ export function CarouselEditor({ carousel, onClose }: { carousel: Carousel; onCl
 
   const titleLayer = slide?.layers.find((l) => l.role === "title");
   const canCaptionAi = access.carrosseis?.status === "full" || profile?.role === "admin";
-  const captionNote = profile?.role === "admin" ? "Administrador: sem custo." : plan?.byok ? "Usa a sua chave de API." : "Custa 1 crédito.";
+  const captionNote = profile?.role === "admin" ? "Administrador: sem custo." : plan?.byok ? "Usa a sua chave de API." : `Custa ${CAPTION_COST} ${CAPTION_COST === 1 ? "crédito" : "créditos"}.`;
 
   if (!slide) return null;
 

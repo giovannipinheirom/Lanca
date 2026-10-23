@@ -1,7 +1,7 @@
 // Carrosséis (Fase 6):
 // { action: "script", model, topic, copy?, template, count, tone?, cta?, author? } -> { script }   (cobra 1 geração de Carrosséis)
 // { action: "caption", model, slides: [{ title, body }], tone?, cta? } -> { caption }   (cobra CAPTION_COST créditos)
-// { action: "image", model, prompt, aspect, kind? } -> { generation }   (cobra 1 geração de Carrosséis ou Slides; imagem no Storage)
+// { action: "image", model, prompt, aspect, kind? } -> { generation }   (geração de Carrosséis ou Slides cobrando o custo de um criativo)
 // Slides (Fase 8) usam o mesmo motor: kind: "slides" no script troca o prompt (com notas do apresentador) e cobra a ferramenta Slides.
 import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
 import { AiError, generateJson, generateText, getModel, type Aspect } from "../_shared/ai.ts";
@@ -71,7 +71,10 @@ Deno.serve(async (req) => {
     const prompt = String(body.prompt ?? "").trim().slice(0, 1500);
     if (prompt.length < 3) return json({ error: "Descreva a imagem" }, 400);
     const aspect = ASPECTS.includes(body.aspect) ? body.aspect as Aspect : "4:5";
+    // Imagem custa o mesmo que um criativo (o custo da ferramenta é o do roteiro)
+    const { data: imgTool } = await db.from("tools").select("credit_cost").eq("id", "criativos").single();
     return runImageGeneration({
+      cost: imgTool?.credit_cost ?? 5,
       userId: user.id,
       tool: body.kind === "slides" ? "slides" : "carrosseis",
       title: prompt.slice(0, 80),

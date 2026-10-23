@@ -98,8 +98,8 @@ Deno.serve(async (req) => {
       if (n.action === "grant") {
         await db.rpc("admin_set_plan", { p_user: userId, p_plan: product.grant_value });
       } else if (n.action === "renew") {
-        const { data: plan } = await db.from("plans").select("monthly_credits, name").eq("id", product.grant_value).single();
-        await db.rpc("grant_credits", { p_user: userId, p_amount: plan?.monthly_credits ?? 0, p_reason: `Renovação ${plan?.name ?? ""}`, p_ref: product.grant_value });
+        // Completa o saldo até o limite mensal do plano (não acumula)
+        await db.rpc("renew_plan_credits", { p_user: userId, p_plan: product.grant_value });
       } else {
         await db.from("profiles").update({ plan_id: "free" }).eq("id", userId);
       }

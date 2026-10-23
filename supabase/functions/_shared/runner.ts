@@ -56,10 +56,13 @@ export async function runImageGeneration(opts: {
   content: Record<string, unknown>;
   // Depois de salvar (ex.: incluir a foto na galeria do influencer)
   onSaved?: (db: SupabaseClient, generation: { id: string; file_url: string }) => Promise<void>;
+  // Custo diferente do da ferramenta (ex.: imagem de carrossel cobra como um criativo)
+  cost?: number;
 }) {
   const db = adminClient();
   const { data: gen, error: startErr } = await db.rpc("start_generation", {
     p_user: opts.userId, p_tool: opts.tool, p_title: opts.title.slice(0, 120), p_kind: "image",
+    ...(opts.cost !== undefined ? { p_cost: opts.cost } : {}),
   });
   if (startErr) return errorResponse(new Error(startErr.message), "Não foi possível iniciar a geração");
 

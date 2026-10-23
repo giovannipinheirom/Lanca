@@ -397,10 +397,8 @@ Erros das funções aparecem em Supabase > Edge Functions > (função) > **Logs*
   duração (pedido de ~8 s no prompt; o teste deu 8,0 s), sem voz pronta (voz/emoção/idioma vão no prompt),
   aspect `9:16`/`16:9`, resolução `360p`/`720p`/`1080p`. Preço oficial: **~US$ 0,10/s em 720p** (≈ US$ 0,80
   por clipe de 8 s); só no plano pago do Google. ElevenLabs não foi usado.
-- **⚠ Preço dos créditos de Vídeos:** o padrão é 20 créditos por clipe. No Premium (R$ 147 / 1.000 créditos ≈
-  R$ 0,15/crédito) isso dá ≈ R$ 2,90, **abaixo do custo** do Google (≈ R$ 4,40). Recomendo subir para **40–60
-  créditos** em Administração > Ferramentas. Influencer IA (5 créditos/foto ≈ R$ 0,73) cobre bem o custo
-  (≈ US$ 0,04/foto).
+- **Preço dos créditos de Vídeos:** resolvido em 23/10 (migração 0008): 60 créditos por clipe e sem vídeo
+  grátis no Free (ver seção 7, "Preços e créditos").
 - **Banco** `0006_influencer_videos.sql`: tabela `influencers` (DNA jsonb, refs, photos jsonb, cover, public);
   RLS dono + leitura dos `public` por qualquer logado; gatilho impede cliente de publicar. 5 testes novos.
   Vídeos ficam em `generations` (tool `videos`, kind `video`) com `content.status`, `interaction_id`, `params`.
@@ -504,11 +502,25 @@ docs/                      MAPA-DO-SISTEMA.md, este arquivo, (telas/ e transcric
 - **Cobrança** (`start_generation`, atômica): admin e trial não pagam; plano BYOK não gasta créditos (usa a
   chave do cliente); senão desconta `credit_cost` da ferramenta, lança no extrato; sem saldo → `NO_CREDITS`.
   Falha na geração → `refund_generation` devolve créditos e apaga o registro (o grátis também volta).
-- **Créditos padrão por geração:** Criativos 2, Carrosséis 3, Vídeos 20, Thumbnails 2, Páginas 5, Copies 1,
-  Influencer 5, Fotos Pro 2, Slides 3. **Gerações grátis:** Criativos 2, Carrosséis 1, Vídeos 1,
-  Thumbnails 2, Páginas 1, Copies 2, Influencer 1, Fotos 2, Slides 1. **Preço avulso:** R$ 97 (Thumbnails R$ 47).
-- **Planos semente:** Free (R$ 0, nenhuma ferramenta), Básico (R$ 47, BYOK, todas), Premium (R$ 147, 1.000
-  créditos iniciais e 1.000 por renovação, todas, destaque).
+- **Preços e créditos (definidos com o dono em 23/10/2026, migração `0008_precos.sql`):**
+  - Base de custo (preço oficial do Google, dólar a R$ 5,50; texto pelo preço de 2027, que dobra): imagem
+    Nano Banana 2 ≈ R$ 0,39 (Pro ≈ R$ 0,74); copy ≈ R$ 0,17; página ≈ R$ 0,50; roteiro de carrossel/slides
+    ≈ R$ 0,11/0,25; vídeo 8 s (Omni 720p) ≈ R$ 4,40. Antes, com 1.000 créditos a R$ 147 e imagem a 2
+    créditos, **cada imagem dava prejuízo**.
+  - **Planos:** Free (R$ 0, 0 créditos, só gerações grátis); **Básico R$ 37 — 150 créditos/mês**, sem chave
+    própria; **Premium R$ 119 — 500 créditos/mês** (destaque). Crédito ≈ R$ 0,24–0,25 para o cliente; custo
+    de API ≈ R$ 0,08 por crédito. O BYOK continua disponível para planos criados no admin.
+  - **Créditos por geração:** imagem (Criativos, Thumbnails, Fotos Pro, Influencer, imagem de carrossel ou
+    slide) 5; Copy 2; Página com IA 8; edição/seção de página com IA 3 (`PAGE_EDIT_COST`); roteiro de
+    Carrossel 2; roteiro de Slides 3; Legenda IA 1; Vídeo 60. Grátis: ângulos, 5 Mestres, DNA do avatar,
+    roteiro de vídeo, assistente. Imagem dentro de carrossel/slide cobra o custo de Criativos
+    (`start_generation(..., p_cost)`).
+  - **Gerações grátis (Free):** 1 em cada ferramenta; **Vídeos 0**.
+  - **Renovação mensal:** `renew_plan_credits` **completa o saldo até o limite do plano** (não acumula);
+    quem tem mais que o limite (ex.: comprou pacote) não perde nada.
+  - Sugestão de pacotes avulsos (cadastrar em Administração > Pagamentos, tipo "créditos"): 100 por R$ 29,
+    300 por R$ 79, 1.000 por R$ 229.
+  - **Preço avulso por ferramenta** (sem plano): R$ 97 (Thumbnails R$ 47) — não mudou.
 - **Admin troca plano** → soma os créditos iniciais do novo plano. Ajuste manual de créditos com motivo.
 - **Cliente não consegue** alterar o próprio papel, plano, créditos, status ou e-mail (trigger), nem chamar
   funções do servidor, nem ler chaves cifradas, nem alterar custo/modo das gerações (só título, salvo, oculto).
@@ -521,7 +533,7 @@ docs/                      MAPA-DO-SISTEMA.md, este arquivo, (telas/ e transcric
     `item.product_id`.
   - Outro: `{event: approved|renewed|refunded, email, name, product_id}` (Stripe, Doppus, n8n, Make).
   - Aprovado: cria a conta por convite se não existir; plano → `admin_set_plan`; ferramenta → `user_tools`;
-    créditos → `grant_credits`. Renovação de plano → soma `monthly_credits`. Reembolso → volta para `free`
+    créditos → `grant_credits`. Renovação de plano → `renew_plan_credits` (completa até o limite mensal). Reembolso → volta para `free`
     ou retira a ferramenta. Tudo registrado em `payment_events`.
 
 ---

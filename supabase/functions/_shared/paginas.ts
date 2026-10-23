@@ -1,6 +1,6 @@
 // Páginas (Fase 5): regras do HTML gerado e prompts de criação/edição.
 
-export const PAGE_EDIT_COST = 1; // créditos por edição com IA (criar a página usa o custo da ferramenta)
+export const PAGE_EDIT_COST = 3; // créditos por edição/seção com IA (criar a página usa o custo da ferramenta)
 
 export const STYLES: Record<string, string> = {
   escuro: "Moderno escuro: fundo quase preto, cards com borda sutil, brilho/gradiente na cor principal, tipografia forte.",

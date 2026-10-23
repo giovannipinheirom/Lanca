@@ -7,7 +7,7 @@ import {
   type AccessStatus, type ApiKeyInfo, type Branding, type Generation, type LedgerEntry, type PaymentEvent, type PaymentProduct,
   type Carousel, type Influencer, type Page, type Plan, type Profile, type Template, type Tool, type ToolAccess, type ToolId, type Training,
 } from "../types";
-import { seedBranding, seedPlans, seedTools } from "./seed";
+import { CAPTION_COST, PAGE_EDIT_COST, seedBranding, seedPlans, seedTools } from "./seed";
 import {
   demoTemplatePoster, mockAngles, mockAssistantReply, mockCarouselScript, mockCopies, mockCopyResult, mockDna, renderMockCreative, renderMockImage,
   renderMockPhoto, renderMockThumb,
@@ -87,7 +87,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 4,
+    seedVersion: 5,
   };
 }
 
@@ -110,6 +110,18 @@ function load(): DemoDb {
     if ((db.seedVersion ?? 0) < 4) {
       db.tools = db.tools.map((t) => (t.id === "slides" ? { ...t, coming_soon: false } : t));
       db.seedVersion = 4;
+    }
+    // Preços e créditos de 23/10/2026 (migração 0008)
+    if ((db.seedVersion ?? 0) < 5) {
+      db.tools = db.tools.map((t) => {
+        const s = seedTools.find((x) => x.id === t.id);
+        return s ? { ...t, credit_cost: s.credit_cost, free_trials: s.free_trials, coming_soon: false } : t;
+      });
+      db.plans = db.plans.map((p) => {
+        const s = seedPlans.find((x) => x.id === p.id);
+        return s ? { ...p, price_cents: s.price_cents, byok: s.byok, initial_credits: s.initial_credits, monthly_credits: s.monthly_credits, description: s.description } : p;
+      });
+      db.seedVersion = 5;
     }
     return db;
   } catch {
@@ -202,7 +214,8 @@ export function createLocalBackend(): Backend {
   };
 
   // Mesma regra de start_generation (SQL): acesso, gerações grátis, créditos e BYOK
-  function chargeFor(toolId: ToolId, model: string) {
+  // costOverride = p_cost do SQL (ex.: imagem de carrossel cobra como um criativo)
+  function chargeFor(toolId: ToolId, model: string, costOverride?: number) {
     const p = me();
     const acc = toolAccessFor(db, p.id, toolId);
     const fail = (code: string) => { throw new GenerationError(GEN_ERRORS[code], code); };
@@ -216,7 +229,7 @@ export function createLocalBackend(): Backend {
     }
     let cost = 0;
     if ((mode === "plan" || mode === "tool") && !plan?.byok) {
-      cost = tool.credit_cost;
+      cost = costOverride ?? tool.credit_cost;
       if (p.credits < cost) fail("NO_CREDITS");
     }
     return {
@@ -231,8 +244,9 @@ export function createLocalBackend(): Backend {
     };
   }
 
-  // Mesma regra de charge_tool_credits (SQL): edição com IA das Páginas / Legenda IA dos Carrosséis custa 1 crédito
+  // Mesma regra de charge_tool_credits (SQL): edição com IA das Páginas e Legenda IA dos Carrosséis
   function chargeEdit(model: string, toolId: ToolId = "paginas") {
+    const price = toolId === "paginas" ? PAGE_EDIT_COST : CAPTION_COST;
     const p = me();
     const acc = toolAccessFor(db, p.id, toolId);
     const fail = (code: string) => {
@@ -248,9 +262,9 @@ export function createLocalBackend(): Backend {
       if (!db.apiKeys.some((k) => k.user_id === p.id && k.provider === (model.startsWith("gpt") ? "openai" : "google"))) fail("MISSING_USER_KEY");
       return;
     }
-    if (p.credits < 1) fail("NO_CREDITS");
-    p.credits -= 1;
-    addLedger(p.id, -1, toolId === "carrosseis" ? "Legenda IA: Carrosséis" : "Edição com IA: Páginas");
+    if (p.credits < price) fail("NO_CREDITS");
+    p.credits -= price;
+    addLedger(p.id, -price, toolId === "carrosseis" ? "Legenda IA: Carrosséis" : "Edição com IA: Páginas");
   }
 
   const myPage = (id: string) => {
@@ -266,9 +280,10 @@ export function createLocalBackend(): Backend {
     templateId: string | null,
     render: () => Promise<string>,
     content?: Record<string, unknown>,
+    costOverride?: number,
   ): Promise<Generation> {
     await new Promise((r) => setTimeout(r, 900));
-    const { p, mode, pay } = chargeFor(toolId, model);
+    const { p, mode, pay } = chargeFor(toolId, model, costOverride);
     const url = await render();
     const cost = pay();
     if (templateId) {
@@ -549,7 +564,9 @@ export function createLocalBackend(): Backend {
       return `${slides[0]?.title ?? "Carrossel"}\n\nLegenda de demonstração: conecte o Supabase para a IA escrever a legenda de verdade.\n\nSalve e compartilhe com quem precisa ver isso.\n\n#conteudo #dicas`;
     },
     async carouselImage({ kind, model, prompt, aspect }) {
-      return simulateGeneration(kind === "slides" ? "slides" : "carrosseis", model, prompt.slice(0, 80), null, () => renderMockImage(prompt, aspect), { source: "carousel-image" });
+      // Imagem cobra o mesmo que um criativo (igual ao servidor)
+      const imageCost = db.tools.find((t) => t.id === "criativos")?.credit_cost ?? 5;
+      return simulateGeneration(kind === "slides" ? "slides" : "carrosseis", model, prompt.slice(0, 80), null, () => renderMockImage(prompt, aspect), { source: "carousel-image" }, imageCost);
     },
     async listInfluencers() {
       const id = me().id;

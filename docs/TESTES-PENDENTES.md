@@ -95,7 +95,7 @@ exportar 1 slide (PNG 1080×1350 com a fonte certa) e todos (ZIP). Roteiro e leg
 Já conferido por mim: Omni Flash de verdade pela API (vídeo de 8 s com áudio, pronto em 20 s a 360p); DNA do
 avatar + 2 fotos com o mesmo rosto (Nano Banana 2); em demo: assistente do influencer → perfil com fotos →
 "Vídeo UGC" → assistente de vídeo com roteiro por IA → resultado.
-- [ ] **Antes:** subir o custo de Vídeos em Administração > Ferramentas (sugestão 40–60 créditos; ver plano 5.7).
+- [x] Custo de Vídeos ajustado (60 créditos, sem grátis) na migração 0008.
 - [ ] **Influencer por descrição** (admin, 4 fotos) → DNA aparece, fotos chegam uma a uma, mesmo rosto.
 - [ ] **Influencer por upload** de uma foto sua → as fotos geradas parecem você.
 - [ ] **Combinar referências** (2–3 fotos) → um rosto único.
@@ -124,6 +124,17 @@ Gemini (8 slides + notas em 20 s).
 - [ ] **PDF**: abrir no leitor de PDF — nítido, fontes certas, 1 slide por página.
 - [ ] **Imagem de fundo com IA** em formato 16:9.
 - [ ] **Cliente Free**: 1 apresentação grátis com IA; **Premium**: roteiro desconta o custo de Slides.
+
+## Preços e créditos (migração 0008)
+Já conferido por mim: valores aplicados no banco real (planos, custos, grátis, funções) e 8 testes SQL novos.
+- [ ] **Configurações > Plano e créditos**: Básico R$ 37 (150 créditos) e Premium R$ 119 (500 créditos).
+- [ ] **Administração > Ferramentas**: custos 5/2/8/2/3/60 e 1 grátis (Vídeos 0) — dá para ajustar ali.
+- [ ] **Cliente Premium**: criativo desconta 5; imagem dentro de carrossel desconta 5; edição de página com IA
+      desconta 3; vídeo desconta 60.
+- [ ] **Renovação pelo webhook** (provedor "Outro", `event: "renewed"`): saldo baixo volta a 500; saldo acima
+      de 500 não muda.
+- [ ] **Cadastrar os links de checkout** dos novos preços na Hotmart/Kiwify e nos planos (Administração > Planos).
+- [ ] (Opcional) Pacotes avulsos de créditos em Administração > Pagamentos.
 
 ## Antes dos testes do site
 - [ ] Subir o código novo para o GitHub (esta pasta veio de zip, sem Git) para a Vercel publicar o front-end
