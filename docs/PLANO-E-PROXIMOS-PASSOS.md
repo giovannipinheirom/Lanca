@@ -539,6 +539,15 @@ docs/                      MAPA-DO-SISTEMA.md, este arquivo, (telas/ e transcric
     `src/lib/offers.ts`), o crédito mais barato que se vende hoje (ferramenta, plano ou recarga) e o alerta
     "Prejuízo provável" com o mínimo de créditos sugerido. **Vídeos a 1 crédito dá prejuízo** (≈ R$ 4,40 por
     clipe contra R$ 1,19 a R$ 1,45 pagos por crédito): o admin sugere 4 créditos.
+- **Custo de API e margem no admin (25/10/2026):** Administração > Ferramentas abre com a tabela de custo de API
+  por uso de cada ferramenta (`API_COST_USD` em `src/lib/offers.ts`: imagem Nano Banana 2 US$ 0,067; copy
+  US$ 0,031; página US$ 0,091 e edição US$ 0,036; roteiro de carrossel US$ 0,02 e de slides US$ 0,045; vídeo 8 s
+  Omni 720p US$ 0,80) e as premissas editáveis (dólar R$ 5,50, taxa da plataforma 9,9% + R$ 1,00), guardadas no
+  navegador do admin. Os formulários de plano, recarga e ferramenta mostram, para os créditos daquela oferta,
+  quantos usos dá em cada ferramenta, o custo de API se o cliente gastar tudo, o lucro e a margem; os cards
+  mostram a faixa de margem e o pior caso. Com os valores de 25/10: compra avulsa (R$ 29, 20 créditos) dá 61% em
+  imagens, 75% em copies e 52% em páginas; Básico 58% em imagens; **Vídeos a 1 crédito dá prejuízo em todas as
+  ofertas** (-217% na avulsa).
 - **Funil por ferramenta (definido com o dono em 23/10/2026, migração `0009_funil_ferramentas.sql`):** um
   anúncio para cada ferramenta; quem compra recebe **só aquela ferramenta e os créditos dela**; as outras
   ficam como upsell dentro do app. Escada de preços (tudo editável no admin):

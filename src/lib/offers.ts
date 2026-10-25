@@ -32,19 +32,78 @@ export function nextPlan(plans: Plan[], current: Plan | null) {
     .sort((a, b) => a.price_cents - b.price_cents)[0];
 }
 
-// Custo real aproximado de API por uso, em reais (preço oficial do Google, dólar a R$ 5,50; plano, seção 7).
-// Serve só para o admin enxergar a margem; não entra em nenhuma cobrança.
-export const API_COST_BRL: Record<ToolId, { use: number; extra?: number }> = {
-  criativos: { use: 0.39 },
-  thumbnails: { use: 0.39 },
-  fotos: { use: 0.39 },
-  influencer: { use: 0.39 },
-  copies: { use: 0.17 },
-  paginas: { use: 0.5, extra: 0.2 },
-  carrosseis: { use: 0.11, extra: 0.39 },
-  slides: { use: 0.25, extra: 0.39 },
-  videos: { use: 4.4 },
+// ---------------------------------------------------------------------------
+// Custo de API e margem (só para o admin enxergar a conta; não entra em nenhuma cobrança)
+// ---------------------------------------------------------------------------
+
+// Premissas editáveis em Administração > Ferramentas: dólar e taxa da plataforma de pagamento
+// (Hotmart cobra 9,9% + R$ 1,00 por venda; Kiwify 8,99% + R$ 2,49)
+export interface CostAssumptions {
+  dollar: number;   // R$ por US$
+  feePct: number;   // % da venda
+  feeFixed: number; // R$ por venda
+}
+export const DEFAULT_ASSUMPTIONS: CostAssumptions = { dollar: 5.5, feePct: 9.9, feeFixed: 1 };
+
+type Unit = [singular: string, plural: string];
+// Custo por uso no modelo padrão de cada ferramenta, em dólar (preço oficial do Google):
+// imagem Nano Banana 2 ≈ US$ 0,067; vídeo Omni Flash 720p ≈ US$ 0,10/s (clipe de 8 s);
+// textos no Gemini Flash pelo tamanho típico de cada pedido (plano, seção 7)
+export const API_COST_USD: Record<ToolId, { use: number; unit: Unit; extra?: number; extraUnit?: Unit; note?: string }> = {
+  criativos: { use: 0.067, unit: ["imagem", "imagens"], note: "Nano Banana 2 (o Pro custa o dobro)" },
+  thumbnails: { use: 0.067, unit: ["thumbnail", "thumbnails"], note: "Nano Banana 2 (o Pro custa o dobro)" },
+  fotos: { use: 0.067, unit: ["foto", "fotos"], note: "Nano Banana 2; cada foto do ensaio é um uso" },
+  influencer: { use: 0.067, unit: ["foto", "fotos"], note: "Nano Banana 2; criar o DNA é grátis" },
+  copies: { use: 0.031, unit: ["copy", "copies"], note: "Gemini Flash (o Pro custa mais)" },
+  paginas: { use: 0.091, unit: ["página", "páginas"], extra: 0.036, extraUnit: ["edição com IA", "edições com IA"], note: "Gemini Flash" },
+  carrosseis: { use: 0.02, unit: ["roteiro", "roteiros"], extra: 0.067, extraUnit: ["imagem no slide", "imagens nos slides"], note: "roteiro no Gemini Flash; imagem no Nano Banana 2" },
+  slides: { use: 0.045, unit: ["roteiro", "roteiros"], extra: 0.067, extraUnit: ["imagem no slide", "imagens nos slides"], note: "roteiro no Gemini Flash; imagem no Nano Banana 2" },
+  videos: { use: 0.8, unit: ["vídeo de 8 s", "vídeos de 8 s"], note: "Omni Flash 720p (1080p custa mais)" },
 };
+
+export function apiCostBRL(id: ToolId, kind: "use" | "extra", a: CostAssumptions) {
+  const c = API_COST_USD[id];
+  return (kind === "use" ? c.use : c.extra ?? 0) * a.dollar;
+}
+
+// O que sobra da venda depois da taxa da plataforma de pagamento
+export function netRevenueBRL(priceCents: number, a: CostAssumptions) {
+  return Math.max(0, (priceCents / 100) * (1 - a.feePct / 100) - a.feeFixed);
+}
+
+export interface MarginRow {
+  tool: Tool;
+  kind: "use" | "extra";
+  label: string;  // "imagens", "vídeos de 8 s"...
+  uses: number | null; // null = ilimitado (custo 0 crédito)
+  apiCost: number;     // R$ se o cliente gastar todos os créditos nisso
+  profit: number;      // R$
+  margin: number;      // fração do preço (0,62 = 62%)
+}
+
+// Quanto dá para gerar com X créditos em cada ferramenta e quanto sobra para nós, no pior caso
+// (cliente gasta todos os créditos naquela ferramenta)
+export function marginRows(credits: number, priceCents: number, tools: Tool[], a: CostAssumptions, only?: ToolId[]): MarginRow[] {
+  const net = netRevenueBRL(priceCents, a);
+  const price = priceCents / 100;
+  const rows: MarginRow[] = [];
+  for (const t of tools) {
+    if (!t.enabled || t.coming_soon || (only && !only.includes(t.id))) continue;
+    const c = API_COST_USD[t.id];
+    const kinds: ("use" | "extra")[] = c.extra !== undefined ? ["use", "extra"] : ["use"];
+    for (const kind of kinds) {
+      const per = kind === "use" ? t.credit_cost : t.extra_credit_cost;
+      const uses = per > 0 ? Math.floor(credits / per) : null;
+      const apiCost = uses === null ? Infinity : uses * apiCostBRL(t.id, kind, a);
+      const profit = net - apiCost;
+      const unit = kind === "use" ? c.unit : c.extraUnit!;
+      rows.push({ tool: t, kind, label: unit[1], uses, apiCost, profit, margin: price > 0 ? profit / price : 0 });
+    }
+  }
+  return rows;
+}
+
+export const worstRow = (rows: MarginRow[]) => rows.reduce<MarginRow | null>((w, r) => (!w || r.profit < w.profit ? r : w), null);
 
 // O que é "ação extra com IA" em cada ferramenta (as outras não têm)
 export const EXTRA_ACTION_LABEL: Partial<Record<ToolId, string>> = {
@@ -64,9 +123,9 @@ export function cheapestCredit(tools: Tool[], plans: Plan[], packs: { name: stri
 }
 
 // Prejuízo provável: custo real de um uso maior que o que o cliente pagou pelos créditos dele
-export function lossRisk(t: Pick<Tool, "id" | "credit_cost" | "extra_credit_cost">, creditCents: number | null) {
+export function lossRisk(t: Pick<Tool, "id" | "credit_cost" | "extra_credit_cost">, creditCents: number | null, a: CostAssumptions = DEFAULT_ASSUMPTIONS) {
   if (!creditCents) return null;
-  const c = API_COST_BRL[t.id];
+  const c = { use: apiCostBRL(t.id, "use", a), extra: API_COST_USD[t.id].extra !== undefined ? apiCostBRL(t.id, "extra", a) : undefined };
   const paidUse = (t.credit_cost * creditCents) / 100;
   const paidExtra = (t.extra_credit_cost * creditCents) / 100;
   const useLoss = t.credit_cost > 0 ? c.use > paidUse : c.use > 0;

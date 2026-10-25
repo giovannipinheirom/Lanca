@@ -175,6 +175,13 @@ inclusos, plano Teste, Básico 30, Premium 100, recargas 20/60/200), testes SQL 
       Legenda IA descontam 1 cada; as outras ferramentas mostram o teste grátis e depois o cadeado com R$ 29.
 - [ ] Configurações > Plano e créditos mostra o plano **"Teste"**.
 
+## Custo de API e margem no admin
+Já conferido por mim em demo: tabela de custos em Ferramentas, margens nos cards e nos formulários de plano,
+recarga e ferramenta.
+- [ ] Mudar o dólar ou a taxa em Ferramentas e ver as margens mudarem em Planos.
+- [ ] Mudar os créditos por uso de Vídeos e ver a margem sair do vermelho.
+- [ ] Conferir os custos com a fatura real do Google depois das primeiras vendas e ajustar `API_COST_USD` se precisar.
+
 ## Antes dos testes do site
 - [ ] Subir o código novo para o GitHub (esta pasta veio de zip, sem Git) para a Vercel publicar o front-end
       atualizado. Sem isso o site não mostra as telas novas.

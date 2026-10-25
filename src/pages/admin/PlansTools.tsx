@@ -4,8 +4,11 @@ import { Pencil, Plus, Trash2 } from "lucide-react";
 import { useApp } from "../../state/app";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
-import type { CreditPack, Plan, Tool } from "../../lib/types";
-import { API_COST_BRL, EXTRA_ACTION_LABEL, cheapestCredit, creditsLabel, lossRisk } from "../../lib/offers";
+import type { CreditPack, Plan, Tool, ToolId } from "../../lib/types";
+import type { CostAssumptions } from "../../lib/offers";
+import { EXTRA_ACTION_LABEL, apiCostBRL, cheapestCredit, creditsLabel, lossRisk, marginRows, worstRow } from "../../lib/offers";
+import { useCostAssumptions } from "../../state/costs";
+import { CostOverview, MarginTable } from "./Margins";
 import { cn, errorMessage, formatMoney } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Modal, Switch, Textarea } from "../../components/ui";
 
@@ -59,6 +62,10 @@ function PlanForm({ plan, isNew, onClose }: { plan: Plan; isNew: boolean; onClos
           <>
             <Field label="Créditos ao entrar no plano"><Input type="number" value={p.initial_credits} onChange={(e) => set("initial_credits", Number(e.target.value))} /></Field>
             <Field label="Créditos a cada renovação"><Input type="number" value={p.monthly_credits} onChange={(e) => set("monthly_credits", Number(e.target.value))} /></Field>
+            <div className="sm:col-span-2">
+              <MarginTable credits={p.monthly_credits} priceCents={cents(price)} only={p.tools} title={`Por mês: ${creditsLabel(p.monthly_credits)} por ${formatMoney(cents(price))}`} />
+              {p.initial_credits > p.monthly_credits && <p className="mt-1 text-xs text-warning">No primeiro mês o cliente recebe {creditsLabel(p.initial_credits)}: a margem desse mês é menor.</p>}
+            </div>
           </>
         )}
         <div className="sm:col-span-2">
@@ -87,7 +94,8 @@ function PlanForm({ plan, isNew, onClose }: { plan: Plan; isNew: boolean; onClos
 }
 
 export function PlansAdmin() {
-  const { plans, refresh } = useApp();
+  const { plans, refresh, tools } = useApp();
+  const [a] = useCostAssumptions();
   const [editing, setEditing] = useState<{ plan: Plan; isNew: boolean } | null>(null);
 
   async function remove(p: Plan) {
@@ -124,6 +132,7 @@ export function PlansAdmin() {
             <p className="mt-2 text-sm text-muted">
               {p.tools.length} ferramentas · {p.byok ? "chave própria" : `${p.initial_credits} créditos iniciais, ${p.monthly_credits}/mês`}
             </p>
+            <WorstMarginLine credits={p.byok ? 0 : p.monthly_credits} priceCents={p.price_cents} tools={tools} only={p.tools} a={a} />
             <div className="mt-4 flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setEditing({ plan: p, isNew: false })}><Pencil className="size-3.5" /> Editar</Button>
               {p.id !== "free" && <Button size="sm" variant="danger" onClick={() => remove(p)}><Trash2 className="size-3.5" /></Button>}
@@ -180,6 +189,7 @@ function PackForm({ pack, onClose, onSaved }: { pack: PackDraft; onClose: () => 
           <Input placeholder="https://pay.hotmart.com/..." value={c.checkout_url ?? ""} onChange={(e) => set("checkout_url", e.target.value)} />
         </Field>
         <p className="text-xs text-muted sm:col-span-2">{packPriceHint(plans)}</p>
+        <div className="sm:col-span-2"><MarginTable credits={c.credits} priceCents={cents(price)} /></div>
         <div className="flex items-center gap-6 sm:col-span-2">
           <label className="flex items-center gap-2 text-sm"><Switch checked={c.active} onChange={(v) => set("active", v)} label="Ativo" /> Ativo</label>
           <label className="flex items-center gap-2 text-sm"><Switch checked={c.highlight} onChange={(v) => set("highlight", v)} label="Destaque" /> Destaque ("Mais vendido")</label>
@@ -190,7 +200,8 @@ function PackForm({ pack, onClose, onSaved }: { pack: PackDraft; onClose: () => 
 }
 
 function CreditPacksAdmin() {
-  const { creditPacks, refresh } = useApp();
+  const { creditPacks, refresh, tools } = useApp();
+  const [a] = useCostAssumptions();
   const [packs, setPacks] = useState<CreditPack[]>(creditPacks);
   const [editing, setEditing] = useState<PackDraft | null>(null);
   const load = () => {
@@ -231,6 +242,7 @@ function CreditPacksAdmin() {
             </div>
             <p className="mt-2 font-display text-2xl font-bold">{formatMoney(c.price_cents)}</p>
             <p className="mt-1 text-sm text-muted">{c.credits.toLocaleString("pt-BR")} créditos · {formatMoney(c.price_cents / c.credits)} cada</p>
+            <WorstMarginLine credits={c.credits} priceCents={c.price_cents} tools={tools} a={a} />
             <div className="mt-4 flex gap-2">
               <Button size="sm" variant="outline" onClick={() => setEditing(c)}><Pencil className="size-3.5" /> Editar</Button>
               <Button size="sm" variant="danger" onClick={() => remove(c)}><Trash2 className="size-3.5" /></Button>
@@ -252,8 +264,9 @@ function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
   // Margem com os valores do formulário (o preço e os créditos desta ferramenta entram na conta)
   const draft = { ...t, price_cents: cents(price) };
   const cheapest = cheapestCredit(tools.map((x) => (x.id === t.id ? draft : x)), plans, creditPacks);
-  const risk = lossRisk(draft, cheapest?.value ?? null);
-  const api = API_COST_BRL[t.id];
+  const [a] = useCostAssumptions();
+  const risk = lossRisk(draft, cheapest?.value ?? null, a);
+  const api = { use: apiCostBRL(t.id, "use", a), extra: apiCostBRL(t.id, "extra", a) };
   const extraLabel = EXTRA_ACTION_LABEL[t.id];
 
   async function save() {
@@ -303,6 +316,9 @@ function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
         >
           <Input type="number" min={0} value={t.included_credits} onChange={(e) => set("included_credits", Number(e.target.value))} />
         </Field>
+        <div className="sm:col-span-2">
+          <MarginTable credits={t.included_credits} priceCents={cents(price)} only={[t.id]} title={`Compra avulsa: ${creditsLabel(t.included_credits)} por ${formatMoney(cents(price))}`} />
+        </div>
         <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2">
           <div>
             <p className="text-sm font-medium">Assinatura mensal</p>
@@ -324,10 +340,12 @@ function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
 
 export function ToolsAdmin() {
   const { tools, plans, creditPacks } = useApp();
+  const [a] = useCostAssumptions();
   const cheapest = cheapestCredit(tools, plans, creditPacks);
   const [editing, setEditing] = useState<Tool | null>(null);
   return (
     <div>
+      <CostOverview />
       <p className="mb-4 text-sm text-muted">
         Defina o custo em créditos, as gerações grátis e a venda avulsa de cada ferramenta: preço, link, créditos inclusos e texto do cadeado.
         Quem compra uma ferramenta recebe só ela e os créditos dela; as outras aparecem como oferta dentro do app.
@@ -361,12 +379,13 @@ export function ToolsAdmin() {
                   </td>
                   <td className="px-4 py-3">
                     {t.credit_cost}{EXTRA_ACTION_LABEL[t.id] ? <span className="text-xs text-muted"> · extra {t.extra_credit_cost}</span> : null}
-                    {lossRisk(t, cheapest?.value ?? null) && <Badge tone="danger" className="ml-1">Prejuízo provável</Badge>}
+                    {lossRisk(t, cheapest?.value ?? null, a) && <Badge tone="danger" className="ml-1">Prejuízo provável</Badge>}
                   </td>
                   <td className="px-4 py-3">{t.free_trials}</td>
                   <td className="px-4 py-3">
                     {formatMoney(t.price_cents)}{t.recurring ? "/mês" : ""} {!t.checkout_url && <span className="text-xs text-warning">(sem link)</span>}
                     <p className="text-xs text-muted">{t.included_credits} créditos inclusos</p>
+                    <WorstMarginLine credits={t.included_credits} priceCents={t.price_cents ?? 0} tools={tools} only={[t.id]} a={a} />
                   </td>
                   <td className="px-4 py-3">
                     {!t.enabled ? <Badge tone="danger">Desativada</Badge> : t.coming_soon ? <Badge>Em breve</Badge> : <Badge tone="success">Ativa</Badge>}
@@ -380,5 +399,24 @@ export function ToolsAdmin() {
       </Card>
       {editing && <ToolForm tool={editing} onClose={() => setEditing(null)} />}
     </div>
+  );
+}
+
+// "Margem: 62% · pior caso Vídeos" para os cards de plano, recarga e a tabela de ferramentas
+function WorstMarginLine({ credits, priceCents, tools, only, a }: { credits: number; priceCents: number; tools: Tool[]; only?: ToolId[]; a: CostAssumptions }) {
+  if (credits <= 0 || priceCents <= 0) return null;
+  const rows = marginRows(credits, priceCents, tools, a, only);
+  const w = worstRow(rows);
+  if (!w) return null;
+  const best = rows.reduce((m, r) => Math.max(m, r.margin), -Infinity);
+  const color = w.profit < 0 ? "text-danger" : w.margin < 0.3 ? "text-warning" : "text-success";
+  return (
+    <p className={cn("mt-1 text-xs font-medium", color)}>
+      {Number.isFinite(w.margin)
+        ? rows.length > 1
+          ? `Margem de ${Math.round(w.margin * 100)}% a ${Math.round(best * 100)}% (pior: ${w.tool.name}${w.kind === "extra" ? " extra" : ""})`
+          : `Margem de ${Math.round(w.margin * 100)}% se usar tudo`
+        : `Prejuízo sem limite em ${w.tool.name}`}
+    </p>
   );
 }
