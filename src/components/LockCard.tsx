@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import { Check, Crown, ExternalLink, Lock } from "lucide-react";
 import { useApp } from "../state/app";
-import { cheapestPlanWith, toolCreditsLine } from "../lib/offers";
+import { cheapestPlanWith, creditsLabel, toolCreditsLine } from "../lib/offers";
 import type { ToolId } from "../lib/types";
 import { checkoutLink, formatMoney } from "../lib/utils";
 import { Button, Card } from "./ui";
@@ -49,7 +49,7 @@ export function LockCard({ id }: { id: ToolId }) {
             {tool?.checkout_url ? "Ou leve" : "Leve"} {plan.tools.length >= activeTools ? `todas as ${activeTools} ferramentas` : `${plan.tools.length} ferramentas`} no {plan.name}
           </p>
           <p className="mt-1 text-muted">
-            {formatMoney(plan.price_cents)}/mês{!plan.byok && plan.monthly_credits ? ` com ${plan.monthly_credits.toLocaleString("pt-BR")} créditos por mês` : ""}
+            {formatMoney(plan.price_cents)}/mês{!plan.byok && plan.monthly_credits ? ` com ${creditsLabel(plan.monthly_credits)} por mês` : ""}
             {tool?.checkout_url && tool.price_cents && plan.price_cents > tool.price_cents ? `: só ${formatMoney(plan.price_cents - tool.price_cents)} a mais` : ""}
           </p>
           {plan.checkout_url ? (

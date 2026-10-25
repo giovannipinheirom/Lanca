@@ -5,6 +5,7 @@ import { useApp } from "../../state/app";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import type { Aspect, CarouselKind, Generation, InputImage } from "../../lib/types";
+import { creditsLabel } from "../../lib/offers";
 import { errorMessage } from "../../lib/utils";
 import { Button, Modal, Spinner, Tabs, Textarea } from "../../components/ui";
 import { ImageDrop } from "../../components/ImageDrop";
@@ -67,7 +68,7 @@ export function ImagePicker({ open, onClose, onPick, aspect, title = "Adicionar 
   }
 
   const acc = access[toolId];
-  const cost = profile?.role === "admin" ? "Administrador: sem custo." : acc?.status === "trial" ? "Usa uma geração grátis." : plan?.byok ? "Usa a sua chave de API." : `Custa ${toolById("criativos")?.credit_cost ?? 5} créditos (mesmo valor de um criativo).`;
+  const cost = profile?.role === "admin" ? "Administrador: sem custo." : acc?.status === "trial" ? "Usa uma geração grátis." : plan?.byok ? "Usa a sua chave de API." : `Custa ${creditsLabel(toolById(toolId)?.extra_credit_cost ?? 1)}.`;
 
   return (
     <Modal open={open} onClose={() => !busy && onClose()} title={title} wide>

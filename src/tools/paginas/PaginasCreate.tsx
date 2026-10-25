@@ -5,6 +5,7 @@ import {
 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
+import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { GenerationError, type CopyResult, type Generation, type InputImage, type Page, type PageBrief, type PageRequest } from "../../lib/types";
@@ -159,7 +160,7 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
   if (profile?.role === "admin") costNote = "Administrador: sem custo.";
   else if (acc?.status === "trial") costNote = <>Você tem <strong>{acc.trials_left}</strong> {acc.trials_left === 1 ? "página grátis" : "páginas grátis"}.</>;
   else if (plan?.byok) costNote = "Usa a sua chave de API (sem gastar créditos).";
-  else costNote = <>Custo: <strong>{tool?.credit_cost ?? 5}</strong> créditos · você tem <strong>{profile?.credits ?? 0}</strong>.</>;
+  else costNote = <>Custo: <strong>{creditsLabel(tool?.credit_cost ?? 1)}</strong> · você tem <strong>{profile?.credits ?? 0}</strong>.</>;
 
   async function generate() {
     if (!brief.about.trim() && !brief.copy.trim() && !prompt.trim()) return toast.error("Conte sobre o que é a página (produto, oferta ou copy)");

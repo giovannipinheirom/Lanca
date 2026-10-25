@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Blend, Bot, Film, Library, PenLine, Plus, Sparkles, Upload, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
+import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { inputImageSrc } from "../../lib/images";
@@ -112,11 +113,11 @@ export default function InfluencerCreate() {
   }
 
   const appearance = [...FEATURES.map(([label], i) => (features[i].trim() ? `${label}: ${features[i].trim()}` : "")), extra.trim()].filter(Boolean).join(". ");
-  const perPhoto = toolById("influencer")?.credit_cost ?? 5;
+  const perPhoto = toolById("influencer")?.credit_cost ?? 1;
   const costNote = profile?.role === "admin" ? "Administrador: sem custo."
     : acc?.status === "trial" ? `Você tem ${acc.trials_left} ${acc.trials_left === 1 ? "foto grátis" : "fotos grátis"}; o resto pede a liberação da ferramenta.`
       : plan?.byok ? "Usa a sua chave de API (sem gastar créditos)."
-        : `${count} fotos × ${perPhoto} créditos = ${count * perPhoto} créditos · você tem ${profile?.credits ?? 0}.`;
+        : `${count} fotos × ${creditsLabel(perPhoto)} = ${creditsLabel(count * perPhoto)} · você tem ${profile?.credits ?? 0}.`;
 
   function canNext() {
     if (step === 2) return name.trim().length > 0;

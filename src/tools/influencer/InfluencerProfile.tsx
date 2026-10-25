@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Copy as CopyIcon, Download, Film, Globe, Images, Layers, Palette, Plus, Square, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
+import { creditsLabel } from "../../lib/offers";
 import { backend } from "../../lib/backend";
 import { downloadFile } from "../../lib/images";
 import type { Influencer, InputImage } from "../../lib/types";
@@ -42,7 +43,7 @@ export function InfluencerProfile({ influencer: initial, onBack, onDeleted, auto
   }, [autostart, initial.id, queue]);
   const photos = inf.photos.filter((p) => filter === "todas" || p.tag === filter);
   const isAdmin = profile?.role === "admin";
-  const cost = isAdmin ? "Administrador: sem custo." : access.influencer?.status === "trial" ? `${access.influencer.trials_left} grátis.` : plan?.byok ? "Usa a sua chave de API." : `${toolById("influencer")?.credit_cost ?? 5} créditos por foto.`;
+  const cost = isAdmin ? "Administrador: sem custo." : access.influencer?.status === "trial" ? `${access.influencer.trials_left} grátis.` : plan?.byok ? "Usa a sua chave de API." : `${creditsLabel(toolById("influencer")?.credit_cost ?? 1)} por foto.`;
 
   async function save(patch: Partial<Influencer>) {
     try {

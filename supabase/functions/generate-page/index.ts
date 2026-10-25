@@ -1,13 +1,13 @@
 // Páginas (Fase 5):
 // { action: "create", mode: "zero" | "clone" | "remix", model, brief, prompt?, image?, reference_url?, template_html?, assets? }
 //    -> { page }   (cobra 1 geração de Páginas e cria a página)
-// { action: "edit", model, instruction, css, html, scope: "page" | "section" } -> { css, html }   (cobra PAGE_EDIT_COST créditos)
-// { action: "section", model, instruction, css, sections, about } -> { css, html }   (cobra PAGE_EDIT_COST créditos)
+// { action: "edit", model, instruction, css, html, scope: "page" | "section" } -> { css, html }   (cobra o custo de ação extra da ferramenta)
+// { action: "section", model, instruction, css, sections, about } -> { css, html }   (cobra o custo de ação extra da ferramenta)
 import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
 import { AiError, generateText, getModel, type InputImage } from "../_shared/ai.ts";
-import { ERRORS, errorResponse } from "../_shared/runner.ts";
+import { ERRORS, errorResponse, extraCost } from "../_shared/runner.ts";
 import {
-  cleanCreateBrief, cleanHtml, createPrompt, editPrompt, fetchReferenceHtml, PAGE_EDIT_COST, sectionPrompt, splitStyle, titleOf,
+  cleanCreateBrief, cleanHtml, createPrompt, editPrompt, fetchReferenceHtml, sectionPrompt, splitStyle, titleOf,
 } from "../_shared/paginas.ts";
 
 ERRORS.EDIT_NEEDS_ACCESS = [403, "A edição com IA faz parte do acesso completo às Páginas. Libere a ferramenta para editar com IA (a edição manual continua liberada)."];
@@ -67,7 +67,7 @@ Deno.serve(async (req) => {
     if (instruction.length < 3) return json({ error: "Descreva a alteração" }, 400);
     const css = String(body.css ?? "").slice(0, 80000);
     const { data: charged, error: chargeErr } = await db.rpc("charge_tool_credits", {
-      p_user: user.id, p_tool: "paginas", p_cost: PAGE_EDIT_COST, p_reason: "Edição com IA: Páginas",
+      p_user: user.id, p_tool: "paginas", p_cost: await extraCost(db, "paginas"), p_reason: "Edição com IA: Páginas",
     });
     if (chargeErr) return errorResponse(new Error(chargeErr.message), "Não foi possível iniciar a edição");
 

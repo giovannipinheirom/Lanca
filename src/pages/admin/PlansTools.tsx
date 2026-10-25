@@ -5,7 +5,8 @@ import { useApp } from "../../state/app";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import type { CreditPack, Plan, Tool } from "../../lib/types";
-import { errorMessage, formatMoney } from "../../lib/utils";
+import { API_COST_BRL, EXTRA_ACTION_LABEL, cheapestCredit, creditsLabel, lossRisk } from "../../lib/offers";
+import { cn, errorMessage, formatMoney } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Modal, Switch, Textarea } from "../../components/ui";
 
 const reais = (cents: number | null) => ((cents ?? 0) / 100).toString();
@@ -243,11 +244,17 @@ function CreditPacksAdmin() {
 }
 
 function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
-  const { refresh } = useApp();
+  const { refresh, tools, plans, creditPacks } = useApp();
   const [t, setT] = useState<Tool>(tool);
   const [price, setPrice] = useState(reais(tool.price_cents));
   const [saving, setSaving] = useState(false);
   const set = <K extends keyof Tool>(k: K, v: Tool[K]) => setT((x) => ({ ...x, [k]: v }));
+  // Margem com os valores do formulário (o preço e os créditos desta ferramenta entram na conta)
+  const draft = { ...t, price_cents: cents(price) };
+  const cheapest = cheapestCredit(tools.map((x) => (x.id === t.id ? draft : x)), plans, creditPacks);
+  const risk = lossRisk(draft, cheapest?.value ?? null);
+  const api = API_COST_BRL[t.id];
+  const extraLabel = EXTRA_ACTION_LABEL[t.id];
 
   async function save() {
     setSaving(true);
@@ -268,8 +275,25 @@ function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label="Nome exibido"><Input value={t.name} onChange={(e) => set("name", e.target.value)} /></Field>
         <Field label="Descrição curta"><Input value={t.description} onChange={(e) => set("description", e.target.value)} /></Field>
-        <Field label="Créditos por geração" hint="Só vale para planos com créditos."><Input type="number" min={0} value={t.credit_cost} onChange={(e) => set("credit_cost", Number(e.target.value))} /></Field>
-        <Field label="Gerações grátis" hint="Para quem ainda não tem a ferramenta."><Input type="number" min={0} value={t.free_trials} onChange={(e) => set("free_trials", Number(e.target.value))} /></Field>
+        <Field label="Créditos por uso de IA" hint={`Cada geração da ferramenta. Custo real ≈ ${formatMoney(api.use * 100)} por uso.`}>
+          <Input type="number" min={0} value={t.credit_cost} onChange={(e) => set("credit_cost", Number(e.target.value))} />
+        </Field>
+        {extraLabel ? (
+          <Field label={`Créditos por ação extra: ${extraLabel}`} hint={`Custo real ≈ ${formatMoney((api.extra ?? 0) * 100)} por ação.`}>
+            <Input type="number" min={0} value={t.extra_credit_cost} onChange={(e) => set("extra_credit_cost", Number(e.target.value))} />
+          </Field>
+        ) : <div className="hidden sm:block" />}
+        <Field label="Teste grátis (gerações)" hint="Quem está no modo Teste e ainda não comprou esta ferramenta. 0 = já aparece bloqueada.">
+          <Input type="number" min={0} value={t.free_trials} onChange={(e) => set("free_trials", Number(e.target.value))} />
+        </Field>
+        <div className={cn("rounded-xl border p-3 text-xs sm:col-span-2", risk ? "border-danger/40 bg-danger/5 text-danger" : "border-line text-muted")}>
+          {cheapest
+            ? <>O crédito mais barato que você vende hoje sai por <strong>{formatMoney(cheapest.value)}</strong> ({cheapest.name}). </>
+            : "Ainda não há preço de crédito definido (ferramentas, planos ou recargas). "}
+          {risk
+            ? <>Prejuízo provável: {risk.use ? `cada uso desta ferramenta deveria custar pelo menos ${creditsLabel(risk.use)}` : ""}{risk.use && risk.extra ? "; " : ""}{risk.extra ? `cada ação extra, pelo menos ${creditsLabel(risk.extra)}` : ""}.</>
+            : cheapest ? "Com esses custos, cada uso se paga." : ""}
+        </div>
         <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">Venda avulsa (funil por ferramenta)</p>
         <Field label="Preço avulso (R$)"><Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         <Field label="Link de compra avulsa" hint="Aparece no cadeado, no teste grátis e na loja. O e-mail do cliente vai preenchido."><Input placeholder="https://pay.kiwify.com.br/..." value={t.checkout_url ?? ""} onChange={(e) => set("checkout_url", e.target.value)} /></Field>
@@ -299,7 +323,8 @@ function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
 }
 
 export function ToolsAdmin() {
-  const { tools } = useApp();
+  const { tools, plans, creditPacks } = useApp();
+  const cheapest = cheapestCredit(tools, plans, creditPacks);
   const [editing, setEditing] = useState<Tool | null>(null);
   return (
     <div>
@@ -312,8 +337,8 @@ export function ToolsAdmin() {
           <thead>
             <tr className="border-b border-line text-left text-[11px] tracking-wider text-muted uppercase">
               <th className="px-4 py-3 font-semibold">Ferramenta</th>
-              <th className="px-4 py-3 font-semibold">Créditos</th>
-              <th className="px-4 py-3 font-semibold">Grátis</th>
+              <th className="px-4 py-3 font-semibold">Créditos por uso</th>
+              <th className="px-4 py-3 font-semibold">Teste grátis</th>
               <th className="px-4 py-3 font-semibold">Avulsa</th>
               <th className="px-4 py-3 font-semibold">Status</th>
               <th />
@@ -334,7 +359,10 @@ export function ToolsAdmin() {
                       </div>
                     </div>
                   </td>
-                  <td className="px-4 py-3">{t.credit_cost}</td>
+                  <td className="px-4 py-3">
+                    {t.credit_cost}{EXTRA_ACTION_LABEL[t.id] ? <span className="text-xs text-muted"> · extra {t.extra_credit_cost}</span> : null}
+                    {lossRisk(t, cheapest?.value ?? null) && <Badge tone="danger" className="ml-1">Prejuízo provável</Badge>}
+                  </td>
                   <td className="px-4 py-3">{t.free_trials}</td>
                   <td className="px-4 py-3">
                     {formatMoney(t.price_cents)}{t.recurring ? "/mês" : ""} {!t.checkout_url && <span className="text-xs text-warning">(sem link)</span>}

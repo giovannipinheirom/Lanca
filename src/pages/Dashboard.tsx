@@ -77,7 +77,7 @@ export default function Dashboard() {
             <Stat icon={<Sparkles className="size-4" />} value={String(stats.creatives)} label="Criativos gerados" sub={stats.creatives ? "Total" : "Sem dados ainda"} color="#6d5efc" />
             <Stat icon={<Play className="size-4" />} value={String(stats.videos)} label="Vídeos renderizados" sub={stats.videos ? "Total" : "Sem dados ainda"} color="#3b82f6" />
             <Stat icon={<TrendingUp className="size-4" />} value={`${stats.productivity}%`} label="Produtividade" sub="Ferramentas usadas (30 dias)" color="#10b981" />
-            <Stat icon={<Crown className="size-4" />} value={plan?.name ?? "Free"} label={plan?.byok ? "Plano com sua API" : "Plano atual"} sub={plan?.byok ? "Uso ilimitado" : `${profile?.credits ?? 0} créditos`} color="#f59e0b" />
+            <Stat icon={<Crown className="size-4" />} value={plan?.name ?? "Teste"} label={plan?.byok ? "Plano com sua API" : "Plano atual"} sub={plan?.byok ? "Uso ilimitado" : `${profile?.credits ?? 0} créditos`} color="#f59e0b" />
           </div>
         </Card>
 

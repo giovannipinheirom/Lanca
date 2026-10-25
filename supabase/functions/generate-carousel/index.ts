@@ -1,12 +1,12 @@
 // Carrosséis (Fase 6):
 // { action: "script", model, topic, copy?, template, count, tone?, cta?, author? } -> { script }   (cobra 1 geração de Carrosséis)
-// { action: "caption", model, slides: [{ title, body }], tone?, cta? } -> { caption }   (cobra CAPTION_COST créditos)
-// { action: "image", model, prompt, aspect, kind? } -> { generation }   (geração de Carrosséis ou Slides cobrando o custo de um criativo)
+// { action: "caption", model, slides: [{ title, body }], tone?, cta? } -> { caption }   (cobra o custo de ação extra da ferramenta)
+// { action: "image", model, prompt, aspect, kind? } -> { generation }   (geração de Carrosséis ou Slides cobrando o custo de ação extra)
 // Slides (Fase 8) usam o mesmo motor: kind: "slides" no script troca o prompt (com notas do apresentador) e cobra a ferramenta Slides.
 import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
 import { AiError, generateJson, generateText, getModel, type Aspect } from "../_shared/ai.ts";
-import { ERRORS, errorResponse, runImageGeneration } from "../_shared/runner.ts";
-import { CAPTION_COST, captionPrompt, cleanScript, cleanScriptInput, imagePrompt, scriptPrompt, slidesPrompt } from "../_shared/carrosseis.ts";
+import { ERRORS, errorResponse, extraCost, runImageGeneration } from "../_shared/runner.ts";
+import { captionPrompt, cleanScript, cleanScriptInput, imagePrompt, scriptPrompt, slidesPrompt } from "../_shared/carrosseis.ts";
 
 ERRORS.EDIT_NEEDS_ACCESS = [403, "A Legenda IA avulsa faz parte do acesso completo aos Carrosséis. A legenda que vem com o roteiro continua disponível."];
 
@@ -52,7 +52,7 @@ Deno.serve(async (req) => {
       .filter((s: { title: string; body: string }) => s.title || s.body);
     if (!slides.length) return json({ error: "O carrossel ainda não tem texto para a legenda." }, 400);
     const { data: charged, error: chargeErr } = await db.rpc("charge_tool_credits", {
-      p_user: user.id, p_tool: "carrosseis", p_cost: CAPTION_COST, p_reason: "Legenda IA: Carrosséis",
+      p_user: user.id, p_tool: "carrosseis", p_cost: await extraCost(db, "carrosseis"), p_reason: "Legenda IA: Carrosséis",
     });
     if (chargeErr) return errorResponse(new Error(chargeErr.message), "Não foi possível gerar a legenda");
     try {
@@ -71,12 +71,12 @@ Deno.serve(async (req) => {
     const prompt = String(body.prompt ?? "").trim().slice(0, 1500);
     if (prompt.length < 3) return json({ error: "Descreva a imagem" }, 400);
     const aspect = ASPECTS.includes(body.aspect) ? body.aspect as Aspect : "4:5";
-    // Imagem custa o mesmo que um criativo (o custo da ferramenta é o do roteiro)
-    const { data: imgTool } = await db.from("tools").select("credit_cost").eq("id", "criativos").single();
+    // Imagem cobra o custo de ação extra da ferramenta (o custo da geração é o do roteiro)
+    const tool = body.kind === "slides" ? "slides" : "carrosseis";
     return runImageGeneration({
-      cost: imgTool?.credit_cost ?? 5,
+      cost: await extraCost(db, tool),
       userId: user.id,
-      tool: body.kind === "slides" ? "slides" : "carrosseis",
+      tool,
       title: prompt.slice(0, 80),
       modelId,
       aspect,

@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Download, Film, Plus, RefreshCw, Sparkles, Trash2, UserRound, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
+import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { downloadFile } from "../../lib/images";
@@ -144,7 +145,7 @@ export default function VideosCreate() {
   const costNote = profile?.role === "admin" ? "Administrador: sem custo."
     : acc?.status === "trial" ? `Você tem ${acc.trials_left} ${acc.trials_left === 1 ? "vídeo grátis" : "vídeos grátis"}.`
       : plan?.byok ? "Usa a sua chave de API do Google (sem gastar créditos)."
-        : `Cada clipe de 8 s custa ${tool?.credit_cost ?? 20} créditos · você tem ${profile?.credits ?? 0}.`;
+        : `Cada clipe de 8 s custa ${creditsLabel(tool?.credit_cost ?? 1)} · você tem ${profile?.credits ?? 0}.`;
 
   function onError(e: unknown) {
     const msg = errorMessage(e);

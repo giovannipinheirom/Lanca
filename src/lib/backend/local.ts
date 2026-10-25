@@ -8,7 +8,7 @@ import {
   type AccessStatus, type ApiKeyInfo, type Branding, type CreditPack, type Generation, type LedgerEntry, type PaymentEvent, type PaymentProduct,
   type Carousel, type Influencer, type Page, type Plan, type Profile, type Template, type Tool, type ToolAccess, type ToolId, type Training,
 } from "../types";
-import { CAPTION_COST, PAGE_EDIT_COST, seedBranding, seedCreditPacks, seedPlans, seedTools } from "./seed";
+import { seedBranding, seedCreditPacks, seedPlans, seedTools } from "./seed";
 import {
   demoTemplatePoster, mockAngles, mockAssistantReply, mockCarouselScript, mockCopies, mockCopyResult, mockDna, renderMockCreative, renderMockImage,
   renderMockPhoto, renderMockThumb,
@@ -90,7 +90,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 6,
+    seedVersion: 7,
   };
 }
 
@@ -135,6 +135,26 @@ function load(): DemoDb {
         return { ...t, included_credits: s.included_credits, recurring: true, pitch: s.pitch, price_cents: factoryPrice ? s.price_cents : t.price_cents };
       });
       db.seedVersion = 6;
+    }
+    // 1 crédito por uso, R$ 29, plano Teste e recargas divididas por 5 (migração 0011)
+    if ((db.seedVersion ?? 0) < 7) {
+      const oldCost: Record<string, number> = { criativos: 5, thumbnails: 5, fotos: 5, influencer: 5, copies: 2, paginas: 8, carrosseis: 2, slides: 3, videos: 60 };
+      db.tools = db.tools.map((t) => ({
+        ...t,
+        extra_credit_cost: t.extra_credit_cost ?? 1,
+        credit_cost: t.credit_cost === oldCost[t.id] ? 1 : t.credit_cost,
+        price_cents: t.price_cents === 2700 || t.price_cents === 4700 ? 2900 : t.price_cents,
+        included_credits: t.included_credits === 100 || t.included_credits === 200 ? 20 : t.included_credits,
+      }));
+      db.plans = db.plans.map((p) => {
+        const s = seedPlans.find((x) => x.id === p.id);
+        if (p.id === "free") return { ...p, name: s!.name, description: s!.description };
+        if (s && (p.monthly_credits === 150 || p.monthly_credits === 500)) return { ...p, initial_credits: s.initial_credits, monthly_credits: s.monthly_credits, description: s.description };
+        return p;
+      });
+      const packCredits: Record<number, number> = { 100: 20, 300: 60, 1000: 200 };
+      db.creditPacks = db.creditPacks.map((c) => (packCredits[c.credits] ? { ...c, credits: packCredits[c.credits] } : c));
+      db.seedVersion = 7;
     }
     return db;
   } catch {
@@ -259,7 +279,7 @@ export function createLocalBackend(): Backend {
 
   // Mesma regra de charge_tool_credits (SQL): edição com IA das Páginas e Legenda IA dos Carrosséis
   function chargeEdit(model: string, toolId: ToolId = "paginas") {
-    const price = toolId === "paginas" ? PAGE_EDIT_COST : CAPTION_COST;
+    const price = db.tools.find((t) => t.id === toolId)?.extra_credit_cost ?? 1;
     const p = me();
     const acc = toolAccessFor(db, p.id, toolId);
     const fail = (code: string) => {
@@ -581,9 +601,10 @@ export function createLocalBackend(): Backend {
       return `${slides[0]?.title ?? "Carrossel"}\n\nLegenda de demonstração: conecte o Supabase para a IA escrever a legenda de verdade.\n\nSalve e compartilhe com quem precisa ver isso.\n\n#conteudo #dicas`;
     },
     async carouselImage({ kind, model, prompt, aspect }) {
-      // Imagem cobra o mesmo que um criativo (igual ao servidor)
-      const imageCost = db.tools.find((t) => t.id === "criativos")?.credit_cost ?? 5;
-      return simulateGeneration(kind === "slides" ? "slides" : "carrosseis", model, prompt.slice(0, 80), null, () => renderMockImage(prompt, aspect), { source: "carousel-image" }, imageCost);
+      // Imagem cobra o custo de ação extra da ferramenta (igual ao servidor)
+      const toolId = kind === "slides" ? "slides" : "carrosseis";
+      const imageCost = db.tools.find((t) => t.id === toolId)?.extra_credit_cost ?? 1;
+      return simulateGeneration(toolId, model, prompt.slice(0, 80), null, () => renderMockImage(prompt, aspect), { source: "carousel-image" }, imageCost);
     },
     async listInfluencers() {
       const id = me().id;

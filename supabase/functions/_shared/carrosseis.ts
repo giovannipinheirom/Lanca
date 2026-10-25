@@ -1,7 +1,6 @@
 // Carrosséis (Fase 6): prompts do roteiro, da legenda e das imagens dos slides.
 // Os IDs de template batem com src/tools/carrosseis/templates.ts.
 
-export const CAPTION_COST = 1; // créditos por "Legenda IA" avulsa (o roteiro já vem com legenda)
 
 const TEMPLATE_STYLE: Record<string, string> = {
   storytelling: "STORYTELLING CINEMATOGRÁFICO: conte a história real e verificável de uma pessoa ou acontecimento (ex.: Thomas Edison e as mil tentativas) que ilustra o tema. Capa com título curto e intrigante; cada slide avança a narrativa com um gancho para o próximo; o penúltimo traz a virada/lição; o último liga a lição ao leitor e faz o CTA. Não invente fatos históricos: se não tiver certeza, use uma história ilustrativa assumida (\"imagine...\").",

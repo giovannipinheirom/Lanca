@@ -16,6 +16,8 @@ export interface Tool {
   enabled: boolean;
   coming_soon: boolean;
   credit_cost: number;
+  // Ações extras com IA: edição/seção de página, legenda IA, imagem dentro de carrossel ou slide
+  extra_credit_cost: number;
   free_trials: number;
   price_cents: number | null;
   checkout_url: string | null;

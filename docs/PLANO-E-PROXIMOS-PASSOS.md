@@ -526,6 +526,19 @@ docs/                      MAPA-DO-SISTEMA.md, este arquivo, (telas/ e transcric
   - **Renovação mensal:** `renew_plan_credits` **completa o saldo até o limite mensal** (não acumula);
     quem tem mais que o limite (ex.: comprou pacote) não perde nada. Desde a 0009 o limite é o do plano
     **mais** os créditos inclusos de cada ferramenta comprada avulsa (`credit_limit`).
+- **1 crédito por uso de IA (definido com o dono em 25/10/2026, migração `0011_credito_por_uso.sql`):**
+  substitui os custos da 0008. Toda geração custa 1 crédito (`tools.credit_cost`) e as ações extras custam
+  `tools.extra_credit_cost` (padrão 1): edição/seção de página com IA, Legenda IA e imagem dentro de carrossel
+  ou slide (antes `PAGE_EDIT_COST` = 3, `CAPTION_COST` = 1 e o custo de Criativos, fixos no código; agora as
+  funções leem do banco com `extraCost` em `_shared/runner.ts`). Cada ferramenta sai por **R$ 29/mês com 20
+  créditos** inclusos. O plano `free` virou **"Teste"**: cada ferramenta tem o próprio teste grátis
+  (`free_trials`, 0 = bloqueada direto). Para manter a conta, Básico passou a 30 créditos/mês, Premium a 100 e as
+  recargas a 20/60/200 (mesmos preços). Continuam grátis (não cobram crédito): ângulos e 5 Mestres da Copy, DNA
+  da thumbnail e do influencer, roteiro de vídeo e o assistente.
+  - **Margem no admin:** Administração > Ferramentas mostra o custo real estimado de cada uso (`API_COST_BRL` em
+    `src/lib/offers.ts`), o crédito mais barato que se vende hoje (ferramenta, plano ou recarga) e o alerta
+    "Prejuízo provável" com o mínimo de créditos sugerido. **Vídeos a 1 crédito dá prejuízo** (≈ R$ 4,40 por
+    clipe contra R$ 1,19 a R$ 1,45 pagos por crédito): o admin sugere 4 créditos.
 - **Funil por ferramenta (definido com o dono em 23/10/2026, migração `0009_funil_ferramentas.sql`):** um
   anúncio para cada ferramenta; quem compra recebe **só aquela ferramenta e os créditos dela**; as outras
   ficam como upsell dentro do app. Escada de preços (tudo editável no admin):

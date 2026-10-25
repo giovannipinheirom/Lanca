@@ -79,15 +79,17 @@ e a primeira conta criada vira administradora. Serve para navegar e testar antes
 
 | Plano | Preço | Créditos |
 |---|---|---|
-| Free | R$ 0 | 0 (1 geração grátis por ferramenta; Vídeos nenhuma) |
-| Básico | R$ 37/mês | 150 por mês |
-| Premium | R$ 119/mês | 500 por mês |
+| Teste (antigo Free) | R$ 0 | 0 (teste grátis definido em cada ferramenta: 1 geração; Vídeos nenhuma) |
+| Básico | R$ 37/mês | 30 por mês |
+| Premium | R$ 119/mês | 100 por mês |
 
-Funil por ferramenta (migração `0009_funil_ferramentas.sql`): cada ferramenta também é vendida sozinha por **R$ 27/mês com 100 créditos** (Vídeos R$ 47 com 200). Quem compra recebe só ela e os créditos dela; as outras aparecem como oferta no cadeado, no teste grátis, no início e em Configurações > Plano e créditos, junto com as **recargas** (100 por R$ 29, 300 por R$ 79, 1.000 por R$ 247). Tudo se ajusta em Administração > Ferramentas, > Planos e > Pagamentos (que mostra as pendências do funil). Passo a passo para configurar: plano, seção 7.1.
+**1 crédito por uso de IA** (migração `0011_credito_por_uso.sql`): cada geração custa 1 crédito, e as ações extras (edição/seção de página com IA, Legenda IA, imagem dentro do carrossel ou slide) também custam 1. Os dois valores se ajustam por ferramenta em Administração > Ferramentas, que mostra o custo real estimado de cada uso e avisa "Prejuízo provável" quando o crédito vendido não cobre o custo (é o caso de Vídeos a 1 crédito).
+
+Funil por ferramenta (migração `0009_funil_ferramentas.sql`): cada ferramenta também é vendida sozinha por **R$ 29/mês com 20 créditos** (valores da 0011). Quem compra recebe só ela e os créditos dela; as outras aparecem bloqueadas (com o teste grátis delas) e como oferta no cadeado, no início e em Configurações > Plano e créditos, junto com as **recargas** (20 por R$ 29, 60 por R$ 79, 200 por R$ 247). Tudo se ajusta em Administração > Ferramentas, > Planos e > Pagamentos (que mostra as pendências do funil). Passo a passo para configurar: plano, seção 7.1.
 
 Landing page de vendas em `/oferta` (migração `0010_landing.sql`): headline, VSL e botão no topo, depois dor, mecanismo único e as ferramentas. VSL, textos, link do checkout e tempo para o botão aparecer se editam em Administração > Landing page.
 
-Créditos por geração: imagem 5 · copy 2 · página 8 · edição de página com IA 3 · roteiro de carrossel 2 · roteiro de slides 3 · Legenda IA 1 · vídeo 60. Na renovação, o saldo volta ao limite do plano (não acumula). Os valores vêm da migração `0008_precos.sql` e podem ser ajustados em Administração > Planos e > Ferramentas. O raciocínio de custo está no plano (seção 7).
+Na renovação, o saldo volta ao limite mensal (plano + ferramentas compradas; não acumula). O raciocínio de custo está no plano (seção 7).
 
 ## Como funcionam acesso e créditos
 

@@ -13,6 +13,14 @@ export const ERRORS: Record<string, [number, string]> = {
   MISSING_PLATFORM_KEY: [500, "A plataforma ainda não tem chave de API configurada. Avise o suporte."],
 };
 
+// Custo das ações extras com IA da ferramenta (edição de página, legenda, imagem de carrossel),
+// definido em Administração > Ferramentas
+// deno-lint-ignore no-explicit-any
+export async function extraCost(db: any, tool: string) {
+  const { data } = await db.from("tools").select("extra_credit_cost").eq("id", tool).single();
+  return Number(data?.extra_credit_cost ?? 1);
+}
+
 export function errorResponse(e: unknown, fallback: string) {
   const msg = e instanceof Error ? e.message : String(e);
   const code = Object.keys(ERRORS).find((k) => msg.includes(k));

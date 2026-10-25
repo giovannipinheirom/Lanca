@@ -5,7 +5,7 @@ import {
   Play, Plus, Redo2, Sparkles, Square, Trash2, Type, Undo2, UserRound,
 } from "lucide-react";
 import { Presenter } from "./Presenter";
-import { CAPTION_COST } from "../../lib/backend/seed";
+import { creditsLabel } from "../../lib/offers";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
 import { useModel } from "../../state/models";
@@ -58,7 +58,7 @@ const savedLabel = (at: Date | null, now: number) => {
 };
 
 export function CarouselEditor({ carousel, onClose }: { carousel: Carousel; onClose: () => void }) {
-  const { profile, plan, access, refresh } = useApp();
+  const { profile, plan, access, refresh, toolById } = useApp();
   const [model] = useModel("text");
   const navigate = useNavigate();
 
@@ -329,7 +329,7 @@ export function CarouselEditor({ carousel, onClose }: { carousel: Carousel; onCl
 
   const titleLayer = slide?.layers.find((l) => l.role === "title");
   const canCaptionAi = access.carrosseis?.status === "full" || profile?.role === "admin";
-  const captionNote = profile?.role === "admin" ? "Administrador: sem custo." : plan?.byok ? "Usa a sua chave de API." : `Custa ${CAPTION_COST} ${CAPTION_COST === 1 ? "crédito" : "créditos"}.`;
+  const captionNote = profile?.role === "admin" ? "Administrador: sem custo." : plan?.byok ? "Usa a sua chave de API." : `Custa ${creditsLabel(toolById("carrosseis")?.extra_credit_cost ?? 1)}.`;
 
   if (!slide) return null;
 

@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -91,23 +91,26 @@ await expectError("select * from start_generation($1, 'criativos', 't', 'image')
 const planRow = (id) => db.query("select price_cents, byok, initial_credits, monthly_credits from plans where id = $1", [id]).then((r) => r.rows[0]);
 const bas = await planRow("basico");
 const pre = await planRow("premium");
-ok(bas.price_cents === 3700 && !bas.byok && bas.monthly_credits === 150, "Básico: R$ 37 com 150 créditos/mês, sem chave própria");
-ok(pre.price_cents === 11900 && pre.monthly_credits === 500, "Premium: R$ 119 com 500 créditos/mês");
+ok(bas.price_cents === 3700 && !bas.byok && bas.monthly_credits === 30, "Básico: R$ 37 com 30 créditos/mês, sem chave própria");
+ok(pre.price_cents === 11900 && pre.monthly_credits === 100, "Premium: R$ 119 com 100 créditos/mês");
+ok((await db.query("select name from plans where id = 'free'")).rows[0].name === "Teste", "plano Free virou Teste");
+const costs = (await db.query("select credit_cost, extra_credit_cost from tools")).rows;
+ok(costs.every((t) => t.credit_cost === 1 && t.extra_credit_cost === 1), "todo uso de IA custa 1 crédito (geração e ações extras)");
 
 await db.query("select admin_set_plan($1, 'premium')", [USER]);
 let credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
-ok(credits === 500, "plano Premium dá 500 créditos");
+ok(credits === 100, "plano Premium dá 100 créditos");
 const g3 = (await start()).rows[0];
 credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
-ok(g3.mode === "plan" && g3.credits_spent === 5 && credits === 495, "criativo no Premium desconta 5 créditos");
+ok(g3.mode === "plan" && g3.credits_spent === 1 && credits === 99, "criativo no Premium desconta 1 crédito");
 await db.query("select refund_generation($1)", [g3.id]);
 credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
-ok(credits === 500, "falha devolve os créditos");
+ok(credits === 100, "falha devolve os créditos");
 const gImg = (await db.query("select * from start_generation($1, 'carrosseis', 'img', 'image', 5)", [USER])).rows[0];
 ok(gImg.credits_spent === 5, "imagem de carrossel cobra o custo informado (5), não o do roteiro (2)");
 await db.query("select refund_generation($1)", [gImg.id]);
 
-await db.query("update profiles set credits = 1 where id = $1", [USER]);
+await db.query("update profiles set credits = 0 where id = $1", [USER]);
 await expectError("select * from start_generation($1, 'criativos', 't', 'image')", [USER], /NO_CREDITS/, "sem créditos suficientes bloqueia");
 
 // Planos com chave própria continuam possíveis (criados pelo admin)
@@ -218,12 +221,12 @@ await asUser(USER, async () => {
 
 // --- Preços (0008): renovação completa o saldo até o limite ---
 await db.query("select admin_set_plan($1, 'premium')", [USER]);
-await db.query("update profiles set credits = 120 where id = $1", [USER]);
-ok((await db.query("select renew_plan_credits($1, 'premium') as n", [USER])).rows[0].n === 380, "renovação completa de 120 até 500 (soma 380)");
-ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === 500, "saldo volta ao limite do plano");
-await db.query("update profiles set credits = 800 where id = $1", [USER]);
+await db.query("update profiles set credits = 24 where id = $1", [USER]);
+ok((await db.query("select renew_plan_credits($1, 'premium') as n", [USER])).rows[0].n === 76, "renovação completa de 24 até 100 (soma 76)");
+ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === 100, "saldo volta ao limite do plano");
+await db.query("update profiles set credits = 160 where id = $1", [USER]);
 ok((await db.query("select renew_plan_credits($1, 'premium') as n", [USER])).rows[0].n === 0, "quem tem mais que o limite não ganha nem perde na renovação");
-ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === 800, "saldo acima do limite fica como está");
+ok((await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits === 160, "saldo acima do limite fica como está");
 await asUser(USER, async () => {
   await expectError("select renew_plan_credits($1, 'premium')", [USER], /permission denied/, "cliente NÃO chama a renovação direto");
 });
@@ -231,21 +234,21 @@ await asUser(USER, async () => {
 // --- Funil por ferramenta (0009): compra avulsa libera a ferramenta e os créditos dela ---
 await db.query("select admin_set_plan($1, 'free')", [USER2]);
 await db.query("update profiles set credits = 0 where id = $1", [USER2]);
-ok((await db.query("select grant_tool_purchase($1, 'criativos') as n", [USER2])).rows[0].n === 100, "compra de Criativos soma os 100 créditos inclusos");
+ok((await db.query("select grant_tool_purchase($1, 'criativos') as n", [USER2])).rows[0].n === 20, "compra de Criativos soma os 20 créditos inclusos");
 ok((await db.query("select status from tool_access($1, 'criativos')", [USER2])).rows[0].status === "full", "compra libera a ferramenta");
 const g = (await db.query("select mode, credits_spent from start_generation($1, 'criativos', 't', 'image')", [USER2])).rows[0];
-ok(g.mode === "tool" && g.credits_spent === 5, "quem comprou só a ferramenta gera com os créditos dela");
+ok(g.mode === "tool" && g.credits_spent === 1, "quem comprou só a ferramenta gera com os créditos dela (1 por uso)");
 ok((await db.query("select status from tool_access($1, 'thumbnails')", [USER2])).rows[0].status !== "full", "as outras ferramentas continuam como upsell");
 await db.query("select grant_tool_purchase($1, 'videos')", [USER2]);
-ok((await db.query("select credit_limit($1) as n", [USER2])).rows[0].n === 300, "limite mensal soma as ferramentas compradas (100 + 200)");
-await db.query("update profiles set credits = 40 where id = $1", [USER2]);
-ok((await db.query("select grant_tool_purchase($1, 'criativos', true) as n", [USER2])).rows[0].n === 260, "renovação da ferramenta completa até o limite");
+ok((await db.query("select credit_limit($1) as n", [USER2])).rows[0].n === 40, "limite mensal soma as ferramentas compradas (20 + 20)");
+await db.query("update profiles set credits = 5 where id = $1", [USER2]);
+ok((await db.query("select grant_tool_purchase($1, 'criativos', true) as n", [USER2])).rows[0].n === 35, "renovação da ferramenta completa até o limite");
 await db.query("select admin_set_plan($1, 'basico')", [USER2]);
 await db.query("update profiles set credits = 0 where id = $1", [USER2]);
-ok((await db.query("select renew_plan_credits($1, 'basico') as n", [USER2])).rows[0].n === 450, "renovação do plano conta as ferramentas avulsas (150 + 300)");
+ok((await db.query("select renew_plan_credits($1, 'basico') as n", [USER2])).rows[0].n === 70, "renovação do plano conta as ferramentas avulsas (30 + 40)");
 const packs = (await db.query("select credits, price_cents from credit_packs order by sort")).rows;
 ok(packs.length === 3 && packs.every((p) => p.price_cents / p.credits > 11900 / 500), "pacotes de recarga custam mais por crédito que o Premium");
-ok((await db.query("select price_cents, included_credits from tools where id = 'thumbnails'")).rows[0].price_cents === 2700, "ferramenta de entrada sai por R$ 27");
+ok((await db.query("select price_cents, included_credits from tools where id = 'thumbnails'")).rows[0].price_cents === 2900, "cada ferramenta sai por R$ 29");
 await asUser(USER, async () => {
   ok((await db.query("select id from credit_packs")).rows.length === 3, "cliente vê os pacotes de recarga");
   await expectError("insert into credit_packs (name, credits) values ('x', 9)", [], /row-level security/, "cliente NÃO cria pacote");

@@ -15,7 +15,7 @@ import { DeviceToggle } from "./PageFrame";
 import { DEVICE_WIDTH, PAGE_SANDBOX, type Device } from "./frame";
 import { PreviewModal } from "./PreviewModal";
 import { withEditor } from "./editorScript";
-import { PAGE_EDIT_COST } from "../../lib/backend/seed";
+import { creditsLabel } from "../../lib/offers";
 import {
   downloadHtml, duplicateSection, getBody, getCss, getSection, insertSection, moveSection, removeSection, replaceBody, replaceSection, sections,
   setTitle, slugify,
@@ -43,7 +43,7 @@ function savedLabel(at: Date | null, now: number) {
 }
 
 export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose: () => void; onDuplicate: (p: Page) => void }) {
-  const { access, plan, profile, refresh } = useApp();
+  const { access, plan, profile, refresh, toolById } = useApp();
   const [model] = useModel("text");
   const navigate = useNavigate();
   const frame = useRef<HTMLIFrameElement>(null);
@@ -226,7 +226,7 @@ export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose
     }
   }
 
-  const aiNote = profile?.role === "admin" ? "Administrador: sem custo." : plan?.byok ? "Usa a sua chave de API." : `Cada edição com IA custa ${PAGE_EDIT_COST} créditos.`;
+  const aiNote = profile?.role === "admin" ? "Administrador: sem custo." : plan?.byok ? "Usa a sua chave de API." : `Cada edição com IA custa ${creditsLabel(toolById("paginas")?.extra_credit_cost ?? 1)}.`;
   // Computador renderiza em 1280 px; "Ajustar" reduz para caber na área da prévia
   const frameWidth = DEVICE_WIDTH[device] ?? 1280;
   const scale = zoom || (box.w > 0 ? Math.min(1, box.w / frameWidth) : 1);

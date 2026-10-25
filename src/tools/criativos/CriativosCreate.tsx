@@ -3,6 +3,7 @@ import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Copy as CopyIcon, Grid2x2, Info, Plus, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
+import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { inputImageSrc, urlToInputImage } from "../../lib/images";
 import type { Aspect, CreativeMode, InputImage } from "../../lib/types";
@@ -105,7 +106,7 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
   if (profile?.role === "admin") costNote = "Administrador: sem custo.";
   else if (acc?.status === "trial") costNote = <>Você tem <strong>{acc.trials_left}</strong> {acc.trials_left === 1 ? "geração grátis" : "gerações grátis"}{total > acc.trials_left ? "; o restante do lote vai pedir a liberação da ferramenta" : ""}.</>;
   else if (plan?.byok) costNote = "Usa a sua chave de API (sem gastar créditos).";
-  else costNote = <>Custo: <strong>{cost}</strong> créditos · você tem <strong>{profile?.credits ?? 0}</strong>{cost > (profile?.credits ?? 0) && <span className="text-danger"> (créditos insuficientes)</span>}.</>;
+  else costNote = <>Custo: <strong>{creditsLabel(cost)}</strong> · você tem <strong>{profile?.credits ?? 0}</strong>{cost > (profile?.credits ?? 0) && <span className="text-danger"> (créditos insuficientes)</span>}.</>;
 
   function generate() {
     if (!validCopies.length) return toast.error("Escreva pelo menos um título");

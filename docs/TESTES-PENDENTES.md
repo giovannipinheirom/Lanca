@@ -164,6 +164,17 @@ admin testados em demo (VSL do YouTube, botão depois de 5 s, utm repassado ao c
 - [ ] **Seletor de modelo** (logado, numa ferramenta de texto ou imagem): sem chave da OpenAI, não aparecem GPT-5
       nem GPT Image.
 
+## 1 crédito por uso e plano Teste (migração 0011)
+Já conferido por mim: valores aplicados no banco real (1 crédito por uso e por ação extra, R$ 29, 20 créditos
+inclusos, plano Teste, Básico 30, Premium 100, recargas 20/60/200), testes SQL atualizados, `generate-page` e
+`generate-carousel` republicadas lendo o custo extra do banco, telas testadas em demo.
+- [ ] **Administração > Ferramentas**: mudar "Créditos por uso de IA" e "ação extra" de uma ferramenta; a tela da
+      ferramenta passa a mostrar o novo custo ("Custo do roteiro: 1 crédito").
+- [ ] Conferir o alerta **"Prejuízo provável"** em Vídeos e decidir o custo (o admin sugere 4 créditos).
+- [ ] **Cliente que comprou só Carrosséis** (compra de teste): recebe 20 créditos; roteiro, imagem no slide e
+      Legenda IA descontam 1 cada; as outras ferramentas mostram o teste grátis e depois o cadeado com R$ 29.
+- [ ] Configurações > Plano e créditos mostra o plano **"Teste"**.
+
 ## Antes dos testes do site
 - [ ] Subir o código novo para o GitHub (esta pasta veio de zip, sem Git) para a Vercel publicar o front-end
       atualizado. Sem isso o site não mostra as telas novas.

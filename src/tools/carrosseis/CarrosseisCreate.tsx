@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Copy as CopyIcon, FilePlus2, Layers, MoreVertical, PenLine, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
 import { useApp } from "../../state/app";
+import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { GenerationError, type Carousel, type CarouselFormat, type CarouselKind, type CopyResult, type Generation, type InputImage } from "../../lib/types";
@@ -132,7 +133,7 @@ export default function CarrosseisCreate({ pick, setPick, kind = "carrossel" }: 
   if (profile?.role === "admin") costNote = "Administrador: sem custo.";
   else if (acc?.status === "trial") costNote = <>Você tem <strong>{acc.trials_left}</strong> {acc.trials_left === 1 ? "geração grátis" : "gerações grátis"}.</>;
   else if (plan?.byok) costNote = "Usa a sua chave de API (sem gastar créditos).";
-  else costNote = <>Custo do roteiro: <strong>{tool?.credit_cost ?? 3}</strong> créditos · você tem <strong>{profile?.credits ?? 0}</strong>.</>;
+  else costNote = <>Custo do roteiro: <strong>{creditsLabel(tool?.credit_cost ?? 1)}</strong> · você tem <strong>{profile?.credits ?? 0}</strong>.</>;
 
   async function authorData() {
     const avatarUrl = avatar[0] ? await backend.uploadAsset(avatar[0], "carrosseis") : null;

@@ -55,7 +55,7 @@ function PlanTab() {
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-5">
           <p className="text-xs font-semibold tracking-wider text-muted uppercase">Plano atual</p>
-          <p className="mt-1 font-display text-2xl font-bold">{plan?.name ?? "Free"}</p>
+          <p className="mt-1 font-display text-2xl font-bold">{plan?.name ?? "Teste"}</p>
           <p className="mt-1 text-sm text-muted">{plan?.description}</p>
           {ownTools.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
@@ -74,7 +74,7 @@ function PlanTab() {
           ) : (
             <>
               <p className="mt-1 flex items-center gap-2 font-display text-2xl font-bold"><Coins className="size-5 text-warning" /> {profile?.credits.toLocaleString("pt-BR")}</p>
-              <p className="mt-1 text-sm text-muted">Cada geração consome créditos conforme a ferramenta. Os créditos do mês são repostos na renovação.</p>
+              <p className="mt-1 text-sm text-muted">Cada uso de IA consome créditos (o custo aparece na tela de cada ferramenta). Os créditos do mês são repostos na renovação.</p>
               {packs.length > 0 && (
                 <Button size="sm" variant="soft" className="mt-3" onClick={() => document.getElementById("recarga")?.scrollIntoView({ behavior: "smooth" })}>
                   <Coins className="size-3.5" /> Recarregar créditos
