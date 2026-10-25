@@ -38,6 +38,7 @@ import type {
   ToolId,
   Training,
 } from "../types";
+import type { LandingContent } from "../landing";
 
 export interface SessionUser {
   id: string;
@@ -65,6 +66,8 @@ export interface Backend {
   listMyKeys(): Promise<ApiKeyInfo[]>;
   saveKey(provider: Provider, key: string): Promise<void>;
   deleteKey(provider: Provider): Promise<void>;
+  // Provedores de IA que funcionam para o cliente agora: chave da plataforma ou, no BYOK, as dele
+  availableProviders(): Promise<Provider[]>;
 
   // Gerações e Biblioteca
   listMyGenerations(opts?: { tool?: ToolId; savedOnly?: boolean; limit?: number }): Promise<Generation[]>;
@@ -126,6 +129,7 @@ export interface Backend {
   listPlans(): Promise<Plan[]>;
   listCreditPacks(): Promise<CreditPack[]>;
   listTrainings(): Promise<Training[]>;
+  getLanding(): Promise<Partial<LandingContent>>;
 
   // Admin
   adminOverview(): Promise<AdminOverview>;
@@ -140,6 +144,7 @@ export interface Backend {
   adminSaveCreditPack(p: Omit<CreditPack, "id"> & { id?: string }): Promise<void>;
   adminDeleteCreditPack(id: string): Promise<void>;
   adminSaveBranding(branding: Branding): Promise<void>;
+  adminSaveLanding(content: Partial<LandingContent>): Promise<void>;
   adminUploadLogo(file: File): Promise<string>;
   adminSaveTraining(t: Omit<Training, "id"> & { id?: string }): Promise<void>;
   adminDeleteTraining(id: string): Promise<void>;

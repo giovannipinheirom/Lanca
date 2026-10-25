@@ -154,6 +154,16 @@ venda repetida barrada, estorno retira a ferramenta; dados apagados depois).
       avulsas", as recargas e "Libere mais ferramentas" com as outras.
 - [ ] **Início** do mesmo cliente: card "Você tem 1 de 9 ferramentas... só R$ 10,00 a mais do que você já paga".
 
+## Landing page e seletor de modelo (migração 0010)
+Já conferido por mim: tabela criada no banco real (leitura pública, só o admin edita; 3 testes SQL), página e
+admin testados em demo (VSL do YouTube, botão depois de 5 s, utm repassado ao checkout).
+- [ ] **Administração > Landing page**: colar a VSL real (YouTube/Vimeo/Panda ou VTurb), o link do checkout e salvar.
+- [ ] Abrir `/oferta` numa aba anônima (sem login), no celular e no computador: vídeo toca, botão leva ao checkout.
+- [ ] Com a VTurb por código: conferir se o player carrega (se não, usar a opção de iframe da VTurb).
+- [ ] Abrir `/oferta?utm_source=teste` e conferir que o checkout abre com `utm_source=teste`.
+- [ ] **Seletor de modelo** (logado, numa ferramenta de texto ou imagem): sem chave da OpenAI, não aparecem GPT-5
+      nem GPT Image.
+
 ## Antes dos testes do site
 - [ ] Subir o código novo para o GitHub (esta pasta veio de zip, sem Git) para a Vercel publicar o front-end
       atualizado. Sem isso o site não mostra as telas novas.

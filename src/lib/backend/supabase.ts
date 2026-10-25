@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Backend, SessionUser } from "./types";
-import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CreditPack, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
+import type { LandingContent } from "../landing";
+import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CreditPack, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Provider, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
 
 // Chama uma Edge Function e transforma a resposta de erro em GenerationError
 async function invoke<T>(sb: SupabaseClient, name: string, body: object): Promise<T> {
@@ -85,6 +86,17 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       if (error) throw new Error("Não foi possível remover a chave");
     },
 
+    async availableProviders() {
+      const { data: prof } = await sb.from("profiles").select("plans(byok)").eq("id", await uid()).single();
+      if ((prof as { plans?: { byok?: boolean } | null } | null)?.plans?.byok) {
+        const keys = (must(await sb.from("api_keys").select("provider").eq("user_id", await uid())) as { provider: Provider }[]).map((k) => k.provider);
+        return keys.length ? keys : ["google"];
+      }
+      const { data, error } = await sb.functions.invoke<{ platform: Record<Provider, boolean> }>("api-keys", { method: "GET" });
+      // Sem resposta (função antiga ou fora do ar): não esconde nada
+      if (error || !data?.platform) return ["google", "openai"];
+      return (["google", "openai"] as Provider[]).filter((p) => data.platform[p]);
+    },
     async listMyGenerations(opts = {}) {
       let q = sb.from("generations").select("*").eq("user_id", await uid()).eq("hidden", false).order("created_at", { ascending: false });
       if (opts.tool) q = q.eq("tool_id", opts.tool);
@@ -265,6 +277,10 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     async listCreditPacks() {
       return must(await sb.from("credit_packs").select("*").order("sort")) as CreditPack[];
     },
+    async getLanding() {
+      const { data } = await sb.from("landing_page").select("content").eq("id", 1).maybeSingle();
+      return (data?.content ?? {}) as Partial<LandingContent>;
+    },
     async listTrainings() {
       return must(await sb.from("trainings").select("*").order("sort"));
     },
@@ -304,6 +320,9 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     },
     async adminDeleteCreditPack(id) {
       must(await sb.from("credit_packs").delete().eq("id", id));
+    },
+    async adminSaveLanding(content) {
+      must(await sb.from("landing_page").upsert({ id: 1, content, updated_at: new Date().toISOString() }));
     },
     async adminSaveBranding(branding) {
       must(await sb.from("branding").update({ ...branding, updated_at: new Date().toISOString() }).eq("id", 1));

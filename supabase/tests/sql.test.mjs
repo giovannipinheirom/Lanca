@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -251,6 +251,18 @@ await asUser(USER, async () => {
   await expectError("insert into credit_packs (name, credits) values ('x', 9)", [], /row-level security/, "cliente NÃO cria pacote");
   await expectError("select grant_tool_purchase($1, 'paginas')", [USER], /permission denied/, "cliente NÃO se libera ferramenta");
   await expectError("select credit_limit($1)", [USER], /permission denied/, "cliente NÃO consulta limite direto");
+});
+
+// --- Landing page (0010): visitante lê, só o admin edita ---
+await db.exec("set role anon");
+ok((await db.query("select content from landing_page where id = 1")).rows.length === 1, "visitante lê a landing page sem login");
+await db.exec("reset role");
+await asUser(USER, async () => {
+  ok((await db.query(`update landing_page set content = '{"headline":"hack"}' returning id`)).rows.length === 0, "cliente NÃO altera a landing page");
+});
+await asUser(ADMIN, async () => {
+  await db.query(`update landing_page set content = '{"vsl":"https://youtu.be/x"}' where id = 1`);
+  ok((await db.query("select content->>'vsl' as v from landing_page")).rows[0].v === "https://youtu.be/x", "admin salva a VSL");
 });
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");

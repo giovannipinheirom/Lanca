@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, Check, ChevronDown, Coins, Cpu, Menu, Moon, Plus, Search, Sun } from "lucide-react";
 import { useApp } from "../../state/app";
-import { useModel } from "../../state/models";
-import { DASHBOARD_ORDER, MENU_ORDER, MODELS, TOOL_META } from "../../lib/catalog";
+import { useAvailableModels, useModel } from "../../state/models";
+import { DASHBOARD_ORDER, MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { cn, initials } from "../../lib/utils";
 import { Badge, Modal } from "../ui";
 
@@ -24,7 +24,7 @@ function ModelSelector() {
   const [model, setModel] = useModel(kind);
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(() => setOpen(false));
-  const models = MODELS[kind];
+  const models = useAvailableModels(kind);
   const current = models.find((m) => m.id === model) ?? models[0];
   const groups = [...new Set(models.map((m) => m.group))];
 

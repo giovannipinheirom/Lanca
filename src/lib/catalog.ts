@@ -33,6 +33,9 @@ export const MENU_ORDER: ToolId[] = ["criativos", "carrosseis", "videos", "thumb
 // Ordem da grade "O que você quer criar hoje?"
 export const DASHBOARD_ORDER: ToolId[] = ["criativos", "carrosseis", "videos", "thumbnails", "influencer", "copies", "paginas", "slides"];
 
+// Provedor que atende o modelo (mesma regra do servidor: gpt-* é OpenAI, o resto é Google)
+export const modelProvider = (id: string): "openai" | "google" => (id.startsWith("gpt") ? "openai" : "google");
+
 export interface AiModel {
   id: string;
   label: string;

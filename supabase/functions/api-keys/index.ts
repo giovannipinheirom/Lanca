@@ -1,4 +1,5 @@
 // Salva, testa e remove a chave de API do cliente (BYOK).
+// GET                                         -> { platform: { openai, google } } (só se a chave existe)
 // POST   { provider: "openai" | "google", key: string }
 // DELETE { provider }
 import { encrypt } from "../_shared/crypto.ts";
@@ -18,6 +19,11 @@ Deno.serve(async (req) => {
 
   const user = await getUser(req);
   if (!user) return json({ error: "Não autenticado" }, 401);
+
+  // O seletor de modelo esconde o provedor sem chave da plataforma (ex.: OpenAI ainda não cadastrada)
+  if (req.method === "GET") {
+    return json({ platform: { openai: !!Deno.env.get("OPENAI_API_KEY"), google: !!Deno.env.get("GOOGLE_API_KEY") } });
+  }
 
   const body = await req.json().catch(() => ({}));
   const provider = body.provider;

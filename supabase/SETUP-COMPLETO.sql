@@ -1,6 +1,6 @@
 -- SETUP COMPLETO DO BANCO (Fases 1 a 8)
 -- Cole tudo no SQL Editor do Supabase e clique em Run. Rode uma vez só, num projeto novo.
--- Gerado a partir de supabase/migrations/0001 a 0009. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
+-- Gerado a partir de supabase/migrations/0001 a 0010. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
 
 -- ========== supabase/migrations/0001_base.sql ==========
 -- Fase 1: base da plataforma
@@ -892,3 +892,17 @@ revoke execute on function public.renew_plan_credits(uuid, text) from public, an
 grant execute on function public.credit_limit(uuid) to service_role;
 grant execute on function public.grant_tool_purchase(uuid, text, boolean) to service_role;
 grant execute on function public.renew_plan_credits(uuid, text) to service_role;
+
+-- ========== supabase/migrations/0010_landing.sql ==========
+-- Landing page de vendas do sistema (/oferta), editável em Administração > Landing page.
+-- Uma linha só; o conteúdo fica em jsonb e o que estiver vazio usa o texto padrão do app
+-- (src/lib/landing.ts), então dá para mudar só a VSL e o link do botão.
+create table public.landing_page (
+  id          integer primary key default 1 check (id = 1),
+  content     jsonb not null default '{}',
+  updated_at  timestamptz not null default now()
+);
+alter table public.landing_page enable row level security;
+create policy "landing read" on public.landing_page for select using (true);
+create policy "landing admin" on public.landing_page for all using (is_admin()) with check (is_admin());
+insert into public.landing_page (id) values (1) on conflict do nothing;

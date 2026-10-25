@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { backend, type SessionUser } from "../lib/backend";
 import { seedBranding } from "../lib/backend/seed";
+import { setAvailableProviders } from "./models";
 import type { Branding, CreditPack, Plan, Profile, Tool, ToolAccess, ToolId } from "../lib/types";
 
 type Theme = "light" | "dark";
@@ -84,6 +85,8 @@ export function AppProvider({ children }: { children: ReactNode }) {
       const [prof, acc] = await Promise.all([backend.getMyProfile(), backend.getMyAccess()]);
       setProfile(prof);
       setAccess(Object.fromEntries(acc.map((a) => [a.tool_id, a])));
+      // Não trava a tela: o seletor de modelo se ajusta quando a resposta chegar
+      backend.availableProviders().then(setAvailableProviders).catch(() => {});
     } else {
       setProfile(null);
       setAccess({});

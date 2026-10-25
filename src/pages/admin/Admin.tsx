@@ -11,8 +11,9 @@ import BrandingAdmin from "./BrandingAdmin";
 import PaymentsAdmin from "./PaymentsAdmin";
 import TrainingsAdmin from "./TrainingsAdmin";
 import TemplatesAdmin from "./TemplatesAdmin";
+import LandingAdmin from "./LandingAdmin";
 
-type Tab = "clientes" | "planos" | "ferramentas" | "modelos" | "marca" | "pagamentos" | "treinamentos";
+type Tab = "clientes" | "planos" | "ferramentas" | "modelos" | "marca" | "pagamentos" | "landing" | "treinamentos";
 const TABS: { value: Tab; label: string }[] = [
   { value: "clientes", label: "Clientes" },
   { value: "planos", label: "Planos" },
@@ -20,6 +21,7 @@ const TABS: { value: Tab; label: string }[] = [
   { value: "modelos", label: "Modelos" },
   { value: "marca", label: "Marca (white label)" },
   { value: "pagamentos", label: "Pagamentos" },
+  { value: "landing", label: "Landing page" },
   { value: "treinamentos", label: "Treinamentos" },
 ];
 
@@ -61,6 +63,7 @@ export default function Admin() {
       {tab === "modelos" && <TemplatesAdmin />}
       {tab === "marca" && <BrandingAdmin />}
       {tab === "pagamentos" && <PaymentsAdmin />}
+      {tab === "landing" && <LandingAdmin />}
       {tab === "treinamentos" && <TrainingsAdmin />}
     </div>
   );

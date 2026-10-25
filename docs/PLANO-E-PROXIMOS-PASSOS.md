@@ -566,6 +566,18 @@ docs/                      MAPA-DO-SISTEMA.md, este arquivo, (telas/ e transcric
     `duplicate` e não libera de novo. Erro do banco vira `error` + resposta 500 (a plataforma reenvia).
   - Tudo registrado em `payment_events` (Administração > Pagamentos > Últimas notificações).
 
+- **Landing page de vendas** (`/oferta`, migração `0010_landing.sql`): página curta e escura, focada na VSL
+  (headline → VSL → botão), depois dor, mecanismo único ("Motor de Padrões Validados": cada ferramenta parte de
+  um padrão que já vende, não de uma tela em branco), as ferramentas ativas e o botão final com garantia. Tudo
+  editável em **Administração > Landing page** (tabela `landing_page`, jsonb; campo vazio usa o texto padrão de
+  `src/lib/landing.ts`). VSL aceita link (YouTube, Vimeo, Panda, iframe da VTurb) ou código de incorporação
+  (roda num iframe isolado; se tiver `<iframe src>`, usa o endereço direto). Opções: vídeo vertical, botão
+  que aparece depois de X segundos (o resto da página junto) e link do checkout, que recebe os parâmetros do
+  anúncio (`utm_*`, `src`, `sck`...).
+- **Seletor de modelo:** só mostra modelos de provedores com chave. `api-keys` (GET) diz se a plataforma tem
+  `OPENAI_API_KEY`/`GOOGLE_API_KEY`; no BYOK valem as chaves do cliente. Sem chave da OpenAI os GPT somem e quem
+  tinha escolhido um volta para o Gemini (`src/state/models.ts`).
+
 ### 7.1 Como colocar o funil para vender (passo a passo)
 
 1. **Na Hotmart/Kiwify**, crie um produto de assinatura mensal para cada ferramenta que vai anunciar

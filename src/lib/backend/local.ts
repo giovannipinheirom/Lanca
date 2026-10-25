@@ -2,6 +2,7 @@
 // Serve para navegar e testar o painel antes de conectar o Supabase.
 // Repete as regras da migração SQL (acesso, créditos, primeiro usuário admin).
 import type { Backend, SessionUser } from "./types";
+import type { LandingContent } from "../landing";
 import {
   GenerationError,
   type AccessStatus, type ApiKeyInfo, type Branding, type CreditPack, type Generation, type LedgerEntry, type PaymentEvent, type PaymentProduct,
@@ -25,6 +26,7 @@ interface DemoDb {
   tools: Tool[];
   plans: Plan[];
   creditPacks: CreditPack[];
+  landing: Partial<LandingContent>;
   trainings: Training[];
   paymentProducts: PaymentProduct[];
   paymentEvents: PaymentEvent[];
@@ -76,7 +78,7 @@ const SESSION_KEY = "hubia-demo-session";
 function freshDb(): DemoDb {
   return {
     accounts: [], profiles: [], userTools: [], ledger: [], generations: [], apiKeys: [],
-    branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, trainings: [], paymentProducts: [], paymentEvents: [],
+    branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, landing: {}, trainings: [], paymentProducts: [], paymentEvents: [],
     templates: [
       ...DEMO_TEMPLATES.map((name, i) => ({
         id: `demo-${i}`, tool_id: "criativos" as const, name, category: "anúncio", description: "", image_url: demoTemplatePoster(name, i),
@@ -368,6 +370,10 @@ export function createLocalBackend(): Backend {
     async listMyLedger() {
       const id = me().id;
       return db.ledger.filter((l) => l.user_id === id);
+    },
+    async availableProviders() {
+      // Demonstração simula os dois provedores
+      return ["google", "openai"];
     },
     async listMyKeys() {
       const id = me().id;
@@ -689,6 +695,9 @@ export function createLocalBackend(): Backend {
       const admin = sessionUser() && me().role === "admin";
       return db.creditPacks.filter((p) => p.active || admin).sort((a, b) => a.sort - b.sort);
     },
+    async getLanding() {
+      return { ...db.landing };
+    },
     async listTrainings() {
       const admin = sessionUser() && me().role === "admin";
       return db.trainings.filter((t) => t.published || admin).sort((a, b) => a.sort - b.sort);
@@ -769,6 +778,11 @@ export function createLocalBackend(): Backend {
     async adminDeleteCreditPack(id) {
       requireAdmin();
       db.creditPacks = db.creditPacks.filter((x) => x.id !== id);
+      commit();
+    },
+    async adminSaveLanding(content) {
+      requireAdmin();
+      db.landing = content;
       commit();
     },
     async adminSaveBranding(branding) {
