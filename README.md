@@ -1,4 +1,6 @@
-# Hub IA
+# Lança
+
+Antes chamado Hub IA. Nome e ícone (raio, em `public/favicon.svg`) definidos em 26/10/2026; o nome se muda em Administração > Marca.
 
 Plataforma SaaS white label de geração de conteúdo com IA: Criativos, Carrosséis, Vídeos, Thumbnails,
 Páginas, Copies, Influencer IA, Fotos Pro e Slides, com planos, créditos, chave própria (BYOK) e painel admin.

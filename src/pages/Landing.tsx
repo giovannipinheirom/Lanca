@@ -7,6 +7,7 @@ import { TOOL_META } from "../lib/catalog";
 import { fillVars, withDefaults, type LandingContent } from "../lib/landing";
 import { cn, embedUrl } from "../lib/utils";
 import { Spinner } from "../components/ui";
+import { BrandMark } from "../components/Logo";
 
 // Link do botão: leva junto os parâmetros do anúncio (utm_*, src, sck, fbclid...) para o checkout
 // atribuir a venda à campanha certa. Sem link configurado, o botão leva para o cadastro/login.
@@ -115,7 +116,7 @@ export default function Landing() {
         <div className="flex items-center gap-2">
           {branding.logo_url
             ? <img src={branding.logo_url} alt={branding.app_name} className="h-8 w-auto" />
-            : <span className="bg-brand flex size-8 items-center justify-center rounded-lg"><Sparkles className="size-4" /></span>}
+            : <BrandMark />}
           <span className="font-display text-lg font-bold">{branding.app_name}</span>
         </div>
         <Link to="/login" className="rounded-xl px-3 py-2 text-sm text-white/70 hover:bg-white/5 hover:text-white">Entrar</Link>

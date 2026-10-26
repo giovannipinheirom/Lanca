@@ -41,7 +41,7 @@ export const seedCreditPacks: CreditPack[] = [
 
 
 export const seedBranding: Branding = {
-  app_name: "Hub IA",
+  app_name: "Lança",
   tagline: "Seu hub de geração com IA",
   logo_url: null,
   primary_color: "#3b5bfd",

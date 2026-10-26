@@ -1,6 +1,6 @@
 -- SETUP COMPLETO DO BANCO (Fases 1 a 8)
 -- Cole tudo no SQL Editor do Supabase e clique em Run. Rode uma vez só, num projeto novo.
--- Gerado a partir de supabase/migrations/0001 a 0011. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
+-- Gerado a partir de supabase/migrations/0001 a 0012. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
 
 -- ========== supabase/migrations/0001_base.sql ==========
 -- Fase 1: base da plataforma
@@ -937,3 +937,9 @@ update public.plans set initial_credits = 100, monthly_credits = 100,
 where id = 'premium' and monthly_credits = 500;
 update public.credit_packs set credits = case credits when 100 then 20 when 300 then 60 when 1000 then 200 end
 where (credits, price_cents) in ((100, 2900), (300, 7900), (1000, 24700));
+
+-- ========== supabase/migrations/0012_marca_lanca.sql ==========
+-- Nome da plataforma: Hub IA -> Lança (26/10/2026). Ícone novo (raio) em public/favicon.svg.
+-- Só troca se o nome ainda for o de fábrica, para não apagar um nome definido em Administração > Marca.
+alter table public.branding alter column app_name set default 'Lança';
+update public.branding set app_name = 'Lança', updated_at = now() where app_name = 'Hub IA';

@@ -90,7 +90,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 7,
+    seedVersion: 8,
   };
 }
 
@@ -155,6 +155,11 @@ function load(): DemoDb {
       const packCredits: Record<number, number> = { 100: 20, 300: 60, 1000: 200 };
       db.creditPacks = db.creditPacks.map((c) => (packCredits[c.credits] ? { ...c, credits: packCredits[c.credits] } : c));
       db.seedVersion = 7;
+    }
+    // Nome novo da plataforma (migração 0012)
+    if ((db.seedVersion ?? 0) < 8) {
+      if (db.branding.app_name === "Hub IA") db.branding = { ...db.branding, app_name: seedBranding.app_name };
+      db.seedVersion = 8;
     }
     return db;
   } catch {

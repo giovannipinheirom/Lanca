@@ -31,7 +31,7 @@ Deno.serve(async (req) => {
     const { data: brand } = await db.from("branding").select("app_name").eq("id", 1).single();
     const model = getModel(String(body.model ?? ""), "gemini-flash");
     const apiKey = await resolveApiKey(user.id, model.provider);
-    const reply = await generateText({ model, apiKey, system: ASSISTANT_SYSTEM(brand?.app_name ?? "Hub IA"), messages });
+    const reply = await generateText({ model, apiKey, system: ASSISTANT_SYSTEM(brand?.app_name ?? "Lança"), messages });
     return json({ reply });
   } catch (e) {
     return errorResponse(e, "O assistente não conseguiu responder. Tente de novo.");
