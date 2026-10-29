@@ -393,7 +393,10 @@ Erros das funções aparecem em Supabase > Edge Functions > (função) > **Logs*
   (`gemini-omni-1.1-flash`), pela **Interactions API** (`POST /v1beta/interactions`, header
   `Api-Revision: 2026-05-20`), com `background: true` e consulta em `GET /v1beta/interactions/{id}`
   (status `in_progress`/`completed`/`failed`/`cancelled`). Vídeo vem em base64 nos `steps`. Edição e extensão
-  usam `previous_interaction_id` (+ `generation_config.video_config.task` = `edit`/`extend`). Sem parâmetro de
+  mandam o próprio vídeo anterior no `input` (`{type: "video", data, mime_type}`) com
+  `generation_config.video_config.task` = `edit`/`extend`, **sem** `previous_interaction_id` e **sem** `aspect_ratio`
+  (o Omni recusa os dois junto com a tarefa; corrigido em 29/10/2026). A extensão devolve o vídeo inteiro (8 s → 16 s)
+  e a resposta repete o vídeo enviado num passo `user_input`: o vídeo novo é o do último `model_output`. Sem parâmetro de
   duração (pedido de ~8 s no prompt; o teste deu 8,0 s), sem voz pronta (voz/emoção/idioma vão no prompt),
   aspect `9:16`/`16:9`, resolução `360p`/`720p`/`1080p`. Preço oficial: **~US$ 0,10/s em 720p** (≈ US$ 0,80
   por clipe de 8 s); só no plano pago do Google. ElevenLabs não foi usado.

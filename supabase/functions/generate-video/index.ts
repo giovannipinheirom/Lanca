@@ -4,7 +4,7 @@
 //   aspect, resolution, script, language, emotion, voice, ambience, image?, influencer_id? } -> { generation }   (cobra 1 geração de Vídeos)
 // { action: "status", generation_id } -> { generation, status: "processing" | "done" | "failed", error? }
 import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
-import { generateText, getModel, type InputImage } from "../_shared/ai.ts";
+import { AiError, generateText, getModel, type InputImage } from "../_shared/ai.ts";
 import { errorResponse, fetchAllowedImage, requireAccess } from "../_shared/runner.ts";
 import { cleanParams, omniStart, omniStatus, scriptSystem, videoPrompt } from "../_shared/videos.ts";
 
@@ -35,10 +35,10 @@ Deno.serve(async (req) => {
 
   if (body.action === "start") {
     const op = ["new", "refine", "extend", "vary"].includes(body.op) ? body.op : "new";
-    type ParentGen = { id: string; content: Record<string, unknown> };
+    type ParentGen = { id: string; content: Record<string, unknown>; file_url: string | null };
     let parent: ParentGen | null = null;
     if (op !== "new") {
-      const { data } = await db.from("generations").select("id, content").eq("id", String(body.parent_id ?? "")).eq("user_id", user.id).eq("tool_id", "videos").maybeSingle();
+      const { data } = await db.from("generations").select("id, content, file_url").eq("id", String(body.parent_id ?? "")).eq("user_id", user.id).eq("tool_id", "videos").maybeSingle();
       if (!data?.content) return json({ error: "Vídeo original não encontrado" }, 404);
       parent = data as ParentGen;
     }
@@ -74,11 +74,23 @@ Deno.serve(async (req) => {
         : op === "extend" ? `Continue o vídeo a partir do último quadro, com cerca de 8 segundos a mais: ${instruction}. Mantenha personagens, cenário e estilo.`
           : videoPrompt(p, { refCount: images.length, hasImage: op === "new" ? !!body.image?.data : !!parent?.content.image_url, influencer });
 
+      // Refinar/estender mandam o próprio vídeo anterior (guardado no nosso Storage)
+      let video: InputImage | undefined;
+      if (op === "refine" || op === "extend") {
+        const parentUrl = String(parent!.file_url ?? "");
+        if (!parentUrl) throw new AiError("O vídeo original ainda não terminou de gerar.");
+        video = await fetchAllowedImage(parentUrl);
+        if (video.data.length > 25_000_000) throw new AiError("Este vídeo ficou grande demais para estender ou refinar. Gere um novo a partir dele com Variar.");
+        if (!video.mime.startsWith("video/")) video = { ...video, mime: "video/mp4" };
+      }
       const interactionId = await omniStart({
-        apiKey, model: model.apiModel, prompt, images, aspect: p.aspect, resolution: p.resolution,
-        previousId: op === "refine" || op === "extend" ? String(parent!.content.interaction_id ?? "") : undefined,
+        apiKey, model: model.apiModel, prompt, images, aspect: p.aspect, resolution: p.resolution, video,
         task: op === "refine" ? "edit" : op === "extend" ? "extend" : undefined,
       });
+
+      // A extensão devolve o vídeo inteiro: duração do original + 8 s
+      const parentSeconds = Number(parent?.content.seconds ?? 8) || 8;
+      const seconds = op === "extend" ? parentSeconds + 8 : op === "refine" ? parentSeconds : 8;
 
       // Imagem de partida fica guardada para "Variar"
       let imageUrl: string | null = (parent?.content.image_url as string) ?? null;
@@ -93,7 +105,7 @@ Deno.serve(async (req) => {
         content: {
           status: "processing", interaction_id: interactionId, op, parent_id: parent?.id ?? null, title, prompt, params: p,
           influencer_id: influencerId || null, image_url: imageUrl, instruction: instruction || null, model: model.apiModel, started_at: new Date().toISOString(),
-          summary: `${p.aspect} · 1× ${op === "extend" ? "+8s" : "8s"} · ${p.style}`,
+          seconds, summary: `${p.aspect} · ${seconds}s${op === "extend" ? " (estendido)" : ""} · ${p.style}`,
         },
       }).eq("id", gen.id).select().single();
       if (updErr) throw new Error(updErr.message);

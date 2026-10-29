@@ -90,7 +90,10 @@ export function scriptSystem(language: string) {
   return `Você escreve falas curtas para vídeos de 8 segundos (anúncios, UGC, reels) em ${LANGS[language] ?? LANGS["pt-BR"]}. Até 22 palavras, natural de falar em voz alta, com gancho e CTA quando fizer sentido. Responda só com a fala, sem aspas e sem explicações.`;
 }
 
-// Inicia a geração em segundo plano e devolve o id da interação
+// Inicia a geração em segundo plano e devolve o id da interação.
+// Refinar/estender (task edit/extend): o vídeo anterior vai no input. O Omni recusa
+// previous_interaction_id e aspect_ratio junto com a tarefa (testado em 29/10/2026);
+// a proporção vem do próprio vídeo, e a extensão devolve o vídeo inteiro (8 s + 8 s).
 export async function omniStart(opts: {
   apiKey: string;
   model: string;
@@ -98,12 +101,14 @@ export async function omniStart(opts: {
   images: InputImage[];
   aspect: string;
   resolution: string;
-  previousId?: string;
+  video?: InputImage;
   task?: "edit" | "extend";
 }) {
-  const input = opts.images.length
-    ? [...opts.images.map((im) => ({ type: "image", data: im.data, mime_type: im.mime })), { type: "text", text: opts.prompt }]
-    : opts.prompt;
+  const parts = [
+    ...(opts.video ? [{ type: "video", data: opts.video.data, mime_type: opts.video.mime }] : []),
+    ...opts.images.map((im) => ({ type: "image", data: im.data, mime_type: im.mime })),
+  ];
+  const input = parts.length ? [...parts, { type: "text", text: opts.prompt }] : opts.prompt;
   const r = await fetch(API, {
     method: "POST",
     headers: HEADERS(opts.apiKey),
@@ -111,8 +116,7 @@ export async function omniStart(opts: {
       model: opts.model,
       input,
       background: true,
-      response_format: { type: "video", aspect_ratio: opts.aspect, resolution: opts.resolution },
-      ...(opts.previousId ? { previous_interaction_id: opts.previousId } : {}),
+      response_format: opts.task ? { type: "video", resolution: opts.resolution } : { type: "video", aspect_ratio: opts.aspect, resolution: opts.resolution },
       ...(opts.task ? { generation_config: { video_config: { task: opts.task } } } : {}),
     }),
   });
@@ -161,7 +165,9 @@ export async function omniStatus(apiKey: string, id: string): Promise<{ status: 
   }
   const status = String(data.status ?? "in_progress");
   if (status !== "completed") return { status, error: failureReason(data) };
-  const video = findVideo(data.steps ?? data.outputs ?? data);
+  // Só a resposta do modelo: em refinar/estender o vídeo enviado também volta nos passos (user_input)
+  const outputs = Array.isArray(data.steps) ? data.steps.filter((s: { type?: string }) => s.type === "model_output") : [];
+  const video = findVideo(outputs.length ? outputs[outputs.length - 1] : data.outputs ?? data);
   if (!video) return { status: "failed", error: "O provedor não devolveu o vídeo." };
   if (video.data) return { status, bytes: Uint8Array.from(atob(video.data), (c) => c.charCodeAt(0)) };
   const file = await fetch(video.uri!.includes("alt=media") ? video.uri! : `${video.uri}${video.uri!.includes("?") ? "&" : "?"}alt=media`, { headers: { "x-goog-api-key": apiKey } });
