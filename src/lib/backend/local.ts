@@ -90,7 +90,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 8,
+    seedVersion: 9,
   };
 }
 
@@ -160,6 +160,11 @@ function load(): DemoDb {
     if ((db.seedVersion ?? 0) < 8) {
       if (db.branding.app_name === "Hub IA") db.branding = { ...db.branding, app_name: seedBranding.app_name };
       db.seedVersion = 8;
+    }
+    // Vídeo passa a custar 8 créditos (migração 0013), só se ainda estiver no padrão de fábrica
+    if ((db.seedVersion ?? 0) < 9) {
+      db.tools = db.tools.map((t) => (t.id === "videos" && t.credit_cost === 1 ? { ...t, credit_cost: 8 } : t));
+      db.seedVersion = 9;
     }
     return db;
   } catch {

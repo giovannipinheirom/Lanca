@@ -3,7 +3,7 @@
 //    -> { page }   (cobra 1 geração de Páginas e cria a página)
 // { action: "edit", model, instruction, css, html, scope: "page" | "section" } -> { css, html }   (cobra o custo de ação extra da ferramenta)
 // { action: "section", model, instruction, css, sections, about } -> { css, html }   (cobra o custo de ação extra da ferramenta)
-import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
+import { adminClient, corsHeaders, getUser, json, resolveApiKey, storageRef } from "../_shared/supabase.ts";
 import { AiError, generateText, getModel, type InputImage } from "../_shared/ai.ts";
 import { ERRORS, errorResponse, extraCost } from "../_shared/runner.ts";
 import {
@@ -13,9 +13,10 @@ import {
 ERRORS.EDIT_NEEDS_ACCESS = [403, "A edição com IA faz parte do acesso completo às Páginas. Libere a ferramenta para editar com IA (a edição manual continua liberada)."];
 ERRORS.BAD_REFERENCE_URL = [400, "Não foi possível ler esse link. Use um endereço https público ou envie um print da página."];
 
+// As imagens da página ficam no bucket público `page-assets` (a página publicada precisa delas sem login)
 function storageUrl(u: unknown) {
-  const base = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/`;
-  return typeof u === "string" && u.startsWith(base) ? u : null;
+  const ref = storageRef(u);
+  return ref && ref.bucket !== "generations" ? ref.url : null;
 }
 
 Deno.serve(async (req) => {

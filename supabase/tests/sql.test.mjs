@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -94,8 +94,8 @@ const pre = await planRow("premium");
 ok(bas.price_cents === 3700 && !bas.byok && bas.monthly_credits === 30, "Básico: R$ 37 com 30 créditos/mês, sem chave própria");
 ok(pre.price_cents === 11900 && pre.monthly_credits === 100, "Premium: R$ 119 com 100 créditos/mês");
 ok((await db.query("select name from plans where id = 'free'")).rows[0].name === "Teste", "plano Free virou Teste");
-const costs = (await db.query("select credit_cost, extra_credit_cost from tools")).rows;
-ok(costs.every((t) => t.credit_cost === 1 && t.extra_credit_cost === 1), "todo uso de IA custa 1 crédito (geração e ações extras)");
+const costs = (await db.query("select id, credit_cost, extra_credit_cost from tools")).rows;
+ok(costs.every((t) => (t.id === "videos" ? t.credit_cost === 8 : t.credit_cost === 1) && t.extra_credit_cost === 1), "uso de IA custa 1 crédito, vídeo custa 8 (0013)");
 
 await db.query("select admin_set_plan($1, 'premium')", [USER]);
 let credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;
@@ -266,6 +266,28 @@ await asUser(USER, async () => {
 await asUser(ADMIN, async () => {
   await db.query(`update landing_page set content = '{"vsl":"https://youtu.be/x"}' where id = 1`);
   ok((await db.query("select content->>'vsl' as v from landing_page")).rows[0].v === "https://youtu.be/x", "admin salva a VSL");
+});
+
+// --- F0 (0013): bucket de gerações privado, leitura por dono/admin/influencer público; page-assets público ---
+const buckets = Object.fromEntries((await db.query("select id, public from storage.buckets")).rows.map((b) => [b.id, b.public]));
+ok(buckets.generations === false && buckets["page-assets"] === true, "bucket generations privado e page-assets público");
+await db.exec("grant select, insert on storage.objects to authenticated; grant usage on sequence storage.objects_id_seq to authenticated;");
+await db.query(`insert into storage.objects (bucket_id, name) values
+  ('generations', $1 || '/criativos/a.png'), ('generations', $2 || '/influencer/pub.png'),
+  ('generations', $2 || '/influencer/privado.png'), ('generations', $3 || '/criativos/b.png')`, [USER, ADMIN, USER2]);
+await db.query(`insert into influencers (user_id, name, public, photos) values ($1, 'Pronto', true, $2::jsonb)`,
+  [ADMIN, JSON.stringify([{ url: `https://x.supabase.co/storage/v1/object/public/generations/${ADMIN}/influencer/pub.png`, tag: "rosto" }])]);
+await asUser(USER, async () => {
+  const names = (await db.query("select name from storage.objects where bucket_id = 'generations'")).rows.map((r) => r.name);
+  ok(names.includes(`${USER}/criativos/a.png`), "cliente lê os próprios arquivos");
+  ok(names.includes(`${ADMIN}/influencer/pub.png`), "cliente lê a foto de um influencer público");
+  ok(!names.includes(`${ADMIN}/influencer/privado.png`) && !names.includes(`${USER2}/criativos/b.png`), "cliente NÃO lê arquivos de outros");
+  await db.query("insert into storage.objects (bucket_id, name) values ('page-assets', $1)", [`${USER}/paginas/assets/x.png`]);
+  ok(true, "cliente sobe imagem de página na própria pasta");
+  await expectError("insert into storage.objects (bucket_id, name) values ('page-assets', $1)", [`${USER2}/paginas/assets/x.png`], /row-level security/, "cliente NÃO sobe imagem na pasta de outro");
+});
+await asUser(ADMIN, async () => {
+  ok((await db.query("select count(*)::int as n from storage.objects where bucket_id = 'generations'")).rows[0].n === 4, "admin lê os arquivos de todos");
 });
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");

@@ -1,7 +1,8 @@
 import type { Branding, CreditPack, Plan, Tool, ToolId } from "../types";
 
 // Mesmos dados das migrações (0001_base; Slides liberado na 0007; preços e créditos da 0008;
-// funil por ferramenta da 0009; 1 crédito por uso, R$ 29 e plano Teste da 0011)
+// funil por ferramenta da 0009; 1 crédito por uso, R$ 29 e plano Teste da 0011;
+// vídeo a 8 créditos da 0013)
 
 const ALL_TOOLS: ToolId[] = ["criativos", "carrosseis", "videos", "thumbnails", "paginas", "copies", "influencer", "fotos", "slides"];
 
@@ -14,7 +15,7 @@ const tool = (id: ToolId, name: string, description: string, credit_cost: number
 export const seedTools: Tool[] = [
   tool("criativos", "Criativos", "Imagens que vendem em segundos", 1, 1, 1, "Crie anúncios que param o scroll em segundos, a partir de modelos que já vendem."),
   tool("carrosseis", "Carrosséis", "Slides que educam e convertem", 1, 1, 2, "Carrosséis prontos para o Instagram: roteiro, design e legenda feitos pela IA."),
-  tool("videos", "Vídeos com IA", "Vídeos prontos para qualquer plataforma", 1, 0, 3, "Vídeos com IA estrelados pelo seu influencer, prontos para Reels, TikTok e anúncios."),
+  tool("videos", "Vídeos com IA", "Vídeos prontos para qualquer plataforma", 8, 0, 3, "Vídeos com IA estrelados pelo seu influencer, prontos para Reels, TikTok e anúncios."),
   tool("thumbnails", "Thumbnails", "Capas que atraem e geram cliques", 1, 1, 4, "Capas no padrão das thumbnails que mais viralizam no seu nicho."),
   tool("paginas", "Páginas", "Páginas completas em poucos cliques", 1, 1, 5, "Página de vendas completa em minutos, editável e publicada com um link."),
   tool("copies", "Robô de Copy", "Copies persuasivas que vendem 24/7", 1, 1, 6, "Copies de vendas, anúncios e e-mails no estilo dos maiores copywriters."),

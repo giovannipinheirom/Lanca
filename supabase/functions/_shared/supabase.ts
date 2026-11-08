@@ -21,6 +21,23 @@ export function adminClient() {
   });
 }
 
+// Arquivo do nosso Storage a partir de um link público (/object/public/...) ou assinado (/object/sign/...?token=).
+// O bucket `generations` é privado desde a 0013: o banco guarda sempre a forma pública ("canônica") e o
+// navegador recebe links assinados. Devolve null para qualquer endereço de fora do projeto.
+export function storageRef(u: unknown): { bucket: string; path: string; url: string } | null {
+  if (typeof u !== "string") return null;
+  const base = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/`;
+  if (!u.startsWith(base)) return null;
+  const m = u.slice(base.length).split(/[?#]/)[0].match(/^(public|sign)\/([\w-]+)\/(.+)$/);
+  if (!m) return null;
+  const path = decodeURIComponent(m[3]);
+  if (path.split("/").some((p) => p === ".." || p === "")) return null;
+  return { bucket: m[2], path, url: `${base}public/${m[2]}/${m[3]}` };
+}
+
+// Forma canônica (pública) de um link do Storage, ou null se não for do projeto
+export const canonicalStorageUrl = (u: unknown) => storageRef(u)?.url ?? null;
+
 // Usuário dono do token enviado pelo navegador
 export async function getUser(req: Request) {
   const token = req.headers.get("Authorization")?.replace("Bearer ", "");

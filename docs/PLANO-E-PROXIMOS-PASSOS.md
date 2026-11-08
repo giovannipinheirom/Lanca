@@ -903,3 +903,23 @@ estorno retira a ferramenta; dados de teste apagados depois).
 **Preferências do usuário observadas**: comunica em português; quer fidelidade ao sistema original dos vídeos
 ("não resumir nada"); prefere fazer ele mesmo alguns commits; quer o passo a passo detalhado (onde clicar)
 nas configurações de serviços externos.
+
+**Sessão 4 (08/11/2026) — início do plano "Lança + Low Ticket OS"**: o documento-mãe agora é o PDF
+"Plano — Lança + Low Ticket OS" (seções 1 a 14); resumo para o Claude em `CLAUDE.md`. Decisões do dono: plano de
+topo entre R$ 110 e 297 (nome a definir), mineração 2x por semana (padrão: segunda e quinta), plano anual no Pix,
+direção de arte da seção 12.2 aprovada. **A interface antiga não é mais referência**: só o back-end e a lógica das
+ferramentas ficam; todas as telas são refeitas pelas seções 12 e 13. Pasta ligada ao Git (`origin/main` sem
+diferença do zip).
+**F0 (branch `fase-f0-preparar`)**, migração `0013_preparar_venda.sql` (**não aplicada no banco real**):
+- Vídeo custa 8 créditos (só se ainda estiver no padrão de fábrica de 1 crédito); demo com `seedVersion 9`.
+- Bucket `generations` **privado**. O banco continua guardando o link público ("canônico"); o navegador recebe links
+  assinados de 12 h por um envoltório único (`src/lib/backend/signedStorage.ts`) que assina tudo o que o Backend
+  devolve e desfaz a troca em tudo o que é salvo, então nenhum link que expira vai para o banco. As Edge Functions
+  baixam arquivos do bucket com a chave de serviço (`storageRef`/`canonicalStorageUrl` em `_shared/supabase.ts`).
+- Leitura: dono, admin e fotos de influencer público (ou da cópia dele). Testes novos em `npm run test:sql`.
+- Imagens de páginas vão para o bucket público novo `page-assets` (a página publicada abre sem login). Páginas já
+  publicadas que usem imagens antigas do bucket `generations` vão perder essas imagens quando a 0013 for aplicada:
+  conferir antes no banco real (`select slug from pages where published and html like '%/generations/%'`).
+- Ainda com o dono, no painel: religar Confirm email, domínio próprio + Site URL, SMTP próprio, rodar
+  `docs/TESTES-PENDENTES.md` no site real e aplicar a 0013 + publicar as funções alteradas (`generate-influencer`,
+  `generate-page` e todas que usam `_shared/runner.ts`).

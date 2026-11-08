@@ -1,5 +1,6 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Backend, SessionUser } from "./types";
+import { withSignedStorage } from "./signedStorage";
 import type { LandingContent } from "../landing";
 import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CreditPack, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Provider, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
 
@@ -31,7 +32,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
   const toSession = (u: { id: string; email?: string } | null | undefined): SessionUser | null =>
     u ? { id: u.id, email: u.email ?? "" } : null;
 
-  return {
+  const backend: Backend = {
     mode: "supabase",
 
     async getSessionUser() {
@@ -167,8 +168,10 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       const bin = Uint8Array.from(atob(image.data), (c) => c.charCodeAt(0));
       const ext = image.mime.split("/")[1]?.replace("jpeg", "jpg") ?? "png";
       const path = `${await uid()}/${folder}/assets/${crypto.randomUUID()}.${ext}`;
-      must(await sb.storage.from("generations").upload(path, new Blob([bin], { type: image.mime }), { contentType: image.mime }));
-      return sb.storage.from("generations").getPublicUrl(path).data.publicUrl;
+      // Imagens de página vão para o bucket público (a página publicada abre sem login); o resto fica privado
+      const bucket = folder === "paginas" ? "page-assets" : "generations";
+      must(await sb.storage.from(bucket).upload(path, new Blob([bin], { type: image.mime }), { contentType: image.mime }));
+      return sb.storage.from(bucket).getPublicUrl(path).data.publicUrl;
     },
     async generatePage(req) {
       const res = await invoke<{ page: Page }>(sb, "generate-page", { action: "create", ...req });
@@ -368,4 +371,5 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       return `${url}/functions/v1/payment-webhook?provider=${provider}&token=SEU_WEBHOOK_TOKEN`;
     },
   };
+  return withSignedStorage(backend, sb, url);
 }

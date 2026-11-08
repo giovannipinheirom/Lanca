@@ -2,7 +2,7 @@
 // confere acesso e desconta créditos -> gera -> salva no Storage -> completa o registro.
 // Se algo falhar, devolve os créditos e apaga o registro.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
-import { adminClient, json, resolveApiKey } from "./supabase.ts";
+import { adminClient, json, resolveApiKey, storageRef } from "./supabase.ts";
 import { AiError, generateImage, generateJson, getModel, type Aspect, type InputImage } from "./ai.ts";
 
 export const ERRORS: Record<string, [number, string]> = {
@@ -38,10 +38,16 @@ function toBase64(buf: Uint8Array) {
 
 // Baixa uma imagem só de endereços confiáveis (evita usar o servidor para acessar qualquer URL)
 export async function fetchAllowedImage(url: string): Promise<InputImage> {
-  const storage = `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/`;
-  const allowed = url.startsWith(storage) || /^https:\/\/(i\.ytimg\.com|img\.youtube\.com)\/vi\/[\w-]{11}\//.test(url);
+  const ref = storageRef(url);
+  // Bucket privado: baixa com a chave de serviço (os caminhos têm UUID e não dá para adivinhar)
+  if (ref?.bucket === "generations") {
+    const { data, error } = await adminClient().storage.from("generations").download(ref.path);
+    if (error || !data) throw new AiError("Não foi possível carregar a imagem de referência.");
+    return { mime: (data.type || "image/jpeg").split(";")[0], data: toBase64(new Uint8Array(await data.arrayBuffer())) };
+  }
+  const allowed = !!ref || /^https:\/\/(i\.ytimg\.com|img\.youtube\.com)\/vi\/[\w-]{11}\//.test(url);
   if (!allowed) throw new AiError("Imagem de referência inválida.");
-  const r = await fetch(url);
+  const r = await fetch(ref?.url ?? url);
   if (!r.ok) throw new AiError("Não foi possível carregar a imagem de referência.");
   return { mime: (r.headers.get("content-type") ?? "image/jpeg").split(";")[0], data: toBase64(new Uint8Array(await r.arrayBuffer())) };
 }

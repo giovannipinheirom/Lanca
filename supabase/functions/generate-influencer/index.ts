@@ -2,12 +2,10 @@
 // { action: "create", model, name, niche, bio, age, gender, appearance, mode, refs: string[] } -> { influencer }   (sem custo; gera o DNA)
 // { action: "photo", model, influencer_id, tag, style, instructions?, product? } -> { generation }   (cobra 1 geração de Influencer IA; a foto entra na galeria)
 // { action: "clone", influencer_id } -> { influencer }   (copia um influencer pronto da plataforma; sem custo)
-import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
+import { adminClient, canonicalStorageUrl, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
 import { AiError, generateJson, getModel, type InputImage } from "../_shared/ai.ts";
 import { errorResponse, fetchAllowedImage, requireAccess, runImageGeneration } from "../_shared/runner.ts";
 import { cleanIdentity, DNA_SYSTEM, dnaUser, photoPrompt, SHOT_TYPES } from "../_shared/influencer.ts";
-
-const storageBase = () => `${Deno.env.get("SUPABASE_URL")}/storage/v1/object/public/`;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -19,7 +17,7 @@ Deno.serve(async (req) => {
   if (body.action === "create") {
     const identity = cleanIdentity(body);
     if (!identity.name) return json({ error: "Dê um nome ao influencer" }, 400);
-    const refs = (Array.isArray(body.refs) ? body.refs : []).map(String).filter((u: string) => u.startsWith(storageBase())).slice(0, 4);
+    const refs = (Array.isArray(body.refs) ? body.refs : []).map(canonicalStorageUrl).filter(Boolean).slice(0, 4) as string[];
     if (identity.mode !== "describe" && !refs.length) return json({ error: "Envie pelo menos uma foto de referência" }, 400);
     if (identity.mode === "describe" && !identity.appearance) return json({ error: "Descreva a aparência do influencer" }, 400);
     try {
