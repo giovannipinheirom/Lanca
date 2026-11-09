@@ -219,57 +219,6 @@ export default function Landing() {
 
       {show && (
         <>
-          {/* Dor: lista numerada, sem ícones decorativos */}
-          <section className="border-t border-line">
-            <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-              <h2 className="font-display text-3xl font-bold md:text-4xl">{c.pain_title}</h2>
-              <ol className="divide-y divide-line border-y border-line">
-                {c.pains.map((p, i) => (
-                  <li key={i} className="flex gap-5 py-4 text-lg">
-                    <span className="font-mono text-sm text-muted tabular">{String(i + 1).padStart(2, "0")}</span>
-                    <span>{p}</span>
-                  </li>
-                ))}
-              </ol>
-            </Reveal>
-          </section>
-
-          {/* Método: o trilho com os portões (o diferencial do produto) */}
-          <section id="metodo" className="scroll-mt-14 border-t border-line">
-            <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-              <p className="font-mono text-xs text-muted">{c.mechanism_name}</p>
-              <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">{c.mechanism_title}</h2>
-              <p className="mt-5 max-w-3xl text-lg text-muted">{c.mechanism_text}</p>
-              <div className="mt-14"><MethodRail /></div>
-            </Reveal>
-          </section>
-
-          {/* Três passos */}
-          <section className="border-t border-line">
-            <div className="mx-auto grid max-w-6xl gap-px bg-line md:grid-cols-3">
-              {c.steps.map((s, i) => (
-                <Reveal key={i} delay={i * 0.12} className="bg-bg px-6 py-12">
-                  <p className="font-mono text-sm text-primary-ink tabular">{String(i + 1).padStart(2, "0")}</p>
-                  <h3 className="mt-3 font-display text-2xl font-bold">{s.title}</h3>
-                  <p className="mt-2 text-base text-muted">{s.text}</p>
-                </Reveal>
-              ))}
-            </div>
-          </section>
-
-          {c.show_tools && (
-            <section id="ferramentas" className="scroll-mt-14 border-t border-line">
-              <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-                <p className="font-mono text-xs text-muted uppercase">Ferramentas de IA</p>
-                <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
-                <p className="mt-4 max-w-2xl text-lg text-muted">Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar.</p>
-                <div className="mt-12">
-                  <ToolReels reduced={reduced} items={live.map((id) => { const t = tools.find((x) => x.id === id)!; return { id, name: t.name, description: t.description }; })} />
-                </div>
-              </Reveal>
-            </section>
-          )}
-
           {/* Dois blocos lado a lado: Criativos e Páginas, com peças reais da plataforma */}
           <section className="border-t border-line">
             <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
@@ -288,6 +237,32 @@ export default function Landing() {
               </div>
               <div className="mt-12"><CreativeMarquee reduced={reduced} /></div>
             </Reveal>
+          </section>
+
+          {c.show_tools && (
+            <section id="ferramentas" className="scroll-mt-14 border-t border-line">
+              <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+                <p className="font-mono text-xs text-muted uppercase">Ferramentas de IA</p>
+                <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
+                <p className="mt-4 max-w-2xl text-lg text-muted">Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar.</p>
+                <div className="mt-12">
+                  <ToolReels reduced={reduced} items={live.map((id) => { const t = tools.find((x) => x.id === id)!; return { id, name: t.name, description: t.description }; })} />
+                </div>
+              </Reveal>
+            </section>
+          )}
+
+          {/* Três passos */}
+          <section className="border-t border-line">
+            <div className="mx-auto grid max-w-6xl gap-px bg-line md:grid-cols-3">
+              {c.steps.map((s, i) => (
+                <Reveal key={i} delay={i * 0.12} className="bg-bg px-6 py-12">
+                  <p className="font-mono text-sm text-primary-ink tabular">{String(i + 1).padStart(2, "0")}</p>
+                  <h3 className="mt-3 font-display text-2xl font-bold">{s.title}</h3>
+                  <p className="mt-2 text-base text-muted">{s.text}</p>
+                </Reveal>
+              ))}
+            </div>
           </section>
 
           {sellable.length > 0 && (
@@ -320,6 +295,31 @@ export default function Landing() {
               </Reveal>
             </section>
           )}
+
+          {/* Dor e método ficam no fim (pedido de 09/11/2026): antes vêm o produto funcionando, os criativos e as ferramentas */}
+          <section className="border-t border-line">
+            <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+              <h2 className="font-display text-3xl font-bold md:text-4xl">{c.pain_title}</h2>
+              <ol className="divide-y divide-line border-y border-line">
+                {c.pains.map((p, i) => (
+                  <li key={i} className="flex gap-5 py-4 text-lg">
+                    <span className="font-mono text-sm text-muted tabular">{String(i + 1).padStart(2, "0")}</span>
+                    <span>{p}</span>
+                  </li>
+                ))}
+              </ol>
+            </Reveal>
+          </section>
+
+          {/* Método: o trilho com os portões (o diferencial do produto) */}
+          <section id="metodo" className="scroll-mt-14 border-t border-line">
+            <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <p className="font-mono text-xs text-muted">{c.mechanism_name}</p>
+              <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">{c.mechanism_title}</h2>
+              <p className="mt-5 max-w-3xl text-lg text-muted">{c.mechanism_text}</p>
+              <div className="mt-14"><MethodRail /></div>
+            </Reveal>
+          </section>
 
           <section className="border-t border-line">
             <Reveal className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
