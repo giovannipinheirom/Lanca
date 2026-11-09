@@ -1031,3 +1031,15 @@ novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Rote
 - Testes: 7 novos de banco (157 no total) e 5 unitários do Stripe (27 no total). Conferido no navegador (demo):
   landing (lança fechada e aberta, trilho, planos), radar 3D, Privacidade, consentimento de rosto como cliente,
   atalhos, Configurações e Login.
+
+### 09/11/2026 — Landing do estudo de caso, primeira mineração e radar como instrumento
+- Estudo de caso das dores do produtor low ticket (doc no Claude Docs). Landing: headline "Saiba se a oferta paga a
+  conta antes de queimar o próximo real", Método dos Portões reescrito e só dois planos (Básico como "Essencial" e
+  Pro), escolhidos em Administração > Landing page (`plan_ids`, `plan_labels`, `landingPlans()`).
+- Primeira mineração em produção (08/11, 6 ofertas). Código publicado no repositório `Lanca` (main) e na Vercel.
+- Correção: textos `sr-only` esticavam a página além da janela (rolagem dupla); a área de rolagem agora é `relative`.
+- Branch `fase-d3-radar-instrumento`: o radar troca a tabela e os três cartões por um painel de sinal (seções 12 e
+  13): linha de leitura em mono, cada oferta com sinal em uma palavra (`radarSignal`: subindo, caindo, estável,
+  nova, sumiu, em teste, 1ª leitura), histórico, medidor de marcas (`meterFill`) e fatos só quando existem; o
+  laranja acende só em "subindo" e "nova"; ações (Modelar, Biblioteca) aparecem no foco ou ao passar o mouse; o
+  gráfico só aparece a partir da 2ª mineração; próxima leitura prevista (`nextMiningDate`, segunda e quinta).

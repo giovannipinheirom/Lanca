@@ -277,3 +277,54 @@ export function radarSummary(offers: RadarOffer[]) {
     gone: offers.filter((o) => o.sumiu).length,
   };
 }
+
+// ---- Painel de sinal (radar como instrumento) ----
+
+export type SignalKind = "subindo" | "caindo" | "estavel" | "nova" | "sumiu" | "em_teste" | "primeira";
+
+export interface Signal {
+  kind: SignalKind;
+  label: string;
+  hint: string;
+  hot: boolean; // pinta de laranja (o destaque só aparece quando significa algo)
+}
+
+/** Limite de variação, em %, para chamar de subindo ou caindo desde a mineração anterior. */
+export const SIGNAL_STEP_PCT = 20;
+/** Fração de anúncios com menos de 14 dias a partir da qual a página parece estar testando criativos. */
+export const TESTING_SHARE = 0.5;
+
+/** Leitura de uma oferta do radar em uma palavra. Só usa o que foi medido; "em teste" é hipótese e diz isso. */
+export function radarSignal(o: RadarOffer): Signal {
+  if (o.sumiu) return { kind: "sumiu", label: "sumiu", hint: "Não apareceu na última mineração.", hot: false };
+  if (o.nova) return { kind: "nova", label: "nova", hint: "Entrou no radar na última mineração.", hot: true };
+  if (o.variacao != null) {
+    const pct = o.variacao_pct ?? (o.variacao > 0 ? Infinity : o.variacao < 0 ? -Infinity : 0);
+    if (pct >= SIGNAL_STEP_PCT) return { kind: "subindo", label: "subindo", hint: `Subiu ${SIGNAL_STEP_PCT}% ou mais desde a mineração anterior.`, hot: true };
+    if (pct <= -SIGNAL_STEP_PCT) return { kind: "caindo", label: "caindo", hint: `Caiu ${SIGNAL_STEP_PCT}% ou mais desde a mineração anterior.`, hot: false };
+    return { kind: "estavel", label: "estável", hint: `Variou menos de ${SIGNAL_STEP_PCT}% desde a mineração anterior.`, hot: false };
+  }
+  if (o.variantes_14d != null && o.anuncios_ativos > 0 && o.variantes_14d / o.anuncios_ativos >= TESTING_SHARE) {
+    return { kind: "em_teste", label: "em teste", hint: "Hipótese: metade ou mais dos anúncios tem menos de 14 dias, sinal de teste de criativos.", hot: false };
+  }
+  return { kind: "primeira", label: "1ª leitura", hint: "Só uma mineração até agora; a variação aparece na próxima.", hot: false };
+}
+
+/**
+ * Quantas marcas do medidor acendem. Escala por raiz quadrada, para uma oferta pequena não sumir ao lado de
+ * uma grande; qualquer valor acima de zero acende ao menos uma marca.
+ */
+export function meterFill(value: number, max: number, ticks: number): number {
+  if (value <= 0 || max <= 0 || ticks <= 0) return 0;
+  return Math.min(ticks, Math.max(1, Math.round(ticks * Math.sqrt(Math.min(value, max) / max))));
+}
+
+/** Próxima mineração prevista: a segunda ou quinta-feira seguinte à última leitura (AAAA-MM-DD). */
+export function nextMiningDate(last: string, days: number[] = [1, 4]): string {
+  const d = new Date(`${last}T12:00:00`);
+  for (let i = 1; i <= 7; i++) {
+    d.setDate(d.getDate() + 1);
+    if (days.includes(d.getDay())) return isoDate(d);
+  }
+  return isoDate(d);
+}

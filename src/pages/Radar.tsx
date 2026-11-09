@@ -1,15 +1,16 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { ArrowUpRight, Info, Lock } from "lucide-react";
+import { Info, Lock } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import {
-  fmtDay, isoDate, METRIC_LABEL, periodChange, radarSeries, radarSummary,
+  fmtDay, isoDate, METRIC_LABEL, nextMiningDate, periodChange, radarSeries, radarSummary,
   type RadarMetric, type RadarOffer, type RadarSnapshot, type RadarStatus,
 } from "../lib/radar";
 import { cn, errorMessage, formatMoney } from "../lib/utils";
-import { Badge, Button, Card, EmptyState, Input, Metric, PageHeader, Select, Spinner } from "../components/ui";
+import { Button, Card, EmptyState, Input, PageHeader, Select, Spinner } from "../components/ui";
+import { RadarBoard } from "../components/RadarBoard";
 import { RadarChart } from "../components/RadarChart";
 import { useRadarAccess } from "../state/useRadarAccess";
 
@@ -34,8 +35,38 @@ const PERIODS = [
 
 
 const signed = (n: number | null | undefined) => (n == null ? "—" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("pt-BR")}`);
-const signedPct = (n: number | null | undefined) => (n == null ? "" : `${n > 0 ? "+" : n < 0 ? "−" : ""}${Math.abs(n).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`);
 
+
+const short = (d: string) => fmtDay(d, { weekday: "short", day: "2-digit", month: "2-digit" });
+
+function Cell({ k, children }: { k: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0 py-3 sm:pr-6">
+      <dt className="font-mono text-xs tracking-wide text-muted uppercase">{k}</dt>
+      <dd className="mt-1 truncate font-mono text-sm tabular">{children}</dd>
+    </div>
+  );
+}
+
+// Linha de leitura do instrumento: o que a última mineração disse, em mono (no lugar dos cartões de métrica)
+function Readout({ count, runs, last, summary }: { count: number; runs: number; last: string | null; summary: ReturnType<typeof radarSummary> }) {
+  return (
+    <dl className="grid grid-cols-2 gap-x-6 border-y border-line sm:flex sm:flex-wrap sm:gap-x-0 sm:divide-x sm:divide-line sm:[&>div+div]:pl-6">
+      <Cell k="Ofertas">{count}</Cell>
+      <Cell k="Minerações">{runs}</Cell>
+      {runs > 1 ? (
+        <>
+          <Cell k="Maior alta">{summary.top ? <span className="text-primary-ink">{summary.top.oferta} {signed(summary.top.variacao)}</span> : "nenhuma subiu"}</Cell>
+          <Cell k="Entraram">{summary.entered}</Cell>
+          <Cell k="Caíram >50%">{summary.fell}{summary.gone ? ` · ${summary.gone} ${summary.gone === 1 ? "sumiu" : "sumiram"}` : ""}</Cell>
+        </>
+      ) : (
+        <Cell k="Variação">na 2ª mineração</Cell>
+      )}
+      {last && <Cell k="Próxima leitura"><span className="inline-block first-letter:uppercase">{short(nextMiningDate(last))}</span></Cell>}
+    </dl>
+  );
+}
 
 function UpdatedStamp({ status }: { status: RadarStatus | null }) {
   return (
@@ -154,6 +185,10 @@ export default function Radar() {
 
   const series = useMemo(() => radarSeries(snaps, metric, chartKeys, from), [snaps, metric, chartKeys, from]);
   const summary = useMemo(() => radarSummary(visible), [visible]);
+  const runs = useMemo(() => new Set(snaps.map((s) => s.data)).size, [snaps]);
+  const hasChart = series.dates.length > 1;
+  // Histórico de cada faixa do painel: anúncios ativos de todas as ofertas visíveis
+  const boardSeries = useMemo(() => radarSeries(snaps, "anuncios_ativos", visible.map((o) => o.offer_key), from), [snaps, visible, from]);
   const highlight = focus ?? summary.top?.offer_key ?? null;
 
   function toggle(key: string) {
@@ -178,22 +213,7 @@ export default function Radar() {
         <EmptyState icon={<Info className="size-5" />} title="Nenhuma mineração ainda" text="O radar aparece aqui depois que o admin sobe o primeiro CSV em Administração > Mineração." />
       ) : (
         <div className="space-y-6">
-          <p className="flex items-start gap-2 rounded-[var(--radius-control)] border border-line bg-surface-2 px-3 py-2 text-sm text-muted">
-            <Info className="mt-0.5 size-4 shrink-0" />
-            A contagem é um mínimo (só o que carregou na Biblioteca de Anúncios). É sinal de escala, não prova de venda.
-          </p>
-
-          <Card className="grid grid-cols-1 gap-px overflow-hidden bg-line sm:grid-cols-3">
-            <div className="bg-surface p-5">
-              <Metric
-                label="Maior alta desde a mineração anterior"
-                value={summary.top ? <span className="text-primary-ink">{signed(summary.top.variacao)}</span> : "—"}
-                detail={summary.top ? `${summary.top.oferta} · ${signedPct(summary.top.variacao_pct) || "nova"}` : "Nenhuma oferta subiu"}
-              />
-            </div>
-            <div className="bg-surface p-5"><Metric label="Entraram no radar" value={summary.entered} detail="apareceram na última mineração" /></div>
-            <div className="bg-surface p-5"><Metric label="Caíram mais de 50%" value={summary.fell} detail={`${summary.gone} ${summary.gone === 1 ? "sumiu" : "sumiram"} da última leitura`} /></div>
-          </Card>
+          <Readout count={visible.length} runs={runs} last={status?.last_date ?? null} summary={summary} />
 
           <div className="flex flex-wrap items-end gap-2">
             <Select aria-label="Nicho" value={nicho} onChange={(e) => setNicho(e.target.value)} className="w-auto min-w-40">
@@ -203,118 +223,59 @@ export default function Radar() {
             <Select aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-auto">
               {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
             </Select>
-            <Select aria-label="Eixo vertical" value={metric} onChange={(e) => setMetric(e.target.value as RadarMetric)} className="w-auto">
-              {(Object.keys(METRIC_LABEL) as RadarMetric[]).map((m) => <option key={m} value={m}>{METRIC_LABEL[m]}</option>)}
-            </Select>
+            {hasChart && (
+              <Select aria-label="Eixo vertical" value={metric} onChange={(e) => setMetric(e.target.value as RadarMetric)} className="w-auto">
+                {(Object.keys(METRIC_LABEL) as RadarMetric[]).map((m) => <option key={m} value={m}>{METRIC_LABEL[m]}</option>)}
+              </Select>
+            )}
             <Input aria-label="Buscar oferta" placeholder="Buscar oferta ou anunciante" value={q} onChange={(e) => setQ(e.target.value)} className="w-auto min-w-56 flex-1 sm:flex-none" />
             {picked && <Button variant="ghost" size="sm" onClick={() => setPicked(null)}>Voltar às que mais subiram</Button>}
           </div>
 
-          <Card className="p-4 md:p-5">
-            <div className="mb-2 flex items-baseline justify-between gap-3">
-              <p className="text-sm font-medium">{METRIC_LABEL[metric]} por mineração</p>
-              <div className="flex items-center gap-3">
-                <p className="hidden font-mono text-xs text-muted sm:block">{chartKeys.length} de {visible.length} ofertas</p>
-                <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Vista do gráfico">
-                  {(["2d", "3d"] as const).map((v) => (
-                    <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v === "3d" && !webgl} title={v === "3d" && !webgl ? "Este aparelho não tem WebGL" : undefined}
-                      className={cn("h-7 rounded-[3px] px-2.5 font-mono text-xs uppercase disabled:opacity-40", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{v}</button>
-                  ))}
+          {/* Gráfico só com duas minerações ou mais: com uma, seria um ponto solto */}
+          {hasChart && (
+            <Card className="p-4 md:p-5">
+              <div className="mb-2 flex items-baseline justify-between gap-3">
+                <p className="text-sm font-medium">{METRIC_LABEL[metric]} por mineração</p>
+                <div className="flex items-center gap-3">
+                  <p className="hidden font-mono text-xs text-muted sm:block">{chartKeys.length} de {visible.length} ofertas · marque pelo número</p>
+                  <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Vista do gráfico">
+                    {(["2d", "3d"] as const).map((v) => (
+                      <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v === "3d" && !webgl} title={v === "3d" && !webgl ? "Este aparelho não tem WebGL" : undefined}
+                        className={cn("h-7 rounded-[3px] px-2.5 font-mono text-xs uppercase disabled:opacity-40", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{v}</button>
+                    ))}
+                  </div>
                 </div>
               </div>
-            </div>
-            {series.dates.length && view === "3d" && webgl ? (
-              <Suspense fallback={<div className="flex h-[340px] items-center justify-center"><Spinner /></div>}>
-                <RadarRibbons series={series} focus={highlight} onFocus={setFocus} label={`Vista 3D de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na tabela abaixo.`} />
-              </Suspense>
-            ) : series.dates.length ? (
-              <RadarChart
-                series={series}
-                focus={highlight}
-                onFocus={setFocus}
-                label={`Gráfico de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na tabela abaixo.`}
-              />
-            ) : (
-              <p className="py-16 text-center text-sm text-muted">Sem leituras nesse período.</p>
-            )}
-          </Card>
+              {view === "3d" && webgl ? (
+                <Suspense fallback={<div className="flex h-[340px] items-center justify-center"><Spinner /></div>}>
+                  <RadarRibbons series={series} focus={highlight} onFocus={setFocus} label={`Vista 3D de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`} />
+                </Suspense>
+              ) : (
+                <RadarChart
+                  series={series}
+                  focus={highlight}
+                  onFocus={setFocus}
+                  label={`Gráfico de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`}
+                />
+              )}
+            </Card>
+          )}
 
-          <Card className="overflow-hidden">
-            <div className="overflow-x-auto scroll-thin">
-              <table className="w-full min-w-[1000px] text-sm">
-                <caption className="sr-only">Ofertas do radar, da que mais subiu para a que menos subiu</caption>
-                <thead className="border-b border-line text-left text-muted">
-                  <tr>
-                    <th className="w-10 px-3 py-2.5 font-normal"><span className="sr-only">No gráfico</span></th>
-                    <th className="px-3 py-2.5 font-normal">Oferta</th>
-                    <th className="px-3 py-2.5 font-normal">Nicho</th>
-                    <th className="px-3 py-2.5 text-right font-normal">Ativos</th>
-                    <th className="px-3 py-2.5 text-right font-normal">Desde a anterior</th>
-                    <th className="px-3 py-2.5 text-right font-normal">No período</th>
-                    <th className="px-3 py-2.5 text-right font-normal">Famílias</th>
-                    <th className="px-3 py-2.5 text-right font-normal">Preço</th>
-                    <th className="px-3 py-2.5 text-right font-normal">Idade</th>
-                    <th className="px-3 py-2.5 font-normal"><span className="sr-only">Criar oferta</span></th>
-                    <th className="px-3 py-2.5 font-normal"><span className="sr-only">Biblioteca</span></th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-line">
-                  {visible.map((o) => {
-                    const p = change.get(o.offer_key);
-                    const on = chartKeys.includes(o.offer_key);
-                    return (
-                      <tr
-                        key={o.offer_key}
-                        onPointerEnter={() => on && setFocus(o.offer_key)}
-                        onPointerLeave={() => setFocus(null)}
-                        className={cn("hover:bg-surface-2/60", o.sumiu && "text-muted", highlight === o.offer_key && on && "bg-primary/5")}
-                      >
-                        <td className="px-3 py-2.5">
-                          <input
-                            type="checkbox"
-                            checked={on}
-                            onChange={() => toggle(o.offer_key)}
-                            aria-label={`Mostrar ${o.oferta} no gráfico`}
-                            className="size-4 accent-[var(--primary)]"
-                          />
-                        </td>
-                        <td className="max-w-72 px-3 py-2.5">
-                          <div className="flex items-center gap-2">
-                            <span className="truncate font-medium">{o.oferta}</span>
-                            {o.nova && <Badge tone="brand">nova</Badge>}
-                            {o.sumiu && <Badge>sumiu</Badge>}
-                          </div>
-                          <p className="truncate text-muted">{o.anunciante}</p>
-                        </td>
-                        <td className="px-3 py-2.5 text-muted">{o.nicho || "—"}</td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular">{o.anuncios_ativos.toLocaleString("pt-BR")}</td>
-                        <td className={cn("px-3 py-2.5 text-right font-mono tabular", (o.variacao ?? 0) > 0 && "text-primary-ink")}>
-                          {signed(o.variacao)} <span className="text-muted">{signedPct(o.variacao_pct)}</span>
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular">
-                          {p && p.first !== p.last ? <>{signed(p.delta)} <span className="text-muted">{signedPct(p.pct)}</span></> : "—"}
-                        </td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular">{o.familias_vivas ?? "—"}</td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular">{o.preco == null ? "—" : formatMoney(Math.round(o.preco * 100))}</td>
-                        <td className="px-3 py-2.5 text-right font-mono tabular">{o.idade_dias == null ? "—" : `${o.idade_dias} d`}</td>
-                        <td className="px-3 py-2.5 text-right">
-                          <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => startFromRadar(o)}>
-                            Usar como base
-                          </Button>
-                        </td>
-                        <td className="px-3 py-2.5">
-                          <a href={o.link_ad_library} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 whitespace-nowrap text-primary-ink hover:underline">
-                            Biblioteca <ArrowUpRight className="size-3.5" />
-                          </a>
-                        </td>
-                      </tr>
-                    );
-                  })}
-                </tbody>
-              </table>
-            </div>
-            {visible.length === 0 && <p className="p-6 text-sm text-muted">Nenhuma oferta com esses filtros.</p>}
-          </Card>
+          <RadarBoard
+            offers={visible}
+            series={boardSeries}
+            period={change}
+            chartKeys={chartKeys}
+            showChartToggle={hasChart}
+            highlight={highlight}
+            basing={basing}
+            onToggle={toggle}
+            onFocus={setFocus}
+            onBase={startFromRadar}
+          />
+          {visible.length === 0 && <p className="text-sm text-muted">Nenhuma oferta com esses filtros.</p>}
+          <p className="font-mono text-xs text-muted">A contagem é um mínimo (só o que carregou na Biblioteca de Anúncios). É sinal de escala, não prova de venda.</p>
         </div>
       )}
     </div>
