@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { CornerDownLeft, Search } from "lucide-react";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { cn } from "../../lib/utils";
@@ -33,6 +33,7 @@ export function CommandPalette({ open, onClose, onNewOffer }: { open: boolean; o
       { id: "inicio", group: "Ir para", label: "Início", keywords: "dashboard painel", run: go("/") },
       { id: "ofertas", group: "Ir para", label: "Minhas ofertas", keywords: "oferta fase portão dna", run: go("/ofertas") },
       { id: "radar", group: "Ir para", label: "Radar de ofertas", keywords: "ofertas escalando mineração biblioteca de anúncios", run: go("/radar") },
+      { id: "aprendizados", group: "Ir para", label: "Aprendizados", keywords: "padrões pós-mortem lições", run: go("/aprendizados") },
       { id: "biblioteca", group: "Ir para", label: "Biblioteca", keywords: "salvos projetos", run: go("/biblioteca") },
       { id: "plano", group: "Ir para", label: "Plano e créditos", keywords: "assinatura recarga saldo", run: go("/configuracoes?aba=plano") },
       { id: "chaves", group: "Ir para", label: "Chaves de API", keywords: "byok openai google", run: go("/configuracoes?aba=api") },
@@ -48,7 +49,7 @@ export function CommandPalette({ open, onClose, onNewOffer }: { open: boolean; o
       { id: "tema", group: "Ações", label: theme === "dark" ? "Usar tema claro" : "Usar tema escuro", keywords: "tema modo escuro claro", run: () => setTheme(theme === "dark" ? "light" : "dark") },
       { id: "sair", group: "Ações", label: "Sair da conta", keywords: "logout", run: () => { backend.signOut(); } },
     ];
-    if (profile?.role === "admin") list.splice(8, 0, { id: "admin", group: "Ir para", label: "Administração", keywords: "admin clientes planos", run: go("/admin") });
+    if (profile?.role === "admin") list.splice(9, 0, { id: "admin", group: "Ir para", label: "Administração", keywords: "admin clientes planos", run: go("/admin") });
     return list;
   }, [navigate, profile?.role, theme, setTheme, toolById, onNewOffer]);
 

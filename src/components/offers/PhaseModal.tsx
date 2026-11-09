@@ -24,7 +24,7 @@ export function PhaseModal({ offer, open, onClose, onMoved, initialTo }: {
   useEffect(() => {
     if (open) { setTo(initialTo ?? nextPhase(offer.fase) ?? "encerrada"); setNote(""); }
   }, [open, offer.fase, initialTo]);
-  useEffect(() => setChecks(gate ? gate.items.map((i) => ({ ...i, ok: false })) : []), [gate]);
+  useEffect(() => setChecks(gate ? gate.items.map((i) => ({ ...i, ok: gate.id === "G3" ? !!offer.prelaunch?.items?.[i.id]?.ok : false })) : []), [gate, offer.prelaunch]);
 
   const advice = gateAdvice(checks);
   // Encerrar antes da Decisão (matar cedo) não tem portão, mas o motivo fica obrigatório no histórico

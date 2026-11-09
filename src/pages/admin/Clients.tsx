@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Search, Users } from "lucide-react";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import type { AdminUser } from "../../lib/types";

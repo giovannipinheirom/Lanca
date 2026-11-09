@@ -976,3 +976,34 @@ no banco real**).
   "Usar como base" em cada linha do radar, bloco Ofertas no Início, item no menu e "Nova oferta" na paleta.
   O título do card continua no cabeçalho da oferta (View Transitions). Conferido no navegador (demo).
 - Falta: as abas Análise, Criação, Pré-lançamento, Resultados, Decisões e Pós-mortem chegam com F3 a F6.
+
+**F3 a F6 — as abas da oferta (branch `fase-f3-a-f6`, a partir da F2)**, migrações `0017_conhecimento`,
+`0018_analise`, `0019_resultados` e `0020_aprendizado` (**nenhuma aplicada no banco real**) e três Edge Functions
+novas (**não publicadas**): `analyze-offer`, `build-offer` e `advise`.
+- Ações de IA do método (análise, modelagem, consultor) em `tools` com `kind = 'action'`: passam por
+  `start_generation` (cobrança e estorno), 1 crédito cada, não aparecem como ferramenta. Análise e modelagem do
+  Básico para cima; consultor do Premium para cima (seção 8). Custo e liga/desliga em Administração > Base de
+  conhecimento.
+- F3: `_shared/offerContext.ts` monta o contexto da oferta (DNA, padrões do cliente e globais, base de conhecimento)
+  e liga a geração à oferta (`offer_id`) e à hipótese. As 9 ferramentas passam a oferta; no navegador, a "oferta
+  ativa" (`state/activeOffer.ts` + envoltório em `lib/backend/index.ts`) injeta `offer_id`/`hypothesis` sozinha
+  quando a ferramenta é aberta com `?oferta=<id>` (banner com a hipótese). O Robô de Copy já abre com o briefing do
+  DNA. `knowledge_docs` com 3 textos iniciais do método (**substituir pelo conteúdo das skills do OS**, conferindo
+  LICENSE/PROVENANCE de cada uma) e `hypotheses`.
+- F4: aba Análise (desmonte com etiquetas VISTO / INFERIDO / FALTA DADO, G1, confiança) e Modelagem com IA dentro da
+  aba DNA (proposta + Offer Gate G2, "Aplicar ao DNA" para revisar e salvar).
+- F5: `supabase/functions/_shared/economics.ts` (seção 14.8; o mesmo arquivo no app e no servidor, testado) e
+  `src/lib/metricsCsv.ts` (CSV do Gerenciador e da Utmify com reconhecimento das colunas em português/inglês,
+  números brasileiros, mapeamento corrigível). Abas Pré-lançamento (G3 salvo, pré-marca o modal), Resultados (testes,
+  upload com upsert, métricas, lucro, por anúncio) e Decisões (consultor; sem dados suficientes responde "coletar mais
+  dados" sem chamar a IA e sem cobrar; confiança < 50% vira coletar dados; decisão do cliente também).
+  Parâmetros novos na economia da oferta: taxa %, taxa fixa, imposto, margem, mínimo de vendas e de gasto.
+- F6: aba Pós-mortem (G5; cada linha de "funcionou"/"falhou" vira padrão) e tela Aprendizados (padrões do cliente e
+  globais do admin, liga/desliga). Os padrões ligados entram nos prompts.
+- `useApp` saiu de `state/app.tsx` para `state/appContext.ts` (acaba o erro "useApp fora do AppProvider" na recarga
+  a quente). Lint agora sem nenhum aviso.
+- Testes: 22 de banco novos (150 no total) e 13 unitários novos (22 no total). Conferido no navegador (demo): análise,
+  modelagem, criativo gerado com a oferta e a hipótese, CSV do Gerenciador → métricas (conferidas à mão), consultor,
+  pós-mortem → padrões; 8 abas sem rolagem lateral no celular.
+- Para ligar de verdade: aplicar 0013 a 0020, publicar `analyze-offer`, `build-offer`, `advise` e todas as funções
+  que usam `_shared/runner.ts` ou `offerContext.ts`, e testar uma análise e um consultor com a chave real.

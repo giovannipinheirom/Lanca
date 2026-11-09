@@ -1,29 +1,9 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { backend, type SessionUser } from "../lib/backend";
+import { AppCtx, type AppState, type Theme } from "./appContext";
 import { seedBranding } from "../lib/backend/seed";
 import { setAvailableProviders } from "./models";
-import type { Branding, CreditPack, Plan, Profile, Tool, ToolAccess, ToolId } from "../lib/types";
-
-type Theme = "light" | "dark";
-
-interface AppState {
-  ready: boolean;
-  user: SessionUser | null;
-  profile: Profile | null;
-  plan: Plan | null;
-  branding: Branding;
-  tools: Tool[];
-  plans: Plan[];
-  creditPacks: CreditPack[];
-  access: Record<string, ToolAccess>;
-  theme: Theme;
-  setTheme: (t: Theme) => void;
-  refresh: () => Promise<void>;
-  refreshBranding: () => Promise<void>;
-  toolById: (id: ToolId) => Tool | undefined;
-}
-
-const Ctx = createContext<AppState | null>(null);
+import type { Branding, CreditPack, Plan, Profile, Tool, ToolAccess } from "../lib/types";
 
 function readTheme(): Theme {
   try {
@@ -132,11 +112,6 @@ export function AppProvider({ children }: { children: ReactNode }) {
     toolById: (id) => tools.find((t) => t.id === id),
   }), [ready, user, profile, branding, tools, plans, creditPacks, access, theme, refresh, refreshBranding]);
 
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }
 
-export function useApp() {
-  const v = useContext(Ctx);
-  if (!v) throw new Error("useApp fora do AppProvider");
-  return v;
-}

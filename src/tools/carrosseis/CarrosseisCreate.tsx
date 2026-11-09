@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { ArrowLeft, Copy as CopyIcon, FilePlus2, Layers, MoreVertical, PenLine, Sparkles, Trash2, Wand2 } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";

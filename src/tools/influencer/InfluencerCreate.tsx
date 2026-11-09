@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Blend, Bot, Film, Library, PenLine, Plus, Sparkles, Upload, UserRound, Users } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";

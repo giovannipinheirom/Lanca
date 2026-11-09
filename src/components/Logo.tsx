@@ -1,4 +1,4 @@
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { cn } from "../lib/utils";
 import { BoltIcon } from "./BoltIcon";
 

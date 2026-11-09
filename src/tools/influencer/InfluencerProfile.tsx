@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, Copy as CopyIcon, Download, Film, Globe, Images, Layers, Palette, Plus, Square, Star, Trash2 } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { creditsLabel } from "../../lib/offers";
 import { backend } from "../../lib/backend";
 import { downloadFile } from "../../lib/images";

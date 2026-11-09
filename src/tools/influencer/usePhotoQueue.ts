@@ -1,7 +1,7 @@
 import { useCallback, useRef, useState } from "react";
 import { toast } from "sonner";
 import { useNavigate } from "react-router-dom";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { GenerationError, type InputImage } from "../../lib/types";

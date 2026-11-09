@@ -40,7 +40,11 @@ import type {
 } from "../types";
 import type { LandingContent } from "../landing";
 import type { GateCheck, GateId, OfferPhase } from "../offerMethod";
-import type { Offer, OfferEvent, OfferPatch, OfferRadarRef } from "../types";
+import type {
+  Experiment, ExperimentMetric, Hypothesis, KnowledgeDoc, MethodAction, Offer, OfferDecision, OfferEvent, OfferPatch, OfferRadarRef,
+  Pattern, Postmortem,
+} from "../types";
+import type { MetricRow, Metrics } from "../economics";
 import type { MiningRun, RadarOffer, RadarRow, RadarSnapshot, RadarStatus } from "../radar";
 
 export interface SessionUser {
@@ -73,7 +77,7 @@ export interface Backend {
   availableProviders(): Promise<Provider[]>;
 
   // Gerações e Biblioteca
-  listMyGenerations(opts?: { tool?: ToolId; savedOnly?: boolean; limit?: number }): Promise<Generation[]>;
+  listMyGenerations(opts?: { tool?: ToolId; savedOnly?: boolean; limit?: number; offerId?: string }): Promise<Generation[]>;
   updateGeneration(id: string, patch: { title?: string; saved?: boolean; hidden?: boolean }): Promise<void>;
 
   // Criativos (Fase 2)
@@ -176,4 +180,37 @@ export interface Backend {
   updateOffer(id: string, patch: OfferPatch): Promise<Offer>;
   moveOfferPhase(id: string, to: OfferPhase, gate: GateId | null, checklist: GateCheck[], note: string): Promise<Offer>;
   listOfferEvents(offerId: string): Promise<OfferEvent[]>;
+
+  // F3: ferramentas com a oferta, hipóteses e base de conhecimento
+  listMethodActions(): Promise<MethodAction[]>;
+  adminSaveMethodAction(a: MethodAction): Promise<void>;
+  listHypotheses(offerId: string): Promise<Hypothesis[]>;
+  createHypothesis(h: Pick<Hypothesis, "offer_id" | "angulo" | "consciencia" | "hipotese" | "refutada_se">): Promise<Hypothesis>;
+  updateHypothesis(id: string, patch: Partial<Pick<Hypothesis, "status" | "angulo" | "hipotese" | "refutada_se">>): Promise<void>;
+  /** Só o modo demonstração usa: no Supabase quem liga a geração à oferta é o servidor. */
+  attachGenerationToOffer(generationId: string, offerId: string, hypothesisId: string | null): Promise<void>;
+  adminListKnowledge(): Promise<KnowledgeDoc[]>;
+  adminSaveKnowledge(doc: Omit<KnowledgeDoc, "updated_at">): Promise<void>;
+
+  // F4: análise e modelagem (IA, 1 crédito cada)
+  analyzeOffer(opts: { offerId: string; model: string; material: string; foco: string }): Promise<Generation>;
+  buildOffer(opts: { offerId: string; model: string; instrucoes: string }): Promise<Generation>;
+
+  // F5: resultados e consultor
+  listExperiments(offerId: string): Promise<Experiment[]>;
+  createExperiment(e: Pick<Experiment, "offer_id" | "nome" | "inicio" | "orcamento">): Promise<Experiment>;
+  updateExperiment(id: string, patch: Partial<Pick<Experiment, "nome" | "fim" | "orcamento" | "status">>): Promise<void>;
+  listExperimentMetrics(experimentId: string): Promise<ExperimentMetric[]>;
+  /** Upsert por teste + fonte + data + anúncio: subir o mesmo relatório substitui, não soma. */
+  uploadExperimentMetrics(experimentId: string, rows: MetricRow[]): Promise<{ inserted: number; replaced: number }>;
+  listDecisions(offerId: string): Promise<OfferDecision[]>;
+  createDecision(d: Pick<OfferDecision, "offer_id" | "experiment_id" | "decisao" | "motivo" | "acao" | "confianca" | "por_que_nao">): Promise<OfferDecision>;
+  advise(opts: { offerId: string; experimentId: string; model: string }): Promise<{ decision: OfferDecision; metrics: Metrics }>;
+
+  // F6: pós-mortem e padrões
+  getPostmortem(offerId: string): Promise<Postmortem | null>;
+  savePostmortem(p: Pick<Postmortem, "offer_id" | "resumo" | "funcionou" | "falhou" | "licoes">): Promise<Postmortem>;
+  listPatterns(): Promise<Pattern[]>;
+  createPattern(p: Pick<Pattern, "tipo" | "texto" | "origem" | "offer_id"> & { global?: boolean }): Promise<Pattern>;
+  updatePattern(id: string, patch: Partial<Pick<Pattern, "texto" | "tipo" | "ativo">>): Promise<void>;
 }

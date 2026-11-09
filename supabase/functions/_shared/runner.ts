@@ -4,6 +4,7 @@
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { adminClient, json, resolveApiKey, storageRef } from "./supabase.ts";
 import { AiError, generateImage, generateJson, getModel, type Aspect, type InputImage } from "./ai.ts";
+import { attachOffer, offerContext, offerVisualNote } from "./offerContext.ts";
 
 export const ERRORS: Record<string, [number, string]> = {
   TOOL_LOCKED: [403, "Você não tem acesso a esta ferramenta. Libere o acesso para continuar."],
@@ -72,6 +73,8 @@ export async function runImageGeneration(opts: {
   onSaved?: (db: SupabaseClient, generation: { id: string; file_url: string }) => Promise<void>;
   // Custo diferente do da ferramenta (ex.: imagem de carrossel cobra como um criativo)
   cost?: number;
+  // Usada de dentro de uma oferta (F3): o prompt recebe o contexto dela e a geração guarda offer_id e a hipótese
+  offer?: { id: unknown; hypothesis?: unknown };
 }) {
   const db = adminClient();
   const { data: gen, error: startErr } = await db.rpc("start_generation", {
@@ -81,7 +84,10 @@ export async function runImageGeneration(opts: {
   if (startErr) return errorResponse(new Error(startErr.message), "Não foi possível iniciar a geração");
 
   try {
-    const { prompt, images } = await opts.prepare(db);
+    const offer = opts.offer ? await attachOffer(db, gen.id, opts.userId, opts.offer.id, opts.offer.hypothesis) : null;
+    const prepared = await opts.prepare(db);
+    const prompt = offer ? prepared.prompt + offerVisualNote(offer) : prepared.prompt;
+    const images = prepared.images;
     const model = getModel(opts.modelId, "nano-banana-2");
     const apiKey = await resolveApiKey(opts.userId, model.provider);
     const out = await generateImage({ model, apiKey, prompt, images, aspect: opts.aspect });
@@ -109,13 +115,16 @@ export async function runImageGeneration(opts: {
 // Mesmo fluxo para ferramentas de texto (Copies): o resultado vai em generations.content
 export async function runTextGeneration<T>(opts: {
   userId: string;
-  tool: "copies";
+  tool: "copies" | "analise" | "modelagem" | "consultor";
   title: string;
   modelId: string;
   system: string;
   user: string;
   // Valida/normaliza a resposta da IA e devolve o título final e o conteúdo a salvar
   finish: (raw: T) => { title: string; content: Record<string, unknown> };
+  offer?: { id: unknown; hypothesis?: unknown };
+  // Depois de salvar (ex.: o consultor grava a decisão)
+  onSaved?: (db: SupabaseClient, generation: { id: string; content: Record<string, unknown> }) => Promise<Record<string, unknown> | void>;
 }) {
   const db = adminClient();
   const { data: gen, error: startErr } = await db.rpc("start_generation", {
@@ -124,18 +133,25 @@ export async function runTextGeneration<T>(opts: {
   if (startErr) return errorResponse(new Error(startErr.message), "Não foi possível iniciar a geração");
 
   try {
+    const offer = opts.offer ? await attachOffer(db, gen.id, opts.userId, opts.offer.id, opts.offer.hypothesis) : null;
+    const userPrompt = offer ? `${await offerContext(db, opts.userId, offer)}
+
+---
+
+${opts.user}` : opts.user;
     const model = getModel(opts.modelId, "gemini-flash");
     const apiKey = await resolveApiKey(opts.userId, model.provider);
-    const raw = await generateJson<T>({ model, apiKey, system: opts.system, user: opts.user });
+    const raw = await generateJson<T>({ model, apiKey, system: opts.system, user: userPrompt });
     const { title, content } = opts.finish(raw);
     const { data: saved, error: updErr } = await db.from("generations").update({
       title: (title || opts.title).slice(0, 120),
       content: { ...content, model: opts.modelId },
     }).eq("id", gen.id).select().single();
     if (updErr) throw new Error(updErr.message);
-    return json({ generation: saved });
+    const extra = opts.onSaved ? await opts.onSaved(db, { id: gen.id, content: saved.content }) : undefined;
+    return json({ generation: saved, ...(extra ?? {}) });
   } catch (e) {
     await db.rpc("refund_generation", { p_generation: gen.id });
-    return errorResponse(e, "Falha ao gerar a copy. Tente de novo.");
+    return errorResponse(e, opts.tool === "copies" ? "Falha ao gerar a copy. Tente de novo." : "Falha ao gerar a resposta da IA. Tente de novo.");
   }
 }

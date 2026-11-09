@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { Lock } from "lucide-react";
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { useRadarAccess } from "../state/useRadarAccess";
 import { backend } from "../lib/backend";
 import { fmtDay, type RadarOffer, type RadarStatus } from "../lib/radar";

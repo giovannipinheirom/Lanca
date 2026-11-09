@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { Upload } from "lucide-react";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import type { Branding } from "../../lib/types";
 import { errorMessage } from "../../lib/utils";

@@ -1,4 +1,6 @@
 import type { GateCheck, GateId, OfferDna, OfferEconomics, OfferPhase } from "./offerMethod";
+import type { Advice, Analysis, OfferBuild } from "../../supabase/functions/_shared/method.ts";
+import type { MetricRow, Metrics } from "./economics";
 export type ToolId =
   | "criativos"
   | "carrosseis"
@@ -92,6 +94,8 @@ export interface Generation {
   hidden: boolean;
   created_at: string;
   content?: Record<string, unknown> | null;
+  offer_id?: string | null; // gerada de dentro de uma oferta (F3)
+  hypothesis_id?: string | null;
 }
 
 export interface LedgerEntry {
@@ -504,6 +508,7 @@ export interface Offer {
   radar_ref: OfferRadarRef | null;
   dna: OfferDna;
   economics: OfferEconomics;
+  prelaunch: OfferPrelaunch;
   archived_at: string | null;
   created_at: string;
   updated_at: string;
@@ -520,4 +525,110 @@ export interface OfferEvent {
   created_at: string;
 }
 
-export type OfferPatch = Partial<Pick<Offer, "nome" | "dna" | "economics" | "archived_at">>;
+export type OfferPatch = Partial<Pick<Offer, "nome" | "dna" | "economics" | "archived_at" | "prelaunch">>;
+
+/** Checklist do G3 em andamento (aba Pré-lançamento): item -> marcado e nota; mais os links conferidos. */
+export interface OfferPrelaunch {
+  items?: Record<string, { ok: boolean; nota?: string }>;
+  checkout_url?: string;
+  pagina_url?: string;
+}
+
+// ---------------------------------------------------------------- F3 a F6
+export type MethodActionId = "analise" | "modelagem" | "consultor";
+export const METHOD_ACTIONS: MethodActionId[] = ["analise", "modelagem", "consultor"];
+
+/** Ação de IA do método (tabela tools, kind = 'action'): tem custo e acesso por plano, mas não é ferramenta. */
+export interface MethodAction {
+  id: MethodActionId;
+  name: string;
+  description: string;
+  enabled: boolean;
+  credit_cost: number;
+  sort: number;
+}
+
+export interface Hypothesis {
+  id: string;
+  offer_id: string;
+  user_id: string;
+  generation_id: string | null;
+  angulo: string;
+  consciencia: string;
+  hipotese: string;
+  refutada_se: string;
+  status: "aberta" | "confirmada" | "refutada";
+  created_at: string;
+}
+
+export interface Experiment {
+  id: string;
+  offer_id: string;
+  user_id: string;
+  nome: string;
+  inicio: string;
+  fim: string | null;
+  orcamento: number | null;
+  status: "ativo" | "encerrado";
+  created_at: string;
+}
+
+export interface ExperimentMetric extends MetricRow {
+  id: number;
+  experiment_id: string;
+}
+
+export type DecisionKind = "continuar" | "matar" | "escalar" | "coletar_dados";
+
+export interface OfferDecision {
+  id: string;
+  offer_id: string;
+  experiment_id: string | null;
+  user_id: string;
+  decisao: DecisionKind;
+  motivo: string;
+  acao: string;
+  confianca: number;
+  por_que_nao: string;
+  fatos: string[];
+  hipoteses: { texto: string; como_testar: string }[];
+  metricas: Partial<Metrics>;
+  origem: "consultor" | "cliente";
+  generation_id: string | null;
+  created_at: string;
+}
+
+export interface Postmortem {
+  id: string;
+  offer_id: string;
+  experiment_id: string | null;
+  user_id: string;
+  resumo: string;
+  funcionou: string;
+  falhou: string;
+  licoes: string;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface Pattern {
+  id: string;
+  user_id: string | null; // null = padrão global do admin
+  tipo: "vitoria" | "fracasso";
+  texto: string;
+  origem: string;
+  offer_id: string | null;
+  ativo: boolean;
+  created_at: string;
+}
+
+export interface KnowledgeDoc {
+  key: string;
+  titulo: string;
+  conteudo: string;
+  ativo: boolean;
+  sort: number;
+  updated_at: string;
+}
+
+export type { Advice, Analysis, OfferBuild };

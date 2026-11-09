@@ -5,7 +5,7 @@ import {
   Plus, Redo2, Save, Send, Settings2, Sparkles, Trash2, Undo2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { GenerationError, type Page } from "../../lib/types";

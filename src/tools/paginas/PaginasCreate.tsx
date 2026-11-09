@@ -4,7 +4,7 @@ import {
   ArrowLeft, Code2, Copy as CopyIcon, Download, FileUp, Globe, LayoutTemplate, Link2, MoreVertical, PenLine, Sparkles, Trash2, Wand2,
 } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";

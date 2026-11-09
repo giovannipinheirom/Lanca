@@ -1,6 +1,6 @@
 import { Suspense, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";

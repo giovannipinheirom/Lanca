@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Check, X } from "lucide-react";
 import { backend } from "../../lib/backend";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import {
   AWARENESS, DNA_FIELDS, dnaCompleteness, gateFor, nextPhase, phaseLabel, PHASES, TONES,
   type OfferDna, type OfferEconomics,
@@ -15,33 +15,67 @@ import { cn, errorMessage } from "../../lib/utils";
 import { Badge, Button, Card, EmptyState, Field, Input, Select, Spinner, Tabs, Textarea } from "../../components/ui";
 import { PhaseRail } from "../../components/offers/PhaseRail";
 import { PhaseModal } from "../../components/offers/PhaseModal";
+import { AnalysisTab } from "./tabs/AnalysisTab";
+import { ModelingPanel } from "./tabs/ModelingPanel";
+import { CreationTab } from "./tabs/CreationTab";
+import { PrelaunchTab } from "./tabs/PrelaunchTab";
+import { ResultsTab } from "./tabs/ResultsTab";
+import { DecisionsTab } from "./tabs/DecisionsTab";
+import { PostmortemTab } from "./tabs/PostmortemTab";
 
-// Página da oferta (seção 5). Nesta fase: DNA, economia, origem e histórico. As abas Análise, Criação,
-// Pré-lançamento, Resultados, Decisões e Pós-mortem entram nas fases F3 a F6.
+// Página da oferta (seção 5): abas DNA · Análise · Criação · Pré-lançamento · Resultados · Decisões · Pós-mortem,
+// mais o histórico das fases. Ao abrir, vai direto para a aba da fase em que a oferta está.
 
-type Tab = "dna" | "historico";
+type Tab = "dna" | "analise" | "criacao" | "pre_lancamento" | "resultados" | "decisoes" | "pos_mortem" | "historico";
+const TABS: { value: Tab; label: string }[] = [
+  { value: "dna", label: "DNA" },
+  { value: "analise", label: "Análise" },
+  { value: "criacao", label: "Criação" },
+  { value: "pre_lancamento", label: "Pré-lançamento" },
+  { value: "resultados", label: "Resultados" },
+  { value: "decisoes", label: "Decisões" },
+  { value: "pos_mortem", label: "Pós-mortem" },
+  { value: "historico", label: "Histórico" },
+];
+const TAB_FOR_PHASE: Record<Offer["fase"], Tab> = {
+  analise: "analise", modelagem: "dna", criacao: "criacao", pre_lancamento: "pre_lancamento",
+  em_teste: "resultados", decisao: "decisoes", encerrada: "pos_mortem",
+};
 
-const ECON_FIELDS: { key: keyof OfferEconomics; label: string; hint: string }[] = [
-  { key: "preco", label: "Preço (R$)", hint: "Preço do produto principal" },
-  { key: "bump", label: "Order bump (R$)", hint: "Vazio se não tiver" },
-  { key: "upsell", label: "Upsell (R$)", hint: "Vazio se não tiver" },
-  { key: "cpa_maximo", label: "CPA máximo (R$)", hint: "Quanto pode custar uma venda" },
-  { key: "orcamento_teste", label: "Orçamento do teste (R$)", hint: "Verba até a primeira decisão" },
+type Unit = "brl" | "pct" | "int";
+const ECON_FIELDS: { key: keyof OfferEconomics; label: string; hint: string; unit: Unit; advanced?: boolean }[] = [
+  { key: "preco", label: "Preço (R$)", hint: "Preço do produto principal", unit: "brl" },
+  { key: "bump", label: "Order bump (R$)", hint: "Vazio se não tiver", unit: "brl" },
+  { key: "upsell", label: "Upsell (R$)", hint: "Vazio se não tiver", unit: "brl" },
+  { key: "cpa_maximo", label: "CPA máximo (R$)", hint: "Quanto pode custar uma venda", unit: "brl" },
+  { key: "orcamento_teste", label: "Orçamento do teste (R$)", hint: "Verba até a primeira decisão", unit: "brl" },
+  { key: "taxa_pct", label: "Taxa da plataforma (%)", hint: "Vazio = 9,9% (Hotmart)", unit: "pct", advanced: true },
+  { key: "taxa_fixa", label: "Taxa fixa por venda (R$)", hint: "Vazio = R$ 1,00", unit: "brl", advanced: true },
+  { key: "imposto_pct", label: "Imposto (%)", hint: "Vazio = 0%", unit: "pct", advanced: true },
+  { key: "margem_desejada", label: "Margem desejada (%)", hint: "Define o CPA alvo. Vazio = 30%", unit: "pct", advanced: true },
+  { key: "min_vendas", label: "Mínimo de vendas para decidir", hint: "Vazio = 5", unit: "int", advanced: true },
+  { key: "min_gasto", label: "Mínimo de gasto para decidir (R$)", hint: "Vazio = 2 × CPA de equilíbrio", unit: "brl", advanced: true },
 ];
 
-const toMoney = (v: number | null | undefined) => (v == null ? "" : String(v).replace(".", ","));
-const fromMoney = (s: string): number | null => {
+// Percentuais ficam em fração no banco (0,099) e em % na tela (9,9)
+const toField = (v: number | null | undefined, unit: Unit) =>
+  v == null ? "" : String(unit === "pct" ? Math.round(v * 10000) / 100 : v).replace(".", ",");
+const fromField = (s: string, unit: Unit): number | null => {
   const n = Number(s.replace(/\./g, "").replace(",", ".").trim());
-  return s.trim() === "" || !Number.isFinite(n) || n < 0 ? null : Math.round(n * 100) / 100;
+  if (s.trim() === "" || !Number.isFinite(n) || n < 0) return null;
+  if (unit === "int") return Math.round(n);
+  if (unit === "pct") return Math.min(1, Math.round(n * 100) / 10000);
+  return Math.round(n * 100) / 100;
 };
 
 function DnaTab({ offer, onSaved }: { offer: Offer; onSaved: (o: Offer) => void }) {
   const [dna, setDna] = useState<OfferDna>(offer.dna);
   const [econ, setEcon] = useState<Record<string, string>>(() =>
-    Object.fromEntries(ECON_FIELDS.map((f) => [f.key, toMoney(offer.economics[f.key])])));
+    Object.fromEntries(ECON_FIELDS.map((f) => [f.key, toField(offer.economics[f.key], f.unit)])));
+  const [advanced, setAdvanced] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  const economics = useMemo(() => Object.fromEntries(ECON_FIELDS.map((f) => [f.key, fromMoney(econ[f.key] ?? "")])) as OfferEconomics, [econ]);
+  const economics = useMemo(() => Object.fromEntries(ECON_FIELDS.map((f) => [f.key, fromField(econ[f.key] ?? "", f.unit)])) as OfferEconomics, [econ]);
   const dirty = JSON.stringify(dna) !== JSON.stringify(offer.dna)
     || ECON_FIELDS.some((f) => (economics[f.key] ?? null) !== (offer.economics[f.key] ?? null));
   const pct = Math.round(dnaCompleteness(dna) * 100);
@@ -62,7 +96,15 @@ function DnaTab({ offer, onSaved }: { offer: Offer; onSaved: (o: Offer) => void 
 
   const set = (k: keyof OfferDna, v: string) => setDna((d) => ({ ...d, [k]: v }));
 
+  // Proposta da Modelagem com IA: entra no formulário para o cliente revisar e salvar
+  function applyModeling(d: Partial<OfferDna>, e: Partial<OfferEconomics>) {
+    setDna((x) => ({ ...x, ...d }));
+    setEcon((x) => ({ ...x, ...Object.fromEntries(Object.entries(e).map(([k, v]) => [k, toField(v as number, "brl")])) }));
+  }
+
   return (
+    <>
+    <ModelingPanel offer={offer} onApply={applyModeling} />
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
       <Card className="p-5 md:p-6">
         <div className="mb-5 flex items-baseline justify-between gap-3">
@@ -101,13 +143,16 @@ function DnaTab({ offer, onSaved }: { offer: Offer; onSaved: (o: Offer) => void 
       <div className="space-y-4">
         <Card className="p-5">
           <h2 className="font-display text-lg font-bold">Economia</h2>
-          <p className="mt-1 text-sm text-muted">Base para o CPA de equilíbrio e o consultor (F5). Valores em reais.</p>
+          <p className="mt-1 text-sm text-muted">Base do CPA de equilíbrio, do CPA alvo e do consultor (seção 14.8).</p>
           <div className="mt-4 space-y-4">
-            {ECON_FIELDS.map((f) => (
+            {ECON_FIELDS.filter((f) => advanced || !f.advanced).map((f) => (
               <Field key={f.key} label={f.label} hint={f.hint}>
-                <Input inputMode="decimal" className="font-mono tabular" value={econ[f.key] ?? ""} onChange={(e) => setEcon((x) => ({ ...x, [f.key]: e.target.value }))} placeholder="0,00" />
+                <Input inputMode="decimal" className="font-mono tabular" value={econ[f.key] ?? ""} onChange={(e) => setEcon((x) => ({ ...x, [f.key]: e.target.value }))} placeholder={f.unit === "brl" ? "0,00" : "—"} />
               </Field>
             ))}
+            <button type="button" onClick={() => setAdvanced((a) => !a)} className="text-sm text-primary-ink underline-offset-4 hover:underline">
+              {advanced ? "Esconder taxas e mínimos" : "Taxas, margem e mínimo de dados"}
+            </button>
           </div>
         </Card>
         <div className="sticky bottom-4 flex items-center justify-end gap-3 rounded-[var(--radius-panel)] border border-line bg-surface p-3 shadow-[var(--shadow-float)]">
@@ -116,6 +161,7 @@ function DnaTab({ offer, onSaved }: { offer: Offer; onSaved: (o: Offer) => void 
         </div>
       </div>
     </div>
+    </>
   );
 }
 
@@ -163,7 +209,8 @@ export default function OfferPage() {
   const { id = "" } = useParams();
   const { branding } = useApp();
   const [offer, setOffer] = useState<Offer | null | undefined>(undefined);
-  const [tab, setTab] = useState<Tab>("dna");
+  const [params, setParams] = useSearchParams();
+  const tabParam = params.get("aba") as Tab | null;
   const [moveOpen, setMoveOpen] = useState(false);
   const [moveTo, setMoveTo] = useState<Offer["fase"] | undefined>();
 
@@ -180,6 +227,8 @@ export default function OfferPage() {
     return <EmptyState icon={<ArrowLeft className="size-5" />} title="Oferta não encontrada" text="Ela pode ter sido criada em outra conta." action={<Link to="/ofertas" className="text-sm text-primary-ink underline">Voltar às ofertas</Link>} />;
   }
 
+  const tab: Tab = tabParam && TABS.some((t) => t.value === tabParam) ? tabParam : TAB_FOR_PHASE[offer.fase];
+  const setTab = (t: Tab) => setParams({ aba: t }, { replace: true });
   const next = nextPhase(offer.fase);
   const nextGate = next ? gateFor(offer.fase, next) : null;
   const phase = PHASES.find((p) => p.id === offer.fase)!;
@@ -248,8 +297,17 @@ export default function OfferPage() {
         </Card>
       )}
 
-      <Tabs<Tab> value={tab} onChange={setTab} items={[{ value: "dna", label: "DNA" }, { value: "historico", label: "Histórico" }]} className="mb-6" />
-      {tab === "dna" ? <DnaTab key={offer.id} offer={offer} onSaved={setOffer} /> : <HistoryTab offer={offer} />}
+      <div className="scroll-thin -mx-4 mb-6 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <Tabs<Tab> value={tab} onChange={setTab} items={TABS} className="min-w-max flex-nowrap" />
+      </div>
+      {tab === "dna" && <DnaTab key={offer.id} offer={offer} onSaved={setOffer} />}
+      {tab === "analise" && <AnalysisTab offer={offer} onOffer={setOffer} />}
+      {tab === "criacao" && <CreationTab offer={offer} />}
+      {tab === "pre_lancamento" && <PrelaunchTab key={offer.id} offer={offer} onOffer={setOffer} onAdvance={() => openMove("em_teste")} />}
+      {tab === "resultados" && <ResultsTab offer={offer} />}
+      {tab === "decisoes" && <DecisionsTab offer={offer} onMoveDecision={() => openMove("decisao")} />}
+      {tab === "pos_mortem" && <PostmortemTab offer={offer} />}
+      {tab === "historico" && <HistoryTab offer={offer} />}
 
       <PhaseModal offer={offer} open={moveOpen} onClose={() => setMoveOpen(false)} onMoved={setOffer} initialTo={moveTo} />
     </div>

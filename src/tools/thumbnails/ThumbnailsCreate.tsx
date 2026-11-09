@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { ArrowLeft, Dna, Link2, Search, Sparkles, Square, Wand2 } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { inputImageSrc } from "../../lib/images";

@@ -1,6 +1,6 @@
 -- SETUP COMPLETO DO BANCO (Fases 1 a 8)
 -- Cole tudo no SQL Editor do Supabase e clique em Run. Rode uma vez só, num projeto novo.
--- Gerado a partir de supabase/migrations/0001 a 0016. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
+-- Gerado a partir de supabase/migrations/0001 a 0020. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
 
 -- ========== supabase/migrations/0001_base.sql ==========
 -- Fase 1: base da plataforma
@@ -1194,3 +1194,223 @@ grant execute on function public.move_offer_phase(uuid, text, text, jsonb, text)
 -- Cada geração pode ficar ligada a uma oferta (as ferramentas passam a mandar o offer_id na F3)
 alter table public.generations add column offer_id uuid references public.offers(id) on delete set null;
 create index generations_offer on public.generations (offer_id) where offer_id is not null;
+
+-- ========== supabase/migrations/0017_conhecimento.sql ==========
+-- F3 — Contexto nas 9 ferramentas (plano "Lança + Low Ticket OS", seções 4, 7 e 9)
+-- Quando uma ferramenta é usada de dentro de uma oferta, o servidor monta o prompt com o DNA dela, os padrões
+-- aprendidos e a base de conhecimento do OS; a geração fica com offer_id e cada criativo declara a hipótese dele.
+
+-- Ações de IA do método (análise, modelagem, consultor) moram em tools para usar start_generation (cobrança e
+-- estorno), mas não são ferramentas: o app só lista kind = 'tool'.
+alter table public.tools add column kind text not null default 'tool' check (kind in ('tool', 'action'));
+
+-- Base de conhecimento: os textos das skills do OS usados nos prompts, editáveis pelo admin sem mexer no código.
+-- Só o servidor lê (chave de serviço); o cliente nunca vê os prompts.
+create table public.knowledge_docs (
+  key        text primary key check (key ~ '^[a-z0-9-]{2,60}$'),
+  titulo     text not null,
+  conteudo   text not null default '' check (length(conteudo) <= 20000),
+  ativo      boolean not null default true,
+  sort       integer not null default 0,
+  updated_at timestamptz not null default now()
+);
+alter table public.knowledge_docs enable row level security;
+create policy "knowledge admin" on public.knowledge_docs for all using (is_admin()) with check (is_admin());
+
+insert into public.knowledge_docs (key, titulo, conteudo, sort) values
+('regras-os', 'Regras do método (valem para tudo)', $md$
+- Nunca inventar prova: depoimento, número de vendas, resultado de cliente, avaliação, urgência ou escassez que não exista. O que faltar fica como [INSERIR ...].
+- Separar sempre FATOS (o que está no material ou nos números), HIPÓTESES (o que achamos e como testar) e DECISÃO, com a CONFIANÇA em %.
+- Etiquetas de evidência em cada afirmação de análise: [VISTO] quando aparece no material, [INFERIDO] quando é dedução, [FALTA DADO] quando não dá para saber.
+- Modelar o mecanismo, nunca copiar texto, imagem ou marca de terceiros.
+- Sem promessa de faturamento, de cura ou garantida. Cuidado com saúde, renda, antes/depois e corpo (políticas da Meta).
+$md$, 1),
+('offer-gate', 'Offer Gate (G2)', $md$
+Uma oferta própria só passa quando: a promessa é específica (resultado, prazo ou situação); o mecanismo explica por que funciona e é diferente do de referência; o avatar está definido (quem é, onde está, o que já tentou); nenhuma alegação vem sem prova; não há risco de compliance.
+$md$, 2),
+('low-ticket', 'Low ticket no Meta Ads', $md$
+Oferta de entrada barata (R$ 10 a R$ 47), decisão por impulso, página curta, checkout com order bump e upsell. O lucro vem do ticket médio (bump + upsell), não do produto principal sozinho. O criativo carrega a venda: gancho nos 3 primeiros segundos, uma dor só, uma promessa só.
+$md$, 3);
+
+-- Hipótese que cada criativo declara (seção 4): ângulo, nível de consciência, hipótese e "refutada se"
+create table public.hypotheses (
+  id            uuid primary key default gen_random_uuid(),
+  offer_id      uuid not null references public.offers(id) on delete cascade,
+  user_id       uuid not null references public.profiles(id) on delete cascade,
+  generation_id uuid references public.generations(id) on delete set null,
+  angulo        text not null default '' check (length(angulo) <= 300),
+  consciencia   text not null default '' check (length(consciencia) <= 40),
+  hipotese      text not null check (length(btrim(hipotese)) between 1 and 1000),
+  refutada_se   text not null default '' check (length(refutada_se) <= 500),
+  status        text not null default 'aberta' check (status in ('aberta', 'confirmada', 'refutada')),
+  created_at    timestamptz not null default now()
+);
+create index hypotheses_offer on public.hypotheses (offer_id, created_at desc);
+alter table public.hypotheses enable row level security;
+create policy "hypotheses read" on public.hypotheses for select using (user_id = auth.uid() or is_admin());
+create policy "hypotheses insert own" on public.hypotheses for insert
+  with check (user_id = auth.uid() and exists (select 1 from offers o where o.id = offer_id and o.user_id = auth.uid()));
+create policy "hypotheses update own" on public.hypotheses for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+revoke insert, update, delete on public.hypotheses from authenticated, anon;
+grant insert (offer_id, user_id, angulo, consciencia, hipotese, refutada_se) on public.hypotheses to authenticated;
+grant update (status, angulo, hipotese, refutada_se) on public.hypotheses to authenticated;
+
+alter table public.generations add column hypothesis_id uuid references public.hypotheses(id) on delete set null;
+
+-- ========== supabase/migrations/0018_analise.sql ==========
+-- F4 — Análise e modelagem (plano, seções 4, 5, 8 e 9)
+-- Duas ações de IA de texto, 1 crédito cada, cobradas por start_generation como o Robô de Copy.
+-- O resultado fica em generations (tool analise/modelagem, offer_id preenchido), sem tabela nova.
+
+insert into public.tools (id, name, description, credit_cost, free_trials, price_cents, sort, kind, included_credits, recurring, pitch)
+values
+  ('analise', 'Análise da oferta', 'Desmonta a oferta de referência: mecanismo, avatar, dor, funil e preço', 1, 0, null, 101, 'action', 0, false, ''),
+  ('modelagem', 'Modelagem da oferta', 'Monta a oferta própria: promessa, mecanismo, bônus, bump, upsell, preço e ângulos', 1, 0, null, 102, 'action', 0, false, '')
+on conflict (id) do nothing;
+
+-- O fluxo da oferta vem do Básico para cima (seção 8); a compra avulsa de uma ferramenta não inclui
+update public.plans set tools = array(select distinct unnest(tools || array['analise', 'modelagem']))
+where id in ('basico', 'premium', 'pro');
+
+-- ========== supabase/migrations/0019_resultados.sql ==========
+-- F5 — Resultados e consultor (plano, seções 4, 5, 7 e 14.8)
+-- O cliente sobe os CSVs do Gerenciador de Anúncios e da Utmify; as métricas e a economia são calculadas em código
+-- (supabase/functions/_shared/economics.ts, o mesmo arquivo no navegador e no servidor). O consultor (IA) só escreve
+-- FATOS / HIPÓTESES / DECISÃO / CONFIANÇA em cima dos números que recebe. Abaixo do mínimo de dados, nem chama a IA.
+
+alter table public.offers add column prelaunch jsonb not null default '{}'::jsonb; -- checklist do G3 em andamento
+grant update (prelaunch) on public.offers to authenticated;
+
+create table public.experiments (
+  id         uuid primary key default gen_random_uuid(),
+  offer_id   uuid not null references public.offers(id) on delete cascade,
+  user_id    uuid not null references public.profiles(id) on delete cascade,
+  nome       text not null check (length(btrim(nome)) between 1 and 120),
+  inicio     date not null default current_date,
+  fim        date,
+  orcamento  numeric(12, 2) check (orcamento >= 0),
+  status     text not null default 'ativo' check (status in ('ativo', 'encerrado')),
+  created_at timestamptz not null default now()
+);
+create index experiments_offer on public.experiments (offer_id, created_at desc);
+
+create table public.experiment_metrics (
+  id            bigint generated always as identity primary key,
+  experiment_id uuid not null references public.experiments(id) on delete cascade,
+  user_id       uuid not null references public.profiles(id) on delete cascade,
+  data          date not null,
+  fonte         text not null check (fonte in ('gerenciador', 'utmify')),
+  anuncio       text not null default '' check (length(anuncio) <= 300),
+  gasto         numeric(12, 2) not null default 0 check (gasto >= 0),
+  impressoes    integer not null default 0 check (impressoes >= 0),
+  cliques       integer not null default 0 check (cliques >= 0),
+  checkouts     integer not null default 0 check (checkouts >= 0),
+  vendas        integer not null default 0 check (vendas >= 0),
+  receita       numeric(12, 2) not null default 0 check (receita >= 0),
+  linha         jsonb not null default '{}'::jsonb,  -- a linha bruta do CSV, para conferência
+  created_at    timestamptz not null default now(),
+  -- Subir o mesmo relatório de novo substitui as linhas, sem somar duas vezes
+  unique (experiment_id, fonte, data, anuncio)
+);
+
+create table public.decisions (
+  id            uuid primary key default gen_random_uuid(),
+  offer_id      uuid not null references public.offers(id) on delete cascade,
+  experiment_id uuid references public.experiments(id) on delete set null,
+  user_id       uuid not null references public.profiles(id) on delete cascade,
+  decisao       text not null check (decisao in ('continuar', 'matar', 'escalar', 'coletar_dados')),
+  motivo        text not null default '' check (length(motivo) <= 4000),
+  acao          text not null default '' check (length(acao) <= 2000),
+  confianca     integer not null default 0 check (confianca between 0 and 100),
+  por_que_nao   text not null default '' check (length(por_que_nao) <= 2000),
+  fatos         jsonb not null default '[]'::jsonb,
+  hipoteses     jsonb not null default '[]'::jsonb,
+  metricas      jsonb not null default '{}'::jsonb, -- retrato dos números usados na decisão
+  origem        text not null default 'cliente' check (origem in ('consultor', 'cliente')),
+  generation_id uuid references public.generations(id) on delete set null,
+  created_at    timestamptz not null default now()
+);
+create index decisions_offer on public.decisions (offer_id, created_at desc);
+
+alter table public.experiments enable row level security;
+alter table public.experiment_metrics enable row level security;
+alter table public.decisions enable row level security;
+
+create policy "experiments own" on public.experiments for select using (user_id = auth.uid() or is_admin());
+create policy "experiments insert own" on public.experiments for insert
+  with check (user_id = auth.uid() and exists (select 1 from offers o where o.id = offer_id and o.user_id = auth.uid()));
+create policy "experiments update own" on public.experiments for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create policy "metrics own" on public.experiment_metrics for select using (user_id = auth.uid() or is_admin());
+create policy "metrics insert own" on public.experiment_metrics for insert
+  with check (user_id = auth.uid() and exists (select 1 from experiments e where e.id = experiment_id and e.user_id = auth.uid()));
+create policy "metrics update own" on public.experiment_metrics for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+-- Decisões do cliente entram pelo navegador; as do consultor, pela Edge Function advise (chave de serviço)
+create policy "decisions own" on public.decisions for select using (user_id = auth.uid() or is_admin());
+create policy "decisions insert own" on public.decisions for insert
+  with check (user_id = auth.uid() and origem = 'cliente' and exists (select 1 from offers o where o.id = offer_id and o.user_id = auth.uid()));
+
+revoke insert, update, delete on public.experiments, public.experiment_metrics, public.decisions from authenticated, anon;
+grant insert (offer_id, user_id, nome, inicio, orcamento) on public.experiments to authenticated;
+grant update (nome, fim, orcamento, status) on public.experiments to authenticated;
+grant insert (experiment_id, user_id, data, fonte, anuncio, gasto, impressoes, cliques, checkouts, vendas, receita, linha) on public.experiment_metrics to authenticated;
+grant update (gasto, impressoes, cliques, checkouts, vendas, receita, linha) on public.experiment_metrics to authenticated;
+grant insert (offer_id, experiment_id, user_id, decisao, motivo, acao, confianca, por_que_nao, origem) on public.decisions to authenticated;
+
+-- Consultor: ação de IA de texto, 1 crédito, do Premium para cima (seção 8)
+insert into public.tools (id, name, description, credit_cost, free_trials, price_cents, sort, kind, included_credits, recurring, pitch)
+values ('consultor', 'Consultor', 'Continuar, matar ou escalar, com motivo, ação, confiança e "por que NÃO escalar?"', 1, 0, null, 103, 'action', 0, false, '')
+on conflict (id) do nothing;
+update public.plans set tools = array(select distinct unnest(tools || array['consultor'])) where id in ('premium', 'pro');
+
+-- ========== supabase/migrations/0020_aprendizado.sql ==========
+-- F6 — Aprendizado (plano, seções 4, 5, 7 e 9)
+-- Pós-mortem obrigatório da oferta encerrada (G5); as lições viram padrões (vitória ou fracasso), que voltam aos
+-- prompts das ferramentas e das ações de IA. user_id nulo = padrão global, escrito pelo admin para todos.
+
+create table public.postmortems (
+  id            uuid primary key default gen_random_uuid(),
+  offer_id      uuid not null references public.offers(id) on delete cascade,
+  experiment_id uuid references public.experiments(id) on delete set null,
+  user_id       uuid not null references public.profiles(id) on delete cascade,
+  resumo        text not null default '' check (length(resumo) <= 4000),
+  funcionou     text not null default '' check (length(funcionou) <= 4000),
+  falhou        text not null default '' check (length(falhou) <= 4000),
+  licoes        text not null default '' check (length(licoes) <= 4000),
+  created_at    timestamptz not null default now(),
+  updated_at    timestamptz not null default now(),
+  unique (offer_id)
+);
+
+create table public.patterns (
+  id         uuid primary key default gen_random_uuid(),
+  user_id    uuid references public.profiles(id) on delete cascade,
+  tipo       text not null check (tipo in ('vitoria', 'fracasso')),
+  texto      text not null check (length(btrim(texto)) between 3 and 600),
+  origem     text not null default '' check (length(origem) <= 200),
+  offer_id   uuid references public.offers(id) on delete set null,
+  ativo      boolean not null default true,
+  created_at timestamptz not null default now()
+);
+create index patterns_user on public.patterns (user_id, created_at desc);
+
+alter table public.postmortems enable row level security;
+alter table public.patterns enable row level security;
+
+create policy "postmortems own" on public.postmortems for select using (user_id = auth.uid() or is_admin());
+create policy "postmortems insert own" on public.postmortems for insert
+  with check (user_id = auth.uid() and exists (select 1 from offers o where o.id = offer_id and o.user_id = auth.uid()));
+create policy "postmortems update own" on public.postmortems for update using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+create policy "patterns read" on public.patterns for select using (user_id = auth.uid() or user_id is null or is_admin());
+create policy "patterns insert" on public.patterns for insert
+  with check ((user_id = auth.uid()) or (user_id is null and is_admin()));
+create policy "patterns update" on public.patterns for update
+  using (user_id = auth.uid() or (user_id is null and is_admin())) with check (user_id = auth.uid() or (user_id is null and is_admin()));
+
+revoke insert, update, delete on public.postmortems, public.patterns from authenticated, anon;
+grant insert (offer_id, experiment_id, user_id, resumo, funcionou, falhou, licoes) on public.postmortems to authenticated;
+grant update (resumo, funcionou, falhou, licoes, updated_at) on public.postmortems to authenticated;
+grant insert (user_id, tipo, texto, origem, offer_id) on public.patterns to authenticated;
+grant update (texto, tipo, ativo) on public.patterns to authenticated;

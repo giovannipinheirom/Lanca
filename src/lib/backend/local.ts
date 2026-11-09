@@ -14,7 +14,12 @@ import {
   renderMockPhoto, renderMockThumb,
 } from "./demoArt";
 import { COPY_TYPES, COPYWRITERS } from "../../tools/copies/options";
-import type { Offer, OfferEvent } from "../types";
+import type {
+  Experiment, ExperimentMetric, Hypothesis, KnowledgeDoc, MethodAction, MethodActionId, Offer, OfferDecision, OfferEvent, Pattern, Postmortem,
+} from "../types";
+import { METHOD_ACTIONS } from "../types";
+import { computeMetrics, factLines, metricsByAd } from "../economics";
+import { mockAdvice, mockAnalysis, mockBuild, seedKnowledge } from "./demoMethod";
 import type { OfferPhase } from "../offerMethod";
 import { computeRadarOffers, offerKey, type MiningRun, type RadarSnapshot } from "../radar";
 
@@ -42,6 +47,14 @@ interface DemoDb {
   snapshots: RadarSnapshot[];
   offers: Offer[];
   offerEvents: OfferEvent[];
+  actions: MethodAction[];
+  hypotheses: Hypothesis[];
+  knowledge: KnowledgeDoc[];
+  experiments: Experiment[];
+  metrics: ExperimentMetric[];
+  decisions: OfferDecision[];
+  postmortems: Postmortem[];
+  patterns: Pattern[];
   seedVersion?: number;
 }
 
@@ -86,6 +99,7 @@ function freshDb(): DemoDb {
   return {
     accounts: [], profiles: [], userTools: [], ledger: [], generations: [], apiKeys: [],
     branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, landing: {}, trainings: [], paymentProducts: [], paymentEvents: [], miningRuns: [], snapshots: [], offers: [], offerEvents: [],
+    actions: seedActions(), hypotheses: [], knowledge: seedKnowledge(), experiments: [], metrics: [], decisions: [], postmortems: [], patterns: [],
     templates: [
       ...DEMO_TEMPLATES.map((name, i) => ({
         id: `demo-${i}`, tool_id: "criativos" as const, name, category: "anúncio", description: "", image_url: demoTemplatePoster(name, i),
@@ -97,8 +111,16 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 11,
+    seedVersion: 12,
   };
+}
+
+function seedActions(): MethodAction[] {
+  return [
+    { id: "analise", name: "Análise da oferta", description: "Desmonta a oferta de referência: mecanismo, avatar, dor, funil e preço", enabled: true, credit_cost: 1, sort: 101 },
+    { id: "modelagem", name: "Modelagem da oferta", description: "Monta a oferta própria: promessa, mecanismo, bônus, bump, upsell, preço e ângulos", enabled: true, credit_cost: 1, sort: 102 },
+    { id: "consultor", name: "Consultor", description: "Continuar, matar ou escalar, com motivo, ação, confiança e \"por que NÃO escalar?\"", enabled: true, credit_cost: 1, sort: 103 },
+  ];
 }
 
 function load(): DemoDb {
@@ -190,6 +212,15 @@ function load(): DemoDb {
       db.plans = db.plans.map((p) => ({ ...p, radar: p.radar ?? false }));
       if (!db.plans.some((p) => p.id === "pro")) db.plans.push(seedPlans.find((p) => p.id === "pro")!);
       db.seedVersion = 11;
+    }
+    // F3 a F6 (migrações 0017 a 0020): ações de IA, base de conhecimento e o fluxo da oferta nos planos
+    if ((db.seedVersion ?? 0) < 12) {
+      db.offers = db.offers.map((o) => ({ ...o, prelaunch: o.prelaunch ?? {} }));
+      db.plans = db.plans.map((p) => {
+        const extra = p.id === "basico" ? ["analise", "modelagem"] : p.id === "premium" || p.id === "pro" ? ["analise", "modelagem", "consultor"] : [];
+        return { ...p, tools: [...new Set([...p.tools, ...extra])] as Plan["tools"] };
+      });
+      db.seedVersion = 12;
     }
     return db;
   } catch {
@@ -349,6 +380,39 @@ export function createLocalBackend(): Backend {
     addLedger(p.id, -price, toolId === "carrosseis" ? "Legenda IA: Carrosséis" : "Edição com IA: Páginas");
   }
 
+  function chargeAction(id: MethodActionId, title: string): Generation {
+    const p = me();
+    const a = db.actions.find((x) => x.id === id);
+    const plan = db.plans.find((x) => x.id === p.plan_id);
+    const fail = (code: string) => { throw new GenerationError(GEN_ERRORS[code], code); };
+    if (!a || !a.enabled) fail("TOOL_LOCKED");
+    if (p.status === "blocked") fail("USER_BLOCKED");
+    const included = p.role === "admin" || (plan?.tools as string[] | undefined)?.includes(id);
+    if (!included) fail("TOOL_LOCKED");
+    const mode: Generation["mode"] = p.role === "admin" ? "admin" : "plan";
+    let cost = 0;
+    if (mode === "plan" && !plan?.byok) {
+      cost = a!.credit_cost;
+      if (p.credits < cost) fail("NO_CREDITS");
+      p.credits -= cost;
+      addLedger(p.id, -cost, `Geração: ${a!.name}`);
+    }
+    return {
+      id: crypto.randomUUID(), user_id: p.id, tool_id: id as unknown as ToolId, title: title.slice(0, 120), kind: "text",
+      file_url: null, thumb_url: null, mode, credits_spent: cost, saved: false, hidden: false, created_at: now(), content: {},
+    };
+  }
+  const myOffer = (id: string) => {
+    const o = db.offers.find((x) => x.id === id && x.user_id === me().id);
+    if (!o) throw offerError("OFFER_NOT_FOUND");
+    return o;
+  };
+  const myExperiment = (id: string) => {
+    const e = db.experiments.find((x) => x.id === id && x.user_id === me().id);
+    if (!e) throw new Error("Teste não encontrado");
+    return e;
+  };
+
   const myPage = (id: string) => {
     const pg = db.pages.find((x) => x.id === id && x.user_id === me().id);
     if (!pg) throw new Error("Página não encontrada");
@@ -434,7 +498,14 @@ export function createLocalBackend(): Backend {
     },
     async getMyAccess(): Promise<ToolAccess[]> {
       const id = me().id;
-      return db.tools.map((t) => ({ tool_id: t.id, ...toolAccessFor(db, id, t.id) }));
+      const p = me();
+      const plan = db.plans.find((x) => x.id === p.plan_id);
+      // Ações de IA do método: só pelo plano (sem teste grátis), como no SQL
+      const actions = db.actions.map((a) => ({
+        tool_id: a.id as unknown as ToolId, trials_left: 0,
+        status: (!a.enabled ? "disabled" : p.role === "admin" || (plan?.tools as string[] | undefined)?.includes(a.id) ? "full" : "locked") as AccessStatus,
+      }));
+      return [...db.tools.map((t) => ({ tool_id: t.id, ...toolAccessFor(db, id, t.id) })), ...actions];
     },
     async listMyLedger() {
       const id = me().id;
@@ -466,7 +537,7 @@ export function createLocalBackend(): Backend {
 
     async listMyGenerations(opts = {}) {
       const id = me().id;
-      let list = db.generations.filter((g) => g.user_id === id && !g.hidden);
+      let list = db.generations.filter((g) => g.user_id === id && !g.hidden && (opts.offerId ? g.offer_id === opts.offerId : !METHOD_ACTIONS.includes(g.tool_id as MethodActionId)));
       if (opts.tool) list = list.filter((g) => g.tool_id === opts.tool);
       if (opts.savedOnly) list = list.filter((g) => g.saved);
       list.sort((a, b) => b.created_at.localeCompare(a.created_at));
@@ -984,7 +1055,7 @@ export function createLocalBackend(): Backend {
       if (!nome) throw new Error("Dê um nome à oferta.");
       const offer: Offer = {
         id: crypto.randomUUID(), user_id: p.id, nome, origem: o.origem, fase: o.origem === "radar" ? "analise" : "modelagem",
-        radar_ref: o.radar_ref ?? null, dna: o.dna ?? {}, economics: {}, archived_at: null, created_at: now(), updated_at: now(),
+        radar_ref: o.radar_ref ?? null, dna: o.dna ?? {}, economics: {}, prelaunch: {}, archived_at: null, created_at: now(), updated_at: now(),
       };
       db.offers.push(offer);
       commit();
@@ -1018,6 +1089,186 @@ export function createLocalBackend(): Backend {
       const p = me();
       if (!db.offers.some((o) => o.id === offerId && o.user_id === p.id)) return [];
       return db.offerEvents.filter((e) => e.offer_id === offerId).sort((a, b) => b.id - a.id);
+    },
+
+    // ---------------------------------------------------------------- F3
+    async listMethodActions() {
+      return [...db.actions].sort((a, b) => a.sort - b.sort);
+    },
+    async adminSaveMethodAction(a) {
+      requireAdmin();
+      db.actions = db.actions.map((x) => (x.id === a.id ? { ...x, ...a } : x));
+      commit();
+    },
+    async listHypotheses(offerId) {
+      myOffer(offerId);
+      return db.hypotheses.filter((h) => h.offer_id === offerId).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    },
+    async createHypothesis(h) {
+      myOffer(h.offer_id);
+      if (!h.hipotese.trim()) throw new Error("Escreva a hipótese.");
+      const row: Hypothesis = { ...h, id: crypto.randomUUID(), user_id: me().id, generation_id: null, status: "aberta", created_at: now() };
+      db.hypotheses.push(row);
+      commit();
+      return row;
+    },
+    async updateHypothesis(id, patch) {
+      const h = db.hypotheses.find((x) => x.id === id && x.user_id === me().id);
+      if (!h) throw new Error("Hipótese não encontrada");
+      Object.assign(h, patch);
+      commit();
+    },
+    async attachGenerationToOffer(generationId, offerId, hypothesisId) {
+      const g = db.generations.find((x) => x.id === generationId && x.user_id === me().id);
+      if (!g || !db.offers.some((o) => o.id === offerId && o.user_id === me().id)) return;
+      g.offer_id = offerId;
+      g.hypothesis_id = hypothesisId && db.hypotheses.some((h) => h.id === hypothesisId && h.offer_id === offerId) ? hypothesisId : null;
+      if (g.hypothesis_id) {
+        const h = db.hypotheses.find((x) => x.id === g.hypothesis_id)!;
+        if (!h.generation_id) h.generation_id = g.id;
+      }
+      commit();
+    },
+    async adminListKnowledge() {
+      requireAdmin();
+      return [...db.knowledge].sort((a, b) => a.sort - b.sort);
+    },
+    async adminSaveKnowledge(doc) {
+      requireAdmin();
+      if (!/^[a-z0-9-]{2,60}$/.test(doc.key)) throw new Error("Chave inválida: use letras minúsculas, números e hífen.");
+      db.knowledge = [...db.knowledge.filter((k) => k.key !== doc.key), { ...doc, updated_at: now() }];
+      commit();
+    },
+
+    // ---------------------------------------------------------------- F4 (IA simulada)
+    async analyzeOffer(o) {
+      await new Promise((r) => setTimeout(r, 1200));
+      const offer = myOffer(o.offerId);
+      if (!offer.radar_ref && o.material.trim().length < 40) throw new Error("Cole o material da oferta de referência (anúncios, página, checkout) para a análise.");
+      const g = chargeAction("analise", `Análise · ${offer.nome}`);
+      g.offer_id = offer.id;
+      g.content = { kind: "analise", analise: mockAnalysis(offer, o.material), material_chars: o.material.length, model: o.model };
+      db.generations.push(g);
+      commit();
+      return { ...g };
+    },
+    async buildOffer(o) {
+      await new Promise((r) => setTimeout(r, 1200));
+      const offer = myOffer(o.offerId);
+      const g = chargeAction("modelagem", `Modelagem · ${offer.nome}`);
+      g.offer_id = offer.id;
+      g.content = { kind: "modelagem", modelagem: mockBuild(offer), model: o.model };
+      db.generations.push(g);
+      commit();
+      return { ...g };
+    },
+
+    // ---------------------------------------------------------------- F5
+    async listExperiments(offerId) {
+      myOffer(offerId);
+      return db.experiments.filter((e) => e.offer_id === offerId).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    },
+    async createExperiment(e) {
+      myOffer(e.offer_id);
+      if (!e.nome.trim()) throw new Error("Dê um nome ao teste.");
+      const row: Experiment = { ...e, nome: e.nome.trim().slice(0, 120), id: crypto.randomUUID(), user_id: me().id, fim: null, status: "ativo", created_at: now() };
+      db.experiments.push(row);
+      commit();
+      return row;
+    },
+    async updateExperiment(id, patch) {
+      Object.assign(myExperiment(id), patch);
+      commit();
+    },
+    async listExperimentMetrics(experimentId) {
+      myExperiment(experimentId);
+      return db.metrics.filter((m) => m.experiment_id === experimentId).sort((a, b) => (a.data < b.data ? -1 : 1));
+    },
+    async uploadExperimentMetrics(experimentId, rows) {
+      myExperiment(experimentId);
+      let replaced = 0;
+      for (const r of rows) {
+        const i = db.metrics.findIndex((m) => m.experiment_id === experimentId && m.fonte === r.fonte && m.data === r.data && m.anuncio === r.anuncio);
+        const row: ExperimentMetric = { ...r, id: i >= 0 ? db.metrics[i].id : db.metrics.length + 1 + Math.floor(Math.random() * 1e6), experiment_id: experimentId };
+        if (i >= 0) { db.metrics[i] = row; replaced++; } else db.metrics.push(row);
+      }
+      commit();
+      return { inserted: rows.length - replaced, replaced };
+    },
+    async listDecisions(offerId) {
+      myOffer(offerId);
+      return db.decisions.filter((d) => d.offer_id === offerId).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    },
+    async createDecision(d) {
+      myOffer(d.offer_id);
+      const row: OfferDecision = {
+        ...d, id: crypto.randomUUID(), user_id: me().id, fatos: [], hipoteses: [], metricas: {}, origem: "cliente", generation_id: null, created_at: now(),
+        confianca: Math.max(0, Math.min(100, Math.round(d.confianca))),
+      };
+      db.decisions.push(row);
+      commit();
+      return row;
+    },
+    async advise(o) {
+      await new Promise((r) => setTimeout(r, 1000));
+      const offer = myOffer(o.offerId);
+      const exp = myExperiment(o.experimentId);
+      const rows = db.metrics.filter((m) => m.experiment_id === exp.id);
+      const metrics = computeMetrics(rows, offer.economics);
+      const base = { offer_id: offer.id, experiment_id: exp.id, user_id: me().id, origem: "consultor" as const, created_at: now(), id: crypto.randomUUID() };
+      if (!metrics.dados_suficientes) {
+        const decision: OfferDecision = {
+          ...base, decisao: "coletar_dados", confianca: 0, generation_id: null, hipoteses: [], metricas: metrics, fatos: factLines(metrics),
+          motivo: `Ainda não há dados para decidir: ${metrics.vendas} de ${metrics.min_vendas} vendas e R$ ${metrics.gasto.toFixed(2)} de R$ ${(metrics.min_gasto ?? 0).toFixed(2)} de gasto mínimo.`,
+          acao: "Manter o teste rodando até atingir o mínimo de vendas ou de gasto definido nos parâmetros da oferta.",
+          por_que_nao: "Sem dados suficientes, qualquer decisão seria palpite.",
+        };
+        db.decisions.push(decision);
+        commit();
+        return { decision, metrics };
+      }
+      const g = chargeAction("consultor", `Consultor · ${offer.nome}`);
+      const a = mockAdvice(metrics, metricsByAd(rows, offer.economics));
+      g.offer_id = offer.id;
+      g.content = { kind: "consultor", conselho: a, metricas: metrics, model: o.model };
+      db.generations.push(g);
+      const decision: OfferDecision = { ...base, ...a, fatos: [...factLines(metrics), ...a.fatos], metricas: metrics, generation_id: g.id };
+      db.decisions.push(decision);
+      commit();
+      return { decision, metrics };
+    },
+
+    // ---------------------------------------------------------------- F6
+    async getPostmortem(offerId) {
+      myOffer(offerId);
+      return db.postmortems.find((p) => p.offer_id === offerId) ?? null;
+    },
+    async savePostmortem(p) {
+      myOffer(p.offer_id);
+      const cur = db.postmortems.find((x) => x.offer_id === p.offer_id);
+      const row: Postmortem = { ...(cur ?? { id: crypto.randomUUID(), experiment_id: null, user_id: me().id, created_at: now() }), ...p, updated_at: now() };
+      db.postmortems = [...db.postmortems.filter((x) => x.offer_id !== p.offer_id), row];
+      commit();
+      return row;
+    },
+    async listPatterns() {
+      const id = me().id;
+      return db.patterns.filter((p) => p.user_id === id || p.user_id === null).sort((a, b) => (a.created_at < b.created_at ? 1 : -1));
+    },
+    async createPattern(p) {
+      const { global, ...rest } = p;
+      if (global) requireAdmin();
+      if (rest.texto.trim().length < 3) throw new Error("Escreva o padrão.");
+      const row: Pattern = { ...rest, texto: rest.texto.trim().slice(0, 600), id: crypto.randomUUID(), user_id: global ? null : me().id, ativo: true, created_at: now() };
+      db.patterns.push(row);
+      commit();
+      return row;
+    },
+    async updatePattern(id, patch) {
+      const p = db.patterns.find((x) => x.id === id);
+      if (!p || (p.user_id !== me().id && !(p.user_id === null && me().role === "admin"))) throw new Error("Padrão não encontrado");
+      Object.assign(p, patch);
+      commit();
     },
   };
 }

@@ -3,6 +3,7 @@
 //    -> { page }   (cobra 1 geração de Páginas e cria a página)
 // { action: "edit", model, instruction, css, html, scope: "page" | "section" } -> { css, html }   (cobra o custo de ação extra da ferramenta)
 // { action: "section", model, instruction, css, sections, about } -> { css, html }   (cobra o custo de ação extra da ferramenta)
+import { attachOffer, offerContext } from "../_shared/offerContext.ts";
 import { adminClient, corsHeaders, getUser, json, resolveApiKey, storageRef } from "../_shared/supabase.ts";
 import { AiError, generateText, getModel, type InputImage } from "../_shared/ai.ts";
 import { ERRORS, errorResponse, extraCost } from "../_shared/runner.ts";
@@ -48,7 +49,9 @@ Deno.serve(async (req) => {
       const model = getModel(modelId, "gemini-flash");
       const apiKey = await resolveApiKey(user.id, model.provider);
       const p = createPrompt(mode, brief, assets, { templateHtml, referenceHtml, hasImage: !!image, prompt });
-      const out = await generateText({ model, apiKey, system: p.system, messages: [{ role: "user", content: p.user }], images: image ? [image] : [], fast: true });
+      const offer = await attachOffer(db, gen.id, user.id, body.offer_id, body.hypothesis);
+      const userPrompt = offer ? `${await offerContext(db, user.id, offer)}\n\n---\n\n${p.user}` : p.user;
+      const out = await generateText({ model, apiKey, system: p.system, messages: [{ role: "user", content: userPrompt }], images: image ? [image] : [], fast: true });
       const html = cleanHtml(out);
       if (!/<\/html>/i.test(html) || !html.includes("data-section")) throw new AiError("A IA não devolveu uma página completa. Tente de novo.");
       const name = (brief.name || titleOf(html) || "Nova página").slice(0, 120);

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowLeft, Copy as CopyIcon, Grid2x2, Info, Plus, Sparkles, Trash2, Wand2, X } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { creditsLabel } from "../../lib/offers";
 import { useModel } from "../../state/models";
 import { inputImageSrc, urlToInputImage } from "../../lib/images";

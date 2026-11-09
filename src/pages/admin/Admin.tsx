@@ -13,11 +13,13 @@ import TrainingsAdmin from "./TrainingsAdmin";
 import TemplatesAdmin from "./TemplatesAdmin";
 import LandingAdmin from "./LandingAdmin";
 import MiningAdmin from "./MiningAdmin";
+import KnowledgeAdmin from "./KnowledgeAdmin";
 
-type Tab = "mineracao" | "clientes" | "planos" | "ferramentas" | "modelos" | "marca" | "pagamentos" | "landing" | "treinamentos";
+type Tab = "mineracao" | "conhecimento" | "clientes" | "planos" | "ferramentas" | "modelos" | "marca" | "pagamentos" | "landing" | "treinamentos";
 const TABS: { value: Tab; label: string }[] = [
   { value: "clientes", label: "Clientes" },
   { value: "mineracao", label: "Mineração" },
+  { value: "conhecimento", label: "Base de conhecimento" },
   { value: "planos", label: "Planos" },
   { value: "ferramentas", label: "Ferramentas" },
   { value: "modelos", label: "Modelos" },
@@ -61,6 +63,7 @@ export default function Admin() {
       <Tabs<Tab> value={tab} onChange={(v) => setParams({ aba: v })} items={TABS} className="mb-6" />
       {tab === "clientes" && <Clients />}
       {tab === "mineracao" && <MiningAdmin />}
+      {tab === "conhecimento" && <KnowledgeAdmin />}
       {tab === "planos" && <PlansAdmin />}
       {tab === "ferramentas" && <ToolsAdmin />}
       {tab === "modelos" && <TemplatesAdmin />}

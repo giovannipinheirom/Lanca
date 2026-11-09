@@ -46,6 +46,7 @@ Deno.serve(async (req) => {
     const instructions = String(body.instructions ?? "").trim().slice(0, 1000);
 
     return runImageGeneration({
+      offer: { id: body.offer_id, hypothesis: body.hypothesis },
       userId: user.id,
       tool: "influencer",
       title: `${inf.name} · ${SHOT_TYPES[tag].label}`,

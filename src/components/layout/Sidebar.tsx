@@ -1,9 +1,9 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import {
-  ChevronsLeft, ChevronsRight, Crosshair, GraduationCap, LayoutDashboard, Library, Lock, LogOut, Radar, Settings, Shield, type LucideIcon,
+  BookMarked, ChevronsLeft, ChevronsRight, Crosshair, GraduationCap, LayoutDashboard, Library, Lock, LogOut, Radar, Settings, Shield, type LucideIcon,
 } from "lucide-react";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { cn, initials } from "../../lib/utils";
@@ -96,6 +96,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
     { to: "/", label: "Início", icon: LayoutDashboard },
     { to: "/ofertas", label: "Minhas ofertas", icon: Crosshair },
     { to: "/radar", label: "Radar de ofertas", icon: Radar, locked: !radarAccess, hint: radarAccess ? undefined : "Incluído no plano de topo" },
+    { to: "/aprendizados", label: "Aprendizados", icon: BookMarked },
     { to: "/biblioteca", label: "Biblioteca", icon: Library },
   ];
   const account: Item[] = [

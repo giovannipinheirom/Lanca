@@ -1,7 +1,8 @@
 import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
-import { AppProvider, useApp } from "./state/app";
+import { AppProvider } from "./state/app";
+import { useApp } from "./state/appContext";
 import { AppLayout, RequireAdmin } from "./components/layout/AppLayout";
 import { MENU_ORDER, TOOL_META } from "./lib/catalog";
 import { Spinner } from "./components/ui";
@@ -19,6 +20,7 @@ const Landing = lazy(() => import("./pages/Landing"));
 const Radar = lazy(() => import("./pages/Radar"));
 const OffersList = lazy(() => import("./pages/offers/OffersList"));
 const OfferPage = lazy(() => import("./pages/offers/OfferPage"));
+const Learnings = lazy(() => import("./pages/Learnings"));
 
 const Loading = () => <div className="flex h-full min-h-60 items-center justify-center"><Spinner /></div>;
 
@@ -42,6 +44,7 @@ export default function App() {
             <Route path="radar" element={<Radar />} />
             <Route path="ofertas" element={<OffersList />} />
             <Route path="ofertas/:id" element={<OfferPage />} />
+            <Route path="aprendizados" element={<Learnings />} />
             {MENU_ORDER.map((id) => (
               <Route key={id} path={TOOL_META[id].path.slice(1)} element={<ToolPage key={id} id={id} />} />
             ))}

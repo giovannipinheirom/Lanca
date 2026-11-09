@@ -1,3 +1,5 @@
+import type { EconomicsParams } from "./economics";
+
 // O método do Low Ticket OS dentro do app (seção 4 do plano): fases da oferta, portões G1 a G5 e a ficha (DNA).
 // O app recomenda; quem decide é o cliente. Tudo aqui são dados e funções puras (testadas em offerMethod.test.ts).
 
@@ -163,13 +165,8 @@ export interface OfferDna {
   nicho?: string;
 }
 
-export interface OfferEconomics {
-  preco?: number | null;
-  bump?: number | null;
-  upsell?: number | null;
-  cpa_maximo?: number | null;
-  orcamento_teste?: number | null;
-}
+/** Economia da oferta: os mesmos parâmetros do cálculo da seção 14.8 (lib/economics.ts). */
+export type OfferEconomics = EconomicsParams;
 
 export const DNA_FIELDS: { key: keyof OfferDna; label: string; hint: string; long?: boolean }[] = [
   { key: "produto", label: "Produto", hint: "O que a pessoa recebe: formato, tamanho, acesso." },

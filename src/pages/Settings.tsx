@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { Check, Coins, ExternalLink, KeyRound, Moon, Sun, Trash2 } from "lucide-react";
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { TOOL_META } from "../lib/catalog";
 import { toolCreditsLine, toolPrice } from "../lib/offers";

@@ -3,6 +3,7 @@
 // { action: "caption", model, slides: [{ title, body }], tone?, cta? } -> { caption }   (cobra o custo de ação extra da ferramenta)
 // { action: "image", model, prompt, aspect, kind? } -> { generation }   (geração de Carrosséis ou Slides cobrando o custo de ação extra)
 // Slides (Fase 8) usam o mesmo motor: kind: "slides" no script troca o prompt (com notas do apresentador) e cobra a ferramenta Slides.
+import { attachOffer, offerContext } from "../_shared/offerContext.ts";
 import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
 import { AiError, generateJson, generateText, getModel, type Aspect } from "../_shared/ai.ts";
 import { ERRORS, errorResponse, extraCost, runImageGeneration } from "../_shared/runner.ts";
@@ -32,7 +33,9 @@ Deno.serve(async (req) => {
       const model = getModel(modelId, "gemini-flash");
       const apiKey = await resolveApiKey(user.id, model.provider);
       const p = slides ? slidesPrompt(input) : scriptPrompt(input);
-      const script = cleanScript(await generateJson({ model, apiKey, system: p.system, user: p.user }), input.count);
+      const offer = await attachOffer(db, gen.id, user.id, body.offer_id, body.hypothesis);
+      const userPrompt = offer ? `${await offerContext(db, user.id, offer)}\n\n---\n\n${p.user}` : p.user;
+      const script = cleanScript(await generateJson({ model, apiKey, system: p.system, user: userPrompt }), input.count);
       if (script.slides.length < 2) throw new AiError("A IA não devolveu os slides. Tente de novo.");
       await db.from("generations").update({
         title: (script.title || input.topic || "Carrossel").slice(0, 120),
@@ -74,6 +77,7 @@ Deno.serve(async (req) => {
     // Imagem cobra o custo de ação extra da ferramenta (o custo da geração é o do roteiro)
     const tool = body.kind === "slides" ? "slides" : "carrosseis";
     return runImageGeneration({
+      offer: { id: body.offer_id, hypothesis: body.hypothesis },
       cost: await extraCost(db, tool),
       userId: user.id,
       tool,

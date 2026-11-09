@@ -26,6 +26,7 @@ Deno.serve(async (req) => {
     const person: InputImage | null = b.person ?? null;
     const hasReference = !!(b.reference || b.reference_url);
     return runImageGeneration({
+      offer: { id: b.offer_id, hypothesis: b.hypothesis },
       userId: user.id,
       tool: "thumbnails",
       title,
@@ -58,6 +59,7 @@ Deno.serve(async (req) => {
     if (!people.length) return json({ error: "Envie pelo menos uma foto sua" }, 400);
     const aspect: Aspect = PHOTO_ASPECTS.includes(b.aspect) ? b.aspect : "4:5";
     return runImageGeneration({
+      offer: { id: b.offer_id, hypothesis: b.hypothesis },
       userId: user.id,
       tool: "fotos",
       title: str(b.title, 120) ?? "Foto profissional",

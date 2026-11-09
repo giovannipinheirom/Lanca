@@ -7,7 +7,7 @@ import {
 import { Presenter } from "./Presenter";
 import { creditsLabel } from "../../lib/offers";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { GenerationError, type Aspect, type Carousel, type CarouselData, type CarouselFormat, type CarouselLayer, type CarouselSlide } from "../../lib/types";

@@ -1,6 +1,6 @@
 import { Link } from "react-router-dom";
 import { Check, Crown, ExternalLink, Lock } from "lucide-react";
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { cheapestPlanWith, creditsLabel, toolCreditsLine } from "../lib/offers";
 import type { ToolId } from "../lib/types";
 import { checkoutLink, formatMoney } from "../lib/utils";

@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -364,6 +364,65 @@ await asUser(USER, async () => {
 });
 await asUser(ADMIN, async () => {
   ok((await db.query("select count(*)::int as n from offers")).rows[0].n === 2, "admin vê as ofertas dos clientes");
+});
+
+// --- F3 a F6 (0017 a 0020): hipóteses, conhecimento, ações de IA, resultados, decisões, aprendizado ---
+const actions = (await db.query("select id, kind, credit_cost from tools where kind = 'action' order by sort")).rows;
+ok(actions.map((a) => a.id).join() === "analise,modelagem,consultor" && actions.every((a) => a.credit_cost === 1), "ações de IA (análise, modelagem, consultor) a 1 crédito, fora da lista de ferramentas");
+const planTools = Object.fromEntries((await db.query("select id, tools from plans")).rows.map((p) => [p.id, p.tools]));
+ok(planTools.basico.includes("analise") && !planTools.basico.includes("consultor") && planTools.premium.includes("consultor") && planTools.pro.includes("consultor"), "fluxo da oferta no Básico; consultor do Premium para cima");
+ok(!planTools.free.includes("analise"), "plano Teste não inclui as ações de IA");
+
+let o2;
+await asUser(USER, async () => {
+  o2 = (await db.query("insert into offers (user_id, nome) values ($1, 'Oferta F3') returning id", [USER])).rows[0].id;
+  await db.query("insert into hypotheses (offer_id, user_id, angulo, hipotese) values ($1, $2, 'medo', 'gancho de medo dá CTR > 1%')", [o2, USER]);
+  ok((await db.query("select count(*)::int as n from hypotheses where offer_id = $1", [o2])).rows[0].n === 1, "cliente registra a hipótese de um criativo da própria oferta");
+  await db.query("update hypotheses set status = 'refutada' where offer_id = $1", [o2]);
+  ok((await db.query("select status from hypotheses where offer_id = $1", [o2])).rows[0].status === "refutada", "cliente marca a hipótese como refutada");
+  ok((await db.query("select * from knowledge_docs")).rows.length === 0, "cliente NÃO lê a base de conhecimento (prompts)");
+});
+await asUser(USER2, async () => {
+  await expectError("insert into hypotheses (offer_id, user_id, hipotese) values ($1, $2, 'x')", [o2, USER2], /row-level security/, "cliente NÃO cria hipótese na oferta de outro");
+});
+await asUser(ADMIN, async () => {
+  ok((await db.query("select count(*)::int as n from knowledge_docs where ativo")).rows[0].n === 3, "admin lê a base de conhecimento (3 textos iniciais)");
+});
+
+let exp;
+await asUser(USER, async () => {
+  exp = (await db.query("insert into experiments (offer_id, user_id, nome, orcamento) values ($1, $2, 'Teste 1', 300) returning id", [o2, USER])).rows[0].id;
+  const ins = `insert into experiment_metrics (experiment_id, user_id, data, fonte, anuncio, gasto, cliques, vendas, receita) values ($1, $2, '2026-11-05', 'gerenciador', 'AD1', $3, 100, 2, 50)
+    on conflict (experiment_id, fonte, data, anuncio) do update set gasto = excluded.gasto`;
+  await db.query(ins, [exp, USER, 40]);
+  await db.query(ins, [exp, USER, 45]);
+  const m = (await db.query("select count(*)::int as n, sum(gasto)::float as g from experiment_metrics where experiment_id = $1", [exp])).rows[0];
+  ok(m.n === 1 && m.g === 45, "subir o mesmo relatório substitui a linha (não soma duas vezes)");
+  await db.query("insert into decisions (offer_id, experiment_id, user_id, decisao, motivo, confianca) values ($1, $2, $3, 'continuar', 'CPA dentro do alvo', 60)", [o2, exp, USER]);
+  await expectError("insert into decisions (offer_id, user_id, decisao, origem) values ($1, $2, 'escalar', 'consultor')", [o2, USER], /row-level security/, "cliente NÃO grava decisão como se fosse do consultor");
+  await db.query(`update offers set prelaunch = '{"checkout":{"ok":true}}' where id = $1`, [o2]);
+  ok((await db.query("select prelaunch->'checkout'->>'ok' as v from offers where id = $1", [o2])).rows[0].v === "true", "cliente salva o checklist do pré-lançamento");
+});
+await asUser(USER2, async () => {
+  await expectError("insert into experiment_metrics (experiment_id, user_id, data, fonte) values ($1, $2, '2026-11-05', 'utmify')", [exp, USER2], /row-level security/, "cliente NÃO sobe métricas no teste de outro");
+  ok((await db.query("select * from decisions")).rows.length === 0, "cliente NÃO vê decisões de outro");
+});
+
+await asUser(USER, async () => {
+  await db.query("insert into postmortems (offer_id, user_id, resumo, licoes) values ($1, $2, 'Morreu no CPA', 'Gancho de medo não converte em mães')", [o2, USER]);
+  await expectError("insert into postmortems (offer_id, user_id) values ($1, $2)", [o2, USER], /duplicate key|unique/, "um pós-mortem por oferta");
+  await db.query("insert into patterns (user_id, tipo, texto, offer_id) values ($1, 'fracasso', 'Gancho de medo não converte em mães', $2)", [USER, o2]);
+  await expectError("insert into patterns (user_id, tipo, texto) values (null, 'vitoria', 'Padrão global falso')", [], /row-level security/, "cliente NÃO cria padrão global");
+});
+await asUser(ADMIN, async () => {
+  await db.query("insert into patterns (user_id, tipo, texto) values (null, 'vitoria', 'Bump de 30 a 50% do preço converte melhor')");
+});
+await asUser(USER, async () => {
+  const pats = (await db.query("select tipo, user_id from patterns")).rows;
+  ok(pats.length === 2 && pats.some((p) => p.user_id === null), "cliente vê os próprios padrões e os globais");
+});
+await asUser(USER2, async () => {
+  ok((await db.query("select * from patterns")).rows.length === 1, "cliente NÃO vê padrões de outro (só o global)");
 });
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");

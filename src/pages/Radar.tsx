@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowUpRight, Info, Lock } from "lucide-react";
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import {
   fmtDay, isoDate, METRIC_LABEL, periodChange, radarSeries, radarSummary,

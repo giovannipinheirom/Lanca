@@ -3,7 +3,7 @@ import { Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Check } from "lucide-react";
 import { backend } from "../lib/backend";
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { errorMessage } from "../lib/utils";
 import { Button, Field, Input } from "../components/ui";
 import { Logo } from "../components/Logo";

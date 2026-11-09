@@ -50,6 +50,7 @@ Deno.serve(async (req) => {
       : undefined;
     const { system, user: prompt } = copyPrompt(brief, angle, previous);
     return runTextGeneration({
+      offer: { id: body.offer_id, hypothesis: body.hypothesis },
       userId: user.id,
       tool: "copies",
       title: `${typeLabel(brief)} · ${angle.title}`,

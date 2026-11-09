@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { Bell, Check, ChevronDown, Menu, Moon, Plus, Search, Sun } from "lucide-react";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { useAvailableModels, useModel } from "../../state/models";
 import { DASHBOARD_ORDER, MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { cn, initials } from "../../lib/utils";

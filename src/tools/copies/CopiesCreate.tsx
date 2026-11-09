@@ -1,8 +1,8 @@
-import { useCallback, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Bookmark, BookmarkCheck, Brain, ChevronLeft, ChevronRight, Compass, Copy as CopyIcon, Layers, Palette, Plus, Sparkles, Wand2 } from "lucide-react";
 import { toast } from "sonner";
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { useModel } from "../../state/models";
 import { backend } from "../../lib/backend";
 import { GenerationError, type CopyAngle, type CopyBrief, type CopyResult, type Generation } from "../../lib/types";
@@ -13,6 +13,7 @@ import { APPROACHES, COPY_TYPES, COPYWRITERS, SIZES, STEP_TITLES, TONES } from "
 import { AngleList } from "./AngleList";
 import { CopyContent } from "./CopyContent";
 import { copyText, plainText } from "./clipboard";
+import { useActiveOffer } from "../../state/activeOffer";
 
 const EMPTY_BRIEF: CopyBrief = {
   type: "", tone: "persuasivo", size: "media", media: "", approach: "persuasiva", copywriter: "",
@@ -73,6 +74,24 @@ export default function CopiesCreate() {
   const [step, setStep] = useState(1);
   const [maxStep, setMaxStep] = useState(1);
   const [brief, setBrief] = useState<CopyBrief>(EMPTY_BRIEF);
+  // Aberto de dentro de uma oferta: o briefing já vem com o DNA dela (só preenche o que está vazio)
+  const activeOffer = useActiveOffer();
+  useEffect(() => {
+    if (!activeOffer) return;
+    backend.getOffer(activeOffer.id).then((o) => {
+      if (!o) return;
+      const d = o.dna;
+      setBrief((b) => ({
+        ...b,
+        product: b.product || [o.nome, d.produto].filter(Boolean).join(": "),
+        avatar: b.avatar || d.avatar || "",
+        pain: b.pain || d.dor || "",
+        promise: b.promise || d.promessa || "",
+        big_idea: b.big_idea || d.mecanismo || "",
+        context: b.context || [d.angulo && `Ângulo: ${d.angulo}`, d.tom && `Tom: ${d.tom}`, d.provas && `Provas reais: ${d.provas}`].filter(Boolean).join(". "),
+      }));
+    }).catch(() => {});
+  }, [activeOffer?.id]); // eslint-disable-line react-hooks/exhaustive-deps
   const [angles, setAngles] = useState<CopyAngle[]>([]);
   const [seenAngles, setSeenAngles] = useState<string[]>([]);
   const [selected, setSelected] = useState<number | null>(null);

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import { ArrowLeft, Construction, Gift, Grid2x2, Library, Wand2 } from "lucide-react";
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { TOOL_META } from "../lib/catalog";
 import type { ToolId } from "../lib/types";
 import { checkoutLink, formatMoney } from "../lib/utils";
@@ -10,6 +10,7 @@ import { LockCard } from "../components/LockCard";
 import { TOOL_VIEWS } from "../tools/registry";
 import type { TemplatePick, ToolTab } from "../tools/types";
 import { GenerationGrid } from "./Library";
+import { OfferToolBanner } from "../components/offers/OfferToolBanner";
 
 // Tela-base de cada ferramenta: cabeçalho, abas Criar · Modelos · Biblioteca
 // e a trava de acesso (ferramenta não comprada / gerações grátis).
@@ -57,6 +58,7 @@ export default function ToolPage({ id }: { id: ToolId }) {
 
   return (
     <div>
+      <OfferToolBanner />
       <div className="mb-6 flex flex-wrap items-center gap-3">
         <button onClick={() => navigate(-1)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2" aria-label="Voltar">
           <ArrowLeft className="size-4" />

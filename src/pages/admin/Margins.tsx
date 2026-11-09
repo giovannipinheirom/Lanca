@@ -1,4 +1,4 @@
-import { useApp } from "../../state/app";
+import { useApp } from "../../state/appContext";
 import { useCostAssumptions } from "../../state/costs";
 import { API_COST_USD, apiCostBRL, creditsLabel, marginRows, netRevenueBRL, worstRow, type MarginRow } from "../../lib/offers";
 import type { ToolId } from "../../lib/types";

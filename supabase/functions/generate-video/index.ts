@@ -3,6 +3,7 @@
 // { action: "start", model, op: "new" | "refine" | "extend" | "vary", parent_id?, instruction?, mode, description, style,
 //   aspect, resolution, script, language, emotion, voice, ambience, image?, influencer_id? } -> { generation }   (cobra 1 geração de Vídeos)
 // { action: "status", generation_id } -> { generation, status: "processing" | "done" | "failed", error? }
+import { attachOffer, offerVisualNote } from "../_shared/offerContext.ts";
 import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
 import { AiError, generateText, getModel, type InputImage } from "../_shared/ai.ts";
 import { errorResponse, fetchAllowedImage, requireAccess } from "../_shared/runner.ts";
@@ -83,8 +84,9 @@ Deno.serve(async (req) => {
         if (video.data.length > 25_000_000) throw new AiError("Este vídeo ficou grande demais para estender ou refinar. Gere um novo a partir dele com Variar.");
         if (!video.mime.startsWith("video/")) video = { ...video, mime: "video/mp4" };
       }
+      const offer = op === "new" ? await attachOffer(db, gen.id, user.id, body.offer_id, body.hypothesis) : null;
       const interactionId = await omniStart({
-        apiKey, model: model.apiModel, prompt, images, aspect: p.aspect, resolution: p.resolution, video,
+        apiKey, model: model.apiModel, prompt: offer ? prompt + offerVisualNote(offer) : prompt, images, aspect: p.aspect, resolution: p.resolution, video,
         task: op === "refine" ? "edit" : op === "extend" ? "extend" : undefined,
       });
 

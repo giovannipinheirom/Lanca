@@ -1,7 +1,10 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Backend, SessionUser } from "./types";
 import { withSignedStorage } from "./signedStorage";
-import type { Offer, OfferEvent } from "../types";
+import type {
+  Experiment, ExperimentMetric, Hypothesis, KnowledgeDoc, MethodAction, Offer, OfferDecision, OfferEvent, Pattern, Postmortem,
+} from "../types";
+import type { Metrics } from "../economics";
 import { offerKey, type RadarOffer, type RadarSnapshot, type RadarStatus } from "../radar";
 import type { LandingContent } from "../landing";
 import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CreditPack, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Provider, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
@@ -115,6 +118,8 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       if (opts.tool) q = q.eq("tool_id", opts.tool);
       if (opts.savedOnly) q = q.eq("saved", true);
       if (opts.limit) q = q.limit(opts.limit);
+      // Ações de IA do método só aparecem na página da oferta, não na biblioteca
+      q = opts.offerId ? q.eq("offer_id", opts.offerId) : q.not("tool_id", "in", "(analise,modelagem,consultor)");
       return must(await q) as Generation[];
     },
     async updateGeneration(id, patch) {
@@ -284,7 +289,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       return must(await sb.from("branding").select("*").eq("id", 1).single()) as Branding;
     },
     async listTools() {
-      return must(await sb.from("tools").select("*").order("sort")) as Tool[];
+      return must(await sb.from("tools").select("*").eq("kind", "tool").order("sort")) as Tool[];
     },
     async listPlans() {
       return must(await sb.from("plans").select("*").order("sort")) as Plan[];
@@ -445,6 +450,104 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     },
     async listOfferEvents(offerId) {
       return must(await sb.from("offer_events").select("*").eq("offer_id", offerId).order("created_at", { ascending: false })) as OfferEvent[];
+    },
+
+    // ---------------------------------------------------------------- F3
+    async listMethodActions() {
+      return must(await sb.from("tools").select("id, name, description, enabled, credit_cost, sort").eq("kind", "action").order("sort")) as MethodAction[];
+    },
+    async adminSaveMethodAction(a) {
+      must(await sb.from("tools").update({ name: a.name, description: a.description, enabled: a.enabled, credit_cost: a.credit_cost }).eq("id", a.id).eq("kind", "action"));
+    },
+    async listHypotheses(offerId) {
+      return must(await sb.from("hypotheses").select("*").eq("offer_id", offerId).order("created_at", { ascending: false })) as Hypothesis[];
+    },
+    async createHypothesis(h) {
+      return must(await sb.from("hypotheses").insert({ ...h, user_id: await uid() }).select().single()) as Hypothesis;
+    },
+    async updateHypothesis(id, patch) {
+      must(await sb.from("hypotheses").update(patch).eq("id", id));
+    },
+    async attachGenerationToOffer() {
+      // No Supabase a Edge Function já liga a geração à oferta (offerContext.ts)
+    },
+    async adminListKnowledge() {
+      return must(await sb.from("knowledge_docs").select("*").order("sort")) as KnowledgeDoc[];
+    },
+    async adminSaveKnowledge(doc) {
+      must(await sb.from("knowledge_docs").upsert({ ...doc, updated_at: new Date().toISOString() }));
+    },
+
+    // ---------------------------------------------------------------- F4
+    async analyzeOffer(o) {
+      const res = await invoke<{ generation: Generation }>(sb, "analyze-offer", { offer_id: o.offerId, model: o.model, material: o.material, foco: o.foco });
+      return res.generation;
+    },
+    async buildOffer(o) {
+      const res = await invoke<{ generation: Generation }>(sb, "build-offer", { offer_id: o.offerId, model: o.model, instrucoes: o.instrucoes });
+      return res.generation;
+    },
+
+    // ---------------------------------------------------------------- F5
+    async listExperiments(offerId) {
+      const rows = must(await sb.from("experiments").select("*").eq("offer_id", offerId).order("created_at", { ascending: false })) as Experiment[];
+      return rows.map((e) => ({ ...e, orcamento: e.orcamento == null ? null : Number(e.orcamento) }));
+    },
+    async createExperiment(e) {
+      return must(await sb.from("experiments").insert({ ...e, user_id: await uid() }).select().single()) as Experiment;
+    },
+    async updateExperiment(id, patch) {
+      must(await sb.from("experiments").update(patch).eq("id", id));
+    },
+    async listExperimentMetrics(experimentId) {
+      const rows = must(await sb.from("experiment_metrics").select("*").eq("experiment_id", experimentId).order("data")) as ExperimentMetric[];
+      return rows.map((r) => ({ ...r, gasto: Number(r.gasto), receita: Number(r.receita) }));
+    },
+    async uploadExperimentMetrics(experimentId, rows) {
+      const me = await uid();
+      const fontes = [...new Set(rows.map((r) => r.fonte))];
+      const existing = must(await sb.from("experiment_metrics").select("fonte, data, anuncio").eq("experiment_id", experimentId).in("fonte", fontes)) as { fonte: string; data: string; anuncio: string }[];
+      const keys = new Set(existing.map((r) => `${r.fonte}|${r.data}|${r.anuncio}`));
+      for (let i = 0; i < rows.length; i += 500) {
+        must(await sb.from("experiment_metrics").upsert(
+          rows.slice(i, i + 500).map((r) => ({ ...r, experiment_id: experimentId, user_id: me })),
+          { onConflict: "experiment_id,fonte,data,anuncio" },
+        ));
+      }
+      const replaced = rows.filter((r) => keys.has(`${r.fonte}|${r.data}|${r.anuncio}`)).length;
+      return { inserted: rows.length - replaced, replaced };
+    },
+    async listDecisions(offerId) {
+      return must(await sb.from("decisions").select("*").eq("offer_id", offerId).order("created_at", { ascending: false })) as OfferDecision[];
+    },
+    async createDecision(d) {
+      return must(await sb.from("decisions").insert({ ...d, user_id: await uid(), origem: "cliente" }).select().single()) as OfferDecision;
+    },
+    async advise(o) {
+      return invoke<{ decision: OfferDecision; metrics: Metrics }>(sb, "advise", { offer_id: o.offerId, experiment_id: o.experimentId, model: o.model });
+    },
+
+    // ---------------------------------------------------------------- F6
+    async getPostmortem(offerId) {
+      return (must(await sb.from("postmortems").select("*").eq("offer_id", offerId).maybeSingle()) as Postmortem | null) ?? null;
+    },
+    async savePostmortem(p) {
+      const existing = must(await sb.from("postmortems").select("id").eq("offer_id", p.offer_id).maybeSingle()) as { id: string } | null;
+      if (existing) {
+        return must(await sb.from("postmortems").update({ resumo: p.resumo, funcionou: p.funcionou, falhou: p.falhou, licoes: p.licoes, updated_at: new Date().toISOString() })
+          .eq("id", existing.id).select().single()) as Postmortem;
+      }
+      return must(await sb.from("postmortems").insert({ ...p, user_id: await uid() }).select().single()) as Postmortem;
+    },
+    async listPatterns() {
+      return must(await sb.from("patterns").select("*").order("created_at", { ascending: false })) as Pattern[];
+    },
+    async createPattern(p) {
+      const { global, ...rest } = p;
+      return must(await sb.from("patterns").insert({ ...rest, user_id: global ? null : await uid() }).select().single()) as Pattern;
+    },
+    async updatePattern(id, patch) {
+      must(await sb.from("patterns").update(patch).eq("id", id));
     },
   };
   return withSignedStorage(backend, sb, url);

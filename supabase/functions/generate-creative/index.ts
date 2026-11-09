@@ -6,6 +6,8 @@ import { buildCreativePrompt, type CreativeMode } from "../_shared/criativos.ts"
 import { fetchAllowedImage, runImageGeneration } from "../_shared/runner.ts";
 
 interface Body {
+  offer_id?: string;
+  hypothesis?: unknown;
   mode: CreativeMode;
   model: string;
   aspect: Aspect;
@@ -36,6 +38,7 @@ Deno.serve(async (req) => {
   const people = (b.people ?? []).slice(0, 4);
 
   return runImageGeneration({
+    offer: { id: b.offer_id, hypothesis: b.hypothesis },
     userId: user.id,
     tool: "criativos",
     title: b.mode === "edit" ? "Criativo editado" : b.headline.trim(),

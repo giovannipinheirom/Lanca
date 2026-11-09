@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Lock, Play, ShieldCheck, Sparkles, X, Zap } from "lucide-react";
-import { useApp } from "../state/app";
+import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { TOOL_META } from "../lib/catalog";
 import { fillVars, withDefaults, type LandingContent } from "../lib/landing";
