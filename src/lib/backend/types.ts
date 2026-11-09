@@ -39,6 +39,7 @@ import type {
   Training,
 } from "../types";
 import type { LandingContent } from "../landing";
+import type { MiningRun, RadarOffer, RadarRow, RadarSnapshot, RadarStatus } from "../radar";
 
 export interface SessionUser {
   id: string;
@@ -157,4 +158,12 @@ export interface Backend {
   adminDeletePaymentProduct(id: string): Promise<void>;
   adminListPaymentEvents(): Promise<PaymentEvent[]>;
   webhookUrl(provider: string): string;
+
+  // Radar de ofertas (F1). Leitura só para o admin e planos com radar; a data da última atualização, para todos.
+  radarStatus(): Promise<RadarStatus>;
+  listRadarOffers(): Promise<RadarOffer[]>;
+  listRadarSnapshots(): Promise<RadarSnapshot[]>;
+  adminListMiningRuns(): Promise<MiningRun[]>;
+  /** Grava as linhas já validadas (upsert por data + oferta). */
+  adminUploadMining(file: { name: string; notes: string }, rows: RadarRow[]): Promise<{ inserted: number; replaced: number }>;
 }

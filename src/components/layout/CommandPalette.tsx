@@ -31,6 +31,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const go = (to: string) => () => navigate(to);
     const list: Command[] = [
       { id: "inicio", group: "Ir para", label: "Início", keywords: "dashboard painel", run: go("/") },
+      { id: "radar", group: "Ir para", label: "Radar de ofertas", keywords: "ofertas escalando mineração biblioteca de anúncios", run: go("/radar") },
       { id: "biblioteca", group: "Ir para", label: "Biblioteca", keywords: "salvos projetos", run: go("/biblioteca") },
       { id: "plano", group: "Ir para", label: "Plano e créditos", keywords: "assinatura recarga saldo", run: go("/configuracoes?aba=plano") },
       { id: "chaves", group: "Ir para", label: "Chaves de API", keywords: "byok openai google", run: go("/configuracoes?aba=api") },
@@ -45,7 +46,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       { id: "tema", group: "Ações", label: theme === "dark" ? "Usar tema claro" : "Usar tema escuro", keywords: "tema modo escuro claro", run: () => setTheme(theme === "dark" ? "light" : "dark") },
       { id: "sair", group: "Ações", label: "Sair da conta", keywords: "logout", run: () => { backend.signOut(); } },
     ];
-    if (profile?.role === "admin") list.splice(6, 0, { id: "admin", group: "Ir para", label: "Administração", keywords: "admin clientes planos", run: go("/admin") });
+    if (profile?.role === "admin") list.splice(7, 0, { id: "admin", group: "Ir para", label: "Administração", keywords: "admin clientes planos", run: go("/admin") });
     return list;
   }, [navigate, profile?.role, theme, setTheme, toolById]);
 

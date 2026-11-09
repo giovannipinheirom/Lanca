@@ -10,6 +10,7 @@ import { checkoutLink, cn, formatMoney } from "../lib/utils";
 import { Button, Card, Metric, Odometer, TiltCard } from "../components/ui";
 import { GenerationCard } from "../components/GenerationCard";
 import { AssistantChat } from "../components/AssistantChat";
+import { RadarGlance } from "../components/RadarGlance";
 
 const DAY = 86400000;
 
@@ -157,6 +158,7 @@ export default function Dashboard() {
       </div>
 
       <aside className="space-y-4">
+        <RadarGlance />
         {upgradePlan && (
           <Card className="relative overflow-hidden p-5">
             <span className="absolute inset-x-0 top-0 h-[2px] bg-primary" />

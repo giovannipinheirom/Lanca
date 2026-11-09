@@ -14,6 +14,7 @@ import {
   renderMockPhoto, renderMockThumb,
 } from "./demoArt";
 import { COPY_TYPES, COPYWRITERS } from "../../tools/copies/options";
+import { computeRadarOffers, offerKey, type MiningRun, type RadarSnapshot } from "../radar";
 
 interface DemoDb {
   accounts: { id: string; email: string; pwHash: string }[];
@@ -35,6 +36,8 @@ interface DemoDb {
   pages: Page[];
   carousels: Carousel[];
   influencers: Influencer[];
+  miningRuns: MiningRun[];
+  snapshots: RadarSnapshot[];
   seedVersion?: number;
 }
 
@@ -78,7 +81,7 @@ const SESSION_KEY = "hubia-demo-session";
 function freshDb(): DemoDb {
   return {
     accounts: [], profiles: [], userTools: [], ledger: [], generations: [], apiKeys: [],
-    branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, landing: {}, trainings: [], paymentProducts: [], paymentEvents: [],
+    branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, landing: {}, trainings: [], paymentProducts: [], paymentEvents: [], miningRuns: [], snapshots: [],
     templates: [
       ...DEMO_TEMPLATES.map((name, i) => ({
         id: `demo-${i}`, tool_id: "criativos" as const, name, category: "anúncio", description: "", image_url: demoTemplatePoster(name, i),
@@ -90,7 +93,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 10,
+    seedVersion: 11,
   };
 }
 
@@ -178,6 +181,12 @@ function load(): DemoDb {
       };
       db.seedVersion = 10;
     }
+    // Radar (migração 0015): plano Pro e a marca "radar" nos planos
+    if ((db.seedVersion ?? 0) < 11) {
+      db.plans = db.plans.map((p) => ({ ...p, radar: p.radar ?? false }));
+      if (!db.plans.some((p) => p.id === "pro")) db.plans.push(seedPlans.find((p) => p.id === "pro")!);
+      db.seedVersion = 11;
+    }
     return db;
   } catch {
     return freshDb();
@@ -263,6 +272,10 @@ export function createLocalBackend(): Backend {
   };
   const requireAdmin = () => {
     if (me().role !== "admin") throw new Error("Acesso restrito ao administrador");
+  };
+  const hasRadar = () => {
+    const p = me();
+    return p.role === "admin" || (p.status === "active" && !!db.plans.find((x) => x.id === p.plan_id)?.radar);
   };
   const addLedger = (user_id: string, delta: number, reason: string) => {
     db.ledger.unshift({ id: ++ledgerSeq, user_id, delta, reason, created_at: now() });
@@ -902,6 +915,44 @@ export function createLocalBackend(): Backend {
     },
     webhookUrl(provider) {
       return `https://SEU-PROJETO.supabase.co/functions/v1/payment-webhook?provider=${provider}&token=SEU_WEBHOOK_TOKEN`;
+    },
+
+    // Radar: mesmas regras do SQL (0015) — admin ou plano com radar e conta ativa
+    async radarStatus() {
+      me();
+      const last = db.snapshots.reduce<string | null>((m, s) => (!m || s.data > m ? s.data : m), null);
+      return {
+        last_date: last,
+        last_upload: db.miningRuns[0]?.created_at ?? null,
+        offers: new Set(db.snapshots.filter((s) => s.data === last).map((s) => s.offer_key)).size,
+      };
+    },
+    async listRadarOffers() {
+      return hasRadar() ? computeRadarOffers(db.snapshots) : [];
+    },
+    async listRadarSnapshots() {
+      return hasRadar() ? [...db.snapshots].sort((a, b) => (a.data < b.data ? -1 : 1)) : [];
+    },
+    async adminListMiningRuns() {
+      requireAdmin();
+      return db.miningRuns;
+    },
+    async adminUploadMining(file, rows) {
+      requireAdmin();
+      const dates = rows.map((r) => r.data).sort();
+      const run: MiningRun = {
+        id: crypto.randomUUID(), file_name: file.name.slice(0, 200), notes: file.notes.slice(0, 1000), rows_count: rows.length,
+        min_date: dates[0] ?? null, max_date: dates[dates.length - 1] ?? null, created_at: now(),
+      };
+      let replaced = 0;
+      for (const r of rows) {
+        const snap: RadarSnapshot = { ...r, offer_key: offerKey(r.page_id, r.oferta) };
+        const i = db.snapshots.findIndex((s) => s.data === snap.data && s.offer_key === snap.offer_key);
+        if (i >= 0) { db.snapshots[i] = snap; replaced++; } else db.snapshots.push(snap);
+      }
+      db.miningRuns.unshift(run);
+      commit();
+      return { inserted: rows.length - replaced, replaced };
     },
   };
 }

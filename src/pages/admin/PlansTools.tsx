@@ -16,7 +16,7 @@ const reais = (cents: number | null) => ((cents ?? 0) / 100).toString();
 const cents = (v: string) => Math.round(Number(v.replace(",", ".")) * 100) || 0;
 
 const emptyPlan: Plan = {
-  id: "", name: "", description: "", price_cents: 0, byok: false, initial_credits: 0, monthly_credits: 0,
+  id: "", name: "", description: "", price_cents: 0, byok: false, radar: false, initial_credits: 0, monthly_credits: 0,
   tools: [...MENU_ORDER], checkout_url: null, highlight: false, active: true, sort: 10,
 };
 
@@ -57,6 +57,13 @@ function PlanForm({ plan, isNew, onClose }: { plan: Plan; isNew: boolean; onClos
             <p className="text-xs text-muted">Sem consumo de créditos. O cliente paga o uso direto ao Google/OpenAI.</p>
           </div>
           <Switch checked={p.byok} onChange={(v) => set("byok", v)} label="BYOK" />
+        </div>
+        <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2 sm:col-span-2">
+          <div>
+            <p className="text-sm font-medium">Inclui o radar de ofertas inteiro</p>
+            <p className="text-xs text-muted">Os outros planos veem o radar desfocado, só com a data da última atualização.</p>
+          </div>
+          <Switch checked={!!p.radar} onChange={(v) => set("radar", v)} label="Radar" />
         </div>
         {!p.byok && (
           <>

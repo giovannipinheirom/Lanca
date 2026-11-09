@@ -1,0 +1,279 @@
+// Radar de ofertas (seções 6 e 14.6 do plano): leitura do CSV da mineração e contas do radar.
+// Funções puras, testadas em radar.test.ts. O banco faz as mesmas contas na view radar_offers;
+// o modo demonstração usa computeRadarOffers, que repete a view.
+
+export const RADAR_HEADER = [
+  "data", "oferta", "anunciante", "page_id", "nicho", "anuncios_ativos",
+  "familias_vivas", "variantes_14d", "idade_dias", "preco", "link_ad_library",
+] as const;
+
+export const AD_LIBRARY_PREFIX = "https://www.facebook.com/ads/library/";
+
+export interface RadarRow {
+  data: string; // AAAA-MM-DD
+  oferta: string;
+  anunciante: string;
+  page_id: string;
+  nicho: string;
+  anuncios_ativos: number;
+  familias_vivas: number | null;
+  variantes_14d: number | null;
+  idade_dias: number | null;
+  preco: number | null;
+  link_ad_library: string;
+}
+
+export interface RadarSnapshot extends RadarRow {
+  offer_key: string;
+}
+
+// Uma linha por oferta, com a leitura mais recente (mesmas colunas da view radar_offers)
+export interface RadarOffer {
+  offer_key: string;
+  oferta: string;
+  anunciante: string;
+  page_id: string;
+  nicho: string;
+  link_ad_library: string;
+  ultima_data: string;
+  anuncios_ativos: number;
+  familias_vivas: number | null;
+  variantes_14d: number | null;
+  idade_dias: number | null;
+  preco: number | null;
+  anterior_data: string | null;
+  anterior_ativos: number | null;
+  variacao: number | null;
+  variacao_pct: number | null;
+  primeira_data: string;
+  nova: boolean;
+  sumiu: boolean;
+}
+
+export interface RadarStatus {
+  last_date: string | null;
+  last_upload: string | null;
+  offers: number;
+}
+
+export interface MiningRun {
+  id: string;
+  file_name: string;
+  notes: string;
+  rows_count: number;
+  min_date: string | null;
+  max_date: string | null;
+  created_at: string;
+}
+
+export interface CsvError {
+  line: number; // linha do arquivo (1 = cabeçalho)
+  message: string;
+}
+
+/** Chave da oferta: page_id + nome (igual à coluna gerada offer_key do banco). */
+export const offerKey = (pageId: string, oferta: string) => `${pageId}:${oferta.trim().toLowerCase()}`;
+
+/** Data AAAA-MM-DD escrita por extenso em português (meio-dia, para não mudar de dia pelo fuso). */
+export const fmtDay = (d: string | null, opts: Intl.DateTimeFormatOptions = { weekday: "long", day: "numeric", month: "long" }) =>
+  d ? new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR", opts) : "—";
+
+/** Data local em AAAA-MM-DD. */
+export function isoDate(d: Date) {
+  const p = (n: number) => String(n).padStart(2, "0");
+  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+}
+
+// Separa o CSV em registros, respeitando campos entre aspas (com vírgula ou quebra de linha dentro)
+function splitCsv(text: string): { fields: string[]; line: number }[] {
+  const out: { fields: string[]; line: number }[] = [];
+  let field = "";
+  let fields: string[] = [];
+  let quoted = false;
+  let line = 1;
+  let startLine = 1;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"' && text[i + 1] === '"') { field += '"'; i++; }
+      else if (c === '"') quoted = false;
+      else { if (c === "\n") line++; field += c; }
+      continue;
+    }
+    if (c === '"' && field === "") quoted = true;
+    else if (c === ",") { fields.push(field); field = ""; }
+    else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      fields.push(field);
+      out.push({ fields, line: startLine });
+      fields = []; field = ""; line++; startLine = line;
+    } else field += c;
+  }
+  if (field !== "" || fields.length) { fields.push(field); out.push({ fields, line: startLine }); }
+  return out.filter((r) => !(r.fields.length === 1 && r.fields[0].trim() === ""));
+}
+
+const INT = /^\d+$/;
+const DECIMAL = /^\d+(\.\d{1,2})?$/;
+const BOM = String.fromCharCode(0xfeff); // marca que o Excel põe no início do UTF-8
+
+/**
+ * Lê o CSV da mineração no contrato da seção 14.6: cabeçalho exato, vírgula, UTF-8, ponto decimal.
+ * Obrigatórias: data (não futura), oferta, anunciante, page_id (só dígitos), anuncios_ativos e
+ * link_ad_library (só da Biblioteca de Anúncios). O resto pode vir vazio.
+ * Devolve as linhas válidas e os erros por linha; quem chama mostra a prévia e só grava depois da confirmação.
+ */
+export function parseRadarCsv(text: string, today: Date = new Date()): { rows: RadarRow[]; errors: CsvError[] } {
+  const records = splitCsv(text.startsWith(BOM) ? text.slice(1) : text); // tira o BOM que o Excel coloca no UTF-8
+  const errors: CsvError[] = [];
+  if (!records.length) return { rows: [], errors: [{ line: 1, message: "Arquivo vazio." }] };
+
+  const header = records[0].fields.map((h) => h.trim());
+  if (header.join(",") !== RADAR_HEADER.join(",")) {
+    const sep = header.length === 1 && header[0].includes(";") ? " O arquivo parece usar ponto e vírgula; o separador é a vírgula." : "";
+    return { rows: [], errors: [{ line: 1, message: `Cabeçalho diferente do esperado. Use exatamente: ${RADAR_HEADER.join(",")}.${sep}` }] };
+  }
+
+  const todayIso = isoDate(today);
+  const rows: RadarRow[] = [];
+  const seen = new Map<string, number>();
+
+  for (const { fields, line } of records.slice(1)) {
+    if (fields.length !== RADAR_HEADER.length) {
+      errors.push({ line, message: `Esperava ${RADAR_HEADER.length} colunas e veio ${fields.length}. Nome com vírgula precisa ir entre aspas.` });
+      continue;
+    }
+    const v = Object.fromEntries(RADAR_HEADER.map((h, i) => [h, fields[i].trim()])) as Record<(typeof RADAR_HEADER)[number], string>;
+    const problems: string[] = [];
+
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.data);
+    const validDate = d && (() => {
+      const dt = new Date(Number(d[1]), Number(d[2]) - 1, Number(d[3]));
+      return dt.getFullYear() === Number(d[1]) && dt.getMonth() === Number(d[2]) - 1 && dt.getDate() === Number(d[3]);
+    })();
+    if (!v.data) problems.push("data vazia");
+    else if (!validDate) problems.push(`data "${v.data}" inválida (use AAAA-MM-DD)`);
+    else if (v.data > todayIso) problems.push(`data ${v.data} está no futuro`);
+
+    if (!v.oferta) problems.push("oferta vazia");
+    else if (v.oferta.length > 200) problems.push("oferta com mais de 200 caracteres");
+    if (!v.anunciante) problems.push("anunciante vazio");
+    else if (v.anunciante.length > 200) problems.push("anunciante com mais de 200 caracteres");
+    if (!v.page_id) problems.push("page_id vazio");
+    else if (!/^\d{1,30}$/.test(v.page_id)) problems.push(`page_id "${v.page_id}" deve ter só dígitos`);
+
+    const int = (name: keyof typeof v, required: boolean): number | null => {
+      const s = v[name];
+      if (!s) { if (required) problems.push(`${name} vazio`); return null; }
+      if (!INT.test(s)) { problems.push(`${name} "${s}" deve ser um número inteiro, 0 ou maior`); return null; }
+      return Number(s);
+    };
+    const anuncios = int("anuncios_ativos", true);
+    const familias = int("familias_vivas", false);
+    const variantes = int("variantes_14d", false);
+    const idade = int("idade_dias", false);
+
+    let preco: number | null = null;
+    if (v.preco) {
+      if (DECIMAL.test(v.preco)) preco = Number(v.preco);
+      else problems.push(v.preco.includes(",") ? `preco "${v.preco}" usa vírgula; use ponto (ex.: 14.90)` : `preco "${v.preco}" inválido`);
+    }
+
+    if (!v.link_ad_library) problems.push("link_ad_library vazio");
+    else if (!v.link_ad_library.startsWith(AD_LIBRARY_PREFIX)) problems.push("link_ad_library precisa ser da Biblioteca de Anúncios (https://www.facebook.com/ads/library/...)");
+
+    if (problems.length) {
+      errors.push({ line, message: problems.join("; ") });
+      continue;
+    }
+    const key = `${v.data}|${offerKey(v.page_id, v.oferta)}`;
+    if (seen.has(key)) {
+      errors.push({ line, message: `repete a oferta "${v.oferta}" (page_id ${v.page_id}) na mesma data da linha ${seen.get(key)}` });
+      continue;
+    }
+    seen.set(key, line);
+    rows.push({
+      data: v.data, oferta: v.oferta, anunciante: v.anunciante, page_id: v.page_id, nicho: v.nicho,
+      anuncios_ativos: anuncios!, familias_vivas: familias, variantes_14d: variantes, idade_dias: idade, preco,
+      link_ad_library: v.link_ad_library,
+    });
+  }
+  return { rows, errors };
+}
+
+/** O mesmo cálculo da view radar_offers (usado no modo demonstração). */
+export function computeRadarOffers(snapshots: RadarSnapshot[]): RadarOffer[] {
+  if (!snapshots.length) return [];
+  const dates = [...new Set(snapshots.map((s) => s.data))].sort();
+  const last = dates[dates.length - 1];
+  const prevRun = dates.length > 1 ? dates[dates.length - 2] : null;
+  const byKey = new Map<string, RadarSnapshot[]>();
+  for (const s of snapshots) byKey.set(s.offer_key, [...(byKey.get(s.offer_key) ?? []), s]);
+  return [...byKey.values()].map((list) => {
+    const sorted = [...list].sort((a, b) => (a.data < b.data ? 1 : -1));
+    const cur = sorted[0];
+    const prev = sorted[1] ?? null;
+    const variacao = prev ? cur.anuncios_ativos - prev.anuncios_ativos : null;
+    return {
+      offer_key: cur.offer_key, oferta: cur.oferta, anunciante: cur.anunciante, page_id: cur.page_id, nicho: cur.nicho,
+      link_ad_library: cur.link_ad_library, ultima_data: cur.data, anuncios_ativos: cur.anuncios_ativos,
+      familias_vivas: cur.familias_vivas, variantes_14d: cur.variantes_14d, idade_dias: cur.idade_dias, preco: cur.preco,
+      anterior_data: prev?.data ?? null, anterior_ativos: prev?.anuncios_ativos ?? null, variacao,
+      variacao_pct: prev && prev.anuncios_ativos > 0 ? Math.round((1000 * (variacao ?? 0)) / prev.anuncios_ativos) / 10 : null,
+      primeira_data: sorted[sorted.length - 1].data,
+      nova: sorted[sorted.length - 1].data === last && prevRun !== null,
+      sumiu: cur.data < last,
+    };
+  });
+}
+
+export type RadarMetric = "anuncios_ativos" | "familias_vivas" | "variantes_14d";
+
+export const METRIC_LABEL: Record<RadarMetric, string> = {
+  anuncios_ativos: "Anúncios ativos",
+  familias_vivas: "Famílias vivas",
+  variantes_14d: "Variantes (14 dias)",
+};
+
+export interface RadarSeries {
+  dates: string[];
+  lines: { key: string; oferta: string; anunciante: string; points: (number | null)[] }[];
+}
+
+/** Séries do gráfico: eixo X = datas da mineração no período, uma linha por oferta. */
+export function radarSeries(snapshots: RadarSnapshot[], metric: RadarMetric, keys: string[], from?: string): RadarSeries {
+  const inRange = snapshots.filter((s) => !from || s.data >= from);
+  const dates = [...new Set(inRange.map((s) => s.data))].sort();
+  const lines = keys.map((key) => {
+    const own = inRange.filter((s) => s.offer_key === key);
+    const ref = own[own.length - 1] ?? snapshots.find((s) => s.offer_key === key);
+    const byDate = new Map(own.map((s) => [s.data, s[metric]]));
+    return { key, oferta: ref?.oferta ?? key, anunciante: ref?.anunciante ?? "", points: dates.map((d) => byDate.get(d) ?? null) };
+  });
+  return { dates, lines };
+}
+
+/** Variação no período: primeira e última leitura de cada oferta a partir de `from`. */
+export function periodChange(snapshots: RadarSnapshot[], from?: string) {
+  const out = new Map<string, { first: number; last: number; delta: number; pct: number | null }>();
+  const sorted = snapshots.filter((s) => !from || s.data >= from).sort((a, b) => (a.data < b.data ? -1 : 1));
+  for (const s of sorted) {
+    const cur = out.get(s.offer_key);
+    const first = cur ? cur.first : s.anuncios_ativos;
+    const delta = s.anuncios_ativos - first;
+    out.set(s.offer_key, { first, last: s.anuncios_ativos, delta, pct: first > 0 ? Math.round((1000 * delta) / first) / 10 : null });
+  }
+  return out;
+}
+
+/** Cards do topo: maior alta, quantas entraram e quantas caíram mais de 50% desde a mineração anterior. */
+export function radarSummary(offers: RadarOffer[]) {
+  const active = offers.filter((o) => !o.sumiu);
+  const top = [...active].filter((o) => (o.variacao ?? 0) > 0).sort((a, b) => (b.variacao ?? 0) - (a.variacao ?? 0))[0] ?? null;
+  return {
+    top,
+    entered: active.filter((o) => o.nova).length,
+    fell: active.filter((o) => (o.variacao_pct ?? 0) <= -50).length,
+    gone: offers.filter((o) => o.sumiu).length,
+  };
+}

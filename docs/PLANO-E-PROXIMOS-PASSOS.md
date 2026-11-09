@@ -938,3 +938,23 @@ real**): marca de fábrica nova (laranja #ff4d1a, Cabinet Grotesk, frase nova; s
   borrado nos cards com 3D sempre ligado.
 - Falta na D: refazer as demais telas (ferramentas, Biblioteca, Configurações, Admin, Login), folha de atalhos no
   "?", título da aba com o estado da geração, e a prova do 3D (lança e radar) medida num celular real.
+
+**F1 — Radar, primeira parte (branch `fase-f1-radar`, a partir da fase D)**, migração `0015_radar.sql` (**não
+aplicada no banco real**). Decisões do dono em 08/11: plano de topo **Pro, R$ 197/mês, 300 créditos**;
+`familias_vivas` opcional; vista 3D numa etapa seguinte.
+- Banco: `plans.radar`, plano `pro`, `has_radar()` (admin ou cliente ativo em plano com radar), `mining_runs`,
+  `mining_snapshots` (único por data + `offer_key` = page_id + nome; link só da Biblioteca de Anúncios), view
+  `radar_offers` com `security_invoker` (variação, %, nova, sumiu; nada derivado salvo) e `radar_status()` (data da
+  última leitura, para todos). 15 testes novos em `npm run test:sql`.
+- `src/lib/radar.ts`: leitura do CSV no contrato 14.6 (obrigatórias: data não futura, oferta, anunciante, page_id
+  só dígitos, anuncios_ativos, link da Biblioteca; aspas, BOM e CRLF aceitos; erro por linha) e as contas do radar
+  (mesmo cálculo da view, para o modo demo). Testes com Vitest: `npm test`. Exemplo em `docs/exemplos/radar-exemplo.csv`.
+- Telas: Administração > Mineração (arrastar CSV, prévia com erros por linha, gravar com upsert, histórico),
+  `/radar` (cards, filtros de nicho/período/eixo, gráfico SVG próprio com foco e leitura no cursor, tabela "o que
+  subiu" com link da Biblioteca, aviso fixo de "contagem mínima"; sem o plano: radar desfocado com convite e a data),
+  item no menu (cadeado sem o plano), paleta de comandos e bloco "Radar" no Início. Switch "Inclui o radar" no
+  formulário de planos. Conferido no navegador (demo) como admin e como cliente do plano Teste.
+- Falta na F1: (1) vista 3D do radar (fitas, alternar 2D/3D), medida no celular; (2) no repositório
+  `directresponseos`, o passo novo da `context/automations/mineracao-diaria.md` que escreve
+  `data/mining/snapshots.csv` neste formato e roda 2x por semana (segunda e quinta) — o repositório não está nesta
+  máquina; (3) o botão "usar como base" entra com as ofertas (F2).

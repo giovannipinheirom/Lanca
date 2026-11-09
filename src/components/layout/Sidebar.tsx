@@ -1,7 +1,7 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import {
-  ChevronsLeft, ChevronsRight, GraduationCap, LayoutDashboard, Library, Lock, LogOut, Settings, Shield, type LucideIcon,
+  ChevronsLeft, ChevronsRight, GraduationCap, LayoutDashboard, Library, Lock, LogOut, Radar, Settings, Shield, type LucideIcon,
 } from "lucide-react";
 import { useApp } from "../../state/app";
 import { backend } from "../../lib/backend";
@@ -9,6 +9,7 @@ import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { cn, initials } from "../../lib/utils";
 import { uiTransition } from "../../styles/motion";
 import { Logo } from "../Logo";
+import { useRadarAccess } from "../../state/useRadarAccess";
 
 interface Item {
   to: string;
@@ -75,6 +76,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
 }) {
   const { profile, access, toolById } = useApp();
   const { pathname } = useLocation();
+  const radarAccess = useRadarAccess();
 
   const studio: Item[] = MENU_ORDER.map((id) => {
     const meta = TOOL_META[id];
@@ -92,6 +94,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
 
   const top: Item[] = [
     { to: "/", label: "Início", icon: LayoutDashboard },
+    { to: "/radar", label: "Radar de ofertas", icon: Radar, locked: !radarAccess, hint: radarAccess ? undefined : "Incluído no plano de topo" },
     { to: "/biblioteca", label: "Biblioteca", icon: Library },
   ];
   const account: Item[] = [

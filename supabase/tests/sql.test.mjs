@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -293,6 +293,45 @@ await asUser(ADMIN, async () => {
 // --- Fase D (0014): marca nova nos padrões de fábrica ---
 const brand = (await db.query("select primary_color, accent_color, font_display from branding")).rows[0];
 ok(brand.primary_color === "#ff4d1a" && brand.accent_color === "#ff4d1a" && brand.font_display === "Cabinet Grotesk", "marca nova: laranja de sinal e Cabinet Grotesk");
+
+// --- F1 (0015): radar de ofertas ---
+const pro = (await db.query("select price_cents, radar, monthly_credits from plans where id = 'pro'")).rows[0];
+ok(pro?.price_cents === 19700 && pro.radar === true && pro.monthly_credits === 300, "plano Pro: R$ 197, 300 créditos, com radar");
+const LINK = "https://www.facebook.com/ads/library/?id=1";
+await asUser(ADMIN, async () => {
+  const runId = (await db.query("insert into mining_runs (file_name, rows_count) values ('snap.csv', 4) returning id")).rows[0].id;
+  await db.query(`insert into mining_snapshots (run_id, data, oferta, anunciante, page_id, nicho, anuncios_ativos, link_ad_library) values
+    ($1, '2026-11-05', 'Guia X', 'Página Y', '123', 'ansiedade', 40, $2),
+    ($1, '2026-11-05', 'Sumida', 'Página Z', '456', 'fé', 12, $2),
+    ($1, '2026-11-09', 'Guia X', 'Página Y', '123', 'ansiedade', 58, $2),
+    ($1, '2026-11-09', 'Nova', 'Página W', '789', 'dieta', 7, $2)`, [runId, LINK]);
+  // Subir de novo a mesma data e oferta substitui a linha
+  await db.query(`insert into mining_snapshots (run_id, data, oferta, anunciante, page_id, anuncios_ativos, link_ad_library)
+    values ($1, '2026-11-09', ' guia x ', 'Página Y', '123', 60, $2)
+    on conflict (data, offer_key) do update set anuncios_ativos = excluded.anuncios_ativos`, [runId, LINK]);
+  ok((await db.query("select count(*)::int as n from mining_snapshots")).rows[0].n === 4, "upsert pela data + chave não duplica a linha");
+  await expectError("insert into mining_snapshots (data, oferta, anunciante, page_id, anuncios_ativos, link_ad_library) values ('2026-11-09', 'X', 'Y', '1', 1, 'https://evil.com/x')", [], /check constraint/, "link fora da Biblioteca de Anúncios é recusado");
+});
+await db.query("select admin_set_plan($1, 'premium')", [USER]);
+await asUser(USER, async () => {
+  ok((await db.query("select * from mining_snapshots")).rows.length === 0, "Premium NÃO vê o radar");
+  ok((await db.query("select * from radar_offers")).rows.length === 0, "Premium NÃO vê a view do radar");
+  ok(!!(await db.query("select last_date from radar_status()")).rows[0].last_date, "Premium vê a data da última atualização");
+  await expectError("insert into mining_snapshots (data, oferta, anunciante, page_id, anuncios_ativos, link_ad_library) values ('2026-11-09', 'X', 'Y', '1', 1, $1)", [LINK], /row-level security/, "cliente NÃO grava no radar");
+  await expectError("insert into mining_runs (file_name) values ('x')", [], /row-level security/, "cliente NÃO cria mineração");
+});
+await db.query("select admin_set_plan($1, 'pro')", [USER]);
+await asUser(USER, async () => {
+  const offers = Object.fromEntries((await db.query("select * from radar_offers")).rows.map((r) => [r.oferta.trim().toLowerCase(), r]));
+  ok(offers["guia x"]?.variacao === 20 && Number(offers["guia x"]?.variacao_pct) === 50, "view calcula a variação (40 → 60 = +20, +50%)");
+  ok(offers["nova"]?.nova === true && offers["nova"]?.variacao === null, "oferta que entrou na última mineração vem marcada como nova");
+  ok(offers["sumida"]?.sumiu === true, "oferta que não apareceu na última mineração vem marcada como sumida");
+});
+await db.query("update profiles set status = 'blocked' where id = $1", [USER]);
+await asUser(USER, async () => {
+  ok((await db.query("select * from mining_snapshots")).rows.length === 0, "cliente bloqueado NÃO vê o radar");
+});
+await db.query("update profiles set status = 'active' where id = $1", [USER]);
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");
 process.exit(failures ? 1 : 0);

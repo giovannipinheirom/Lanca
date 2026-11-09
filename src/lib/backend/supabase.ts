@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Backend, SessionUser } from "./types";
 import { withSignedStorage } from "./signedStorage";
+import { offerKey, type RadarOffer, type RadarSnapshot, type RadarStatus } from "../radar";
 import type { LandingContent } from "../landing";
 import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CreditPack, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Provider, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
 
@@ -369,6 +370,47 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     },
     webhookUrl(provider) {
       return `${url}/functions/v1/payment-webhook?provider=${provider}&token=SEU_WEBHOOK_TOKEN`;
+    },
+
+    async radarStatus() {
+      const rows = must(await sb.rpc("radar_status")) as RadarStatus[];
+      return rows[0] ?? { last_date: null, last_upload: null, offers: 0 };
+    },
+    async listRadarOffers() {
+      const rows = must(await sb.from("radar_offers").select("*")) as RadarOffer[];
+      return rows.map((r) => ({ ...r, preco: r.preco == null ? null : Number(r.preco), variacao_pct: r.variacao_pct == null ? null : Number(r.variacao_pct) }));
+    },
+    async listRadarSnapshots() {
+      // Paginado: o PostgREST devolve no máximo 1.000 linhas por chamada
+      const out: RadarSnapshot[] = [];
+      for (let from = 0; ; from += 1000) {
+        const page = must(await sb.from("mining_snapshots")
+          .select("data, oferta, anunciante, page_id, nicho, anuncios_ativos, familias_vivas, variantes_14d, idade_dias, preco, link_ad_library, offer_key")
+          .order("data").order("id").range(from, from + 999)) as RadarSnapshot[];
+        out.push(...page.map((r) => ({ ...r, preco: r.preco == null ? null : Number(r.preco) })));
+        if (page.length < 1000) return out;
+      }
+    },
+    async adminListMiningRuns() {
+      return must(await sb.from("mining_runs").select("*").order("created_at", { ascending: false }).limit(50));
+    },
+    async adminUploadMining(file, rows) {
+      const dates = [...new Set(rows.map((r) => r.data))].sort();
+      // Quantas linhas já existiam (mesma data + oferta): o upsert substitui em vez de duplicar
+      const existing = new Set<string>();
+      for (let i = 0; i < dates.length; i += 50) {
+        const found = must(await sb.from("mining_snapshots").select("data, offer_key").in("data", dates.slice(i, i + 50))) as { data: string; offer_key: string }[];
+        found.forEach((f) => existing.add(`${f.data}|${f.offer_key}`));
+      }
+      const run = must(await sb.from("mining_runs").insert({
+        file_name: file.name.slice(0, 200), notes: file.notes.slice(0, 1000), rows_count: rows.length,
+        min_date: dates[0] ?? null, max_date: dates[dates.length - 1] ?? null, uploaded_by: await uid(),
+      }).select("id").single()) as { id: string };
+      for (let i = 0; i < rows.length; i += 500) {
+        must(await sb.from("mining_snapshots").upsert(rows.slice(i, i + 500).map((r) => ({ ...r, run_id: run.id })), { onConflict: "data,offer_key" }));
+      }
+      const replaced = rows.filter((r) => existing.has(`${r.data}|${offerKey(r.page_id, r.oferta)}`)).length;
+      return { inserted: rows.length - replaced, replaced };
     },
   };
   return withSignedStorage(backend, sb, url);

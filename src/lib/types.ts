@@ -54,6 +54,7 @@ export interface Plan {
   highlight: boolean;
   active: boolean;
   sort: number;
+  radar: boolean; // inclui o radar de ofertas inteiro (plano de topo)
 }
 
 export interface Profile {
