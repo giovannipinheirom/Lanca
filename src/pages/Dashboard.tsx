@@ -78,8 +78,8 @@ export default function Dashboard() {
             <div className="bg-surface p-4 md:p-5">
               <Metric
                 label="Créditos"
-                value={plan?.byok ? "—" : <Odometer value={profile?.credits ?? 0} />}
-                detail={plan?.byok ? "Plano com a sua chave de API" : plan ? `${plan.monthly_credits.toLocaleString("pt-BR")} por mês no ${plan.name}` : "Sem plano"}
+                value={plan?.byok || profile?.role === "admin" ? "—" : <Odometer value={profile?.credits ?? 0} />}
+                detail={profile?.role === "admin" ? "Administrador não gasta créditos" : plan?.byok ? "Plano com a sua chave de API" : plan ? `${plan.monthly_credits.toLocaleString("pt-BR")} por mês no ${plan.name}` : "Sem plano"}
               />
             </div>
             <div className="bg-surface p-4 md:p-5">
@@ -102,7 +102,7 @@ export default function Dashboard() {
         <section aria-labelledby="ferramentas">
           <div className="mb-4 flex items-baseline justify-between gap-4">
             <h2 id="ferramentas" className="font-display text-2xl font-bold">Ferramentas</h2>
-            <p className="font-mono text-xs text-muted">{owned} liberadas · {live.length - owned} com teste ou bloqueadas</p>
+            <p className="hidden font-mono text-xs text-muted sm:block">{owned} liberadas · {live.length - owned} com teste ou bloqueadas</p>
           </div>
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {MENU_ORDER.map((id) => {

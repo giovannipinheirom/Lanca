@@ -1,4 +1,5 @@
 import { forwardRef, useEffect, useId, useRef, type ButtonHTMLAttributes, type InputHTMLAttributes, type PointerEvent, type ReactNode, type TextareaHTMLAttributes } from "react";
+import { createPortal } from "react-dom";
 import { motion } from "motion/react";
 import { Loader2, X } from "lucide-react";
 import { cn } from "../lib/utils";
@@ -184,7 +185,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
     return () => window.removeEventListener("keydown", onKey);
   }, [open, onClose]);
   if (!open) return null;
-  return (
+  // Portal: um ancestral com transform ou backdrop-filter prenderia o "fixed" dentro dele
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e0e0c]/45 p-4" onMouseDown={onClose}>
       <div
         role="dialog"
@@ -202,7 +204,8 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
         <div className="scroll-thin overflow-y-auto px-5 py-4">{children}</div>
         {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }
 

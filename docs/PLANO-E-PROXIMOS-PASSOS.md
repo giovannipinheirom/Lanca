@@ -923,3 +923,18 @@ diferença do zip).
 - Ainda com o dono, no painel: religar Confirm email, domínio próprio + Site URL, SMTP próprio, rodar
   `docs/TESTES-PENDENTES.md` no site real e aplicar a 0013 + publicar as funções alteradas (`generate-influencer`,
   `generate-page` e todas que usam `_shared/runner.ts`).
+**Fase D, primeira leva (branch `fase-d-sistema-visual`)**, migração `0014_marca_v2.sql` (**não aplicada no banco
+real**): marca de fábrica nova (laranja #ff4d1a, Cabinet Grotesk, frase nova; só troca o que ainda está no padrão).
+- Tokens em `src/index.css`: papel/grafite, escala modular 13–61 no lugar da do Tailwind, raios por função (4/10 px),
+  sombras em camadas, `--dur-*` e `--ease-*-lanca`, `prefers-reduced-motion` (mantém spinners), ponte de contraste
+  para as telas antigas (`.text-primary`, `.bg-brand` sem gradiente). Movimento em JS: `src/styles/motion.ts`.
+- Fontes no app (`public/fonts`, `@fontsource`): Cabinet Grotesk, IBM Plex Sans, JetBrains Mono tabular. As fontes
+  do Google ficaram só para o conteúdo de carrosséis/slides e não bloqueiam mais a primeira pintura.
+- Refeitos do zero: `components/ui.tsx` (botão com peso, Odometer, TiltCard, Metric, abas com indicador contínuo,
+  Modal em portal), ícones próprios (`components/ToolIcon.tsx`), menu, barra com paleta de comandos (Ctrl/⌘ K,
+  `CommandPalette.tsx`), Início e assistente. Rotas sob demanda + `manualChunks`: sem aviso de pacote > 500 kB.
+- Conferido no navegador (demo): Início nos temas claro e escuro, paleta, troca de tela, gaveta do celular (375 px,
+  sem rolagem lateral). Corrigidos na conferência: modais presos dentro do cabeçalho (backdrop-filter) e texto
+  borrado nos cards com 3D sempre ligado.
+- Falta na D: refazer as demais telas (ferramentas, Biblioteca, Configurações, Admin, Login), folha de atalhos no
+  "?", título da aba com o estado da geração, e a prova do 3D (lança e radar) medida num celular real.

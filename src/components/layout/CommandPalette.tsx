@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { CornerDownLeft, Search } from "lucide-react";
 import { useApp } from "../../state/app";
@@ -81,7 +82,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
   };
 
   let lastGroup = "";
-  return (
+  return createPortal(
     <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#0e0e0c]/45 px-4 pt-[12vh]" onMouseDown={onClose}>
       <div
         role="dialog"
@@ -135,6 +136,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
           <span className="flex items-center gap-1"><Kbd>Enter</Kbd> abrir</span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

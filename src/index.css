@@ -186,6 +186,12 @@ body {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
 }
+/* Campos de texto mostram o foco pela borda e pelo anel deles (ou pelo diálogo em que estão) */
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline: none;
+}
 
 /* Ícones utilitários (Lucide) com traço ajustado ao peso da fonte */
 .lucide {
@@ -260,9 +266,11 @@ html {
   --ry: 0deg;
   --mx: 50%;
   --my: 50%;
-  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
-  transform-style: preserve-3d;
   transition: transform var(--dur-slow) var(--ease-out-lanca), border-color var(--dur-ui) var(--ease-out-lanca);
+}
+/* A camada 3D só existe durante o hover: parado, o texto fica nítido (sem rasterização em 3D) */
+.tilt:hover {
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
 }
 .tilt::after {
   content: "";
