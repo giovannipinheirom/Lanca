@@ -37,7 +37,7 @@ export function AppLayout() {
   if (!profile) return <div className="flex h-full items-center justify-center"><Spinner /></div>;
 
   return (
-    <div className="flex h-screen overflow-hidden">
+    <div className="relative flex h-screen overflow-hidden">
       <KeyboardShortcuts />
       <div className="hidden lg:block">
         <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
@@ -52,7 +52,7 @@ export function AppLayout() {
         </div>
       )}
 
-      <div data-scroll-root className="flex min-w-0 flex-1 flex-col overflow-y-auto">
+      <div data-scroll-root className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
         {backend.mode === "demo" && (
           <div className="flex items-center justify-center gap-2 border-b border-line bg-surface-2 px-4 py-1.5 text-center text-sm text-muted">
             <span className="font-mono text-xs text-warning">DEMO</span>

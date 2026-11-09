@@ -23,7 +23,7 @@ function Shell({ title, children }: { title: string; children: ReactNode }) {
   const { branding } = useApp();
   useEffect(() => { document.title = `${title} — ${branding.app_name}`; }, [title, branding.app_name]);
   return (
-    <div className="h-screen overflow-y-auto bg-bg" data-scroll-root>
+    <div className="relative h-screen overflow-y-auto bg-bg" data-scroll-root>
       <header className="border-b border-line">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <Link to="/oferta" className="flex items-center gap-2.5"><BrandMark /><span className="font-display text-lg font-bold">{branding.app_name}</span></Link>
