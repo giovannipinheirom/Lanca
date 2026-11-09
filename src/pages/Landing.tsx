@@ -4,7 +4,7 @@ import { ArrowRight, Check, Play, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../lib/catalog";
-import { fillVars, withDefaults, type LandingContent } from "../lib/landing";
+import { fillVars, landingPlans, withDefaults, type LandingContent } from "../lib/landing";
 import { GATE_G5, GATE_ON_EXIT, PHASES, type OfferPhase } from "../lib/offerMethod";
 import { cn, embedUrl, formatMoney } from "../lib/utils";
 import { useReducedMotion } from "../styles/motion";
@@ -179,7 +179,7 @@ export default function Landing() {
 
   const live = MENU_ORDER.filter((id) => tools.find((t) => t.id === id && t.enabled && !t.coming_soon));
   const names = live.map((id) => tools.find((t) => t.id === id)?.name ?? TOOL_META[id].menuLabel);
-  const sellable = plans.filter((p) => p.active && p.id !== "free" && p.price_cents > 0).sort((a, b) => a.price_cents - b.price_cents);
+  const sellable = landingPlans(plans, c);
 
   return (
     <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-y-auto bg-[#0e0e0c] text-[#f1efe9]" data-scroll-root>
@@ -295,7 +295,7 @@ export default function Landing() {
               <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
                 <h2 className="font-display text-3xl font-bold md:text-4xl">Planos</h2>
                 <p className="mt-3 text-[#9b978d]">Mensal no cartão. Recargas de créditos e o plano anual também no Pix.</p>
-                <div className="mt-10 grid gap-px overflow-hidden rounded-[10px] border border-[#2a2a26] bg-[#2a2a26] md:grid-cols-2 lg:grid-cols-3">
+                <div className={cn("mt-10 grid gap-px overflow-hidden rounded-[10px] border border-[#2a2a26] bg-[#2a2a26] md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
                   {sellable.map((p) => {
                     const n = live.filter((id) => p.tools.includes(id)).length;
                     return (

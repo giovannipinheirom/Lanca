@@ -3,6 +3,8 @@ import { toast } from "sonner";
 import { ExternalLink, RotateCcw } from "lucide-react";
 import { backend } from "../../lib/backend";
 import { LANDING_DEFAULTS, withDefaults, type LandingContent } from "../../lib/landing";
+import { useApp } from "../../state/appContext";
+import { formatMoney } from "../../lib/utils";
 import { errorMessage } from "../../lib/utils";
 import { Button, Card, Field, Input, Spinner, Switch, Textarea } from "../../components/ui";
 
@@ -10,6 +12,7 @@ import { Button, Card, Field, Input, Spinner, Switch, Textarea } from "../../com
 export default function LandingAdmin() {
   const [c, setC] = useState<LandingContent | null>(null);
   const [saving, setSaving] = useState(false);
+  const { plans } = useApp();
   const set = <K extends keyof LandingContent>(k: K, v: LandingContent[K]) => setC((x) => (x ? { ...x, [k]: v } : x));
 
   useEffect(() => {
@@ -31,7 +34,7 @@ export default function LandingAdmin() {
 
   function resetTexts() {
     if (!c || !confirm("Voltar todos os textos ao padrão? A VSL e o link do botão continuam.")) return;
-    setC({ ...LANDING_DEFAULTS, vsl: c.vsl, vsl_vertical: c.vsl_vertical, cta_delay_seconds: c.cta_delay_seconds, cta_url: c.cta_url });
+    setC({ ...LANDING_DEFAULTS, plan_ids: c.plan_ids, plan_labels: c.plan_labels, vsl: c.vsl, vsl_vertical: c.vsl_vertical, cta_delay_seconds: c.cta_delay_seconds, cta_url: c.cta_url });
   }
 
   if (!c) return <div className="flex justify-center p-10"><Spinner /></div>;
@@ -104,6 +107,28 @@ export default function LandingAdmin() {
             <Input aria-label={`Passo ${i + 1}: texto`} value={s.text} onChange={(e) => set("steps", c.steps.map((x, j) => (j === i ? { ...x, text: e.target.value } : x)))} />
           </div>
         ))}
+      </Card>
+
+      <Card className="grid gap-4 p-6">
+        <div>
+          <p className="text-xs text-muted font-mono">Planos na landing</p>
+          <p className="mt-1 text-sm text-muted">Marque os planos que aparecem, na ordem em que você marcar. O nome aqui vale só na landing; vazio usa o nome do plano. Nenhum marcado mostra todos os pagos.</p>
+        </div>
+        {plans.filter((p) => p.active && p.id !== "free" && p.price_cents > 0).sort((a, b) => a.price_cents - b.price_cents).map((p) => {
+          const on = c.plan_ids.includes(p.id);
+          return (
+            <div key={p.id} className="grid items-center gap-2 rounded-xl border border-line p-3 sm:grid-cols-[auto_1fr_220px]">
+              <label className="flex items-center gap-2.5 text-sm">
+                <input type="checkbox" checked={on} onChange={(e) => set("plan_ids", e.target.checked ? [...c.plan_ids, p.id] : c.plan_ids.filter((id) => id !== p.id))} className="size-4 accent-[var(--primary)]" />
+                <span className="font-medium">{p.name}</span>
+                <span className="font-mono text-xs text-muted tabular">{formatMoney(p.price_cents)}/mês</span>
+                {on && <span className="font-mono text-xs text-muted">#{c.plan_ids.indexOf(p.id) + 1}</span>}
+              </label>
+              <span />
+              <Input aria-label={`Nome do ${p.name} na landing`} placeholder={p.name} value={c.plan_labels[p.id] ?? ""} onChange={(e) => set("plan_labels", { ...c.plan_labels, [p.id]: e.target.value })} />
+            </div>
+          );
+        })}
       </Card>
 
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
