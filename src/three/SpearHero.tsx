@@ -69,7 +69,7 @@ function Spear({ progress, names, accent }: { progress: MutableRefObject<number>
           )}
           {labels > 0 && names[i] && (
             <Html position={[0, -0.5, 0]} center style={{ pointerEvents: "none" }}>
-              <span className="pop-in block w-max rounded-[2px] border border-[#3b3a35] bg-[#0e0e0c]/90 px-1.5 font-mono text-xs leading-5 text-[#f1efe9]">{names[i]}</span>
+              <span className="pop-in block w-max rounded-[2px] border border-line-strong bg-bg/90 px-1.5 font-mono text-xs leading-5 text-fg">{names[i]}</span>
             </Html>
           )}
         </group>

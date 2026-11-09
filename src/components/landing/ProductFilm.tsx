@@ -10,6 +10,7 @@ import { calcOffer, PLATFORMS } from "../../lib/landingCalc";
 import type { RadarOffer, RadarSeries } from "../../lib/radar";
 import type { OfferPhase } from "../../lib/offerMethod";
 import { cn } from "../../lib/utils";
+import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { DUR, EASE } from "../../styles/motion";
 
 // "Vídeo" da landing feito em código, não em MP4: a tela do Lança montada com os componentes reais do app
@@ -24,6 +25,7 @@ const SCENES = [
   { id: "radar", dur: 6.5, title: "Radar", caption: "O radar mostra o que está escalando na Biblioteca de Anúncios. Dados reais da mineração de 08/11." },
   { id: "dossie", dur: 5.5, title: "Modelagem", caption: "Um clique em Modelar e a oferta nasce com o DNA da referência, no trilho das fases e portões." },
   { id: "economia", dur: 5, title: "Economia", caption: "Antes do primeiro real no anúncio: o CPA máximo que ainda paga a conta." },
+  { id: "criacao", dur: 7, title: "Ferramentas", caption: "As 9 ferramentas de IA já recebem o DNA da oferta: cada peça nasce ligada a uma hipótese para testar." },
   { id: "decisao", dur: 6, title: "Decisão", caption: "Com as vendas na mesa, o consultor decide continuar, matar ou escalar, e diz por que não escalar ainda." },
 ] as const;
 type SceneId = (typeof SCENES)[number]["id"];
@@ -247,14 +249,76 @@ function DecisaoScene({ p }: { p: number }) {
   );
 }
 
+const TOOL_WHAT: Record<string, string> = {
+  criativos: "anúncio em imagem", carrosseis: "post em sequência", videos: "roteiro e vídeo", thumbnails: "capa de vídeo",
+  paginas: "página de vendas", copies: "textos de anúncio", influencer: "pessoa de IA, com consentimento", fotos: "fotos de produto", slides: "apresentação",
+};
+const COPIES: [string, string][] = [
+  ["H1 · ângulo: dor", "Férias chegando e o calendário de 2027 ainda em branco? Doze meses prontos, um tema por mês. É só imprimir."],
+  ["H2 · ângulo: mecanismo", "Datas, projetos e murais de 2027 já pensados por tema do mês, num arquivo só."],
+  ["H3 · ângulo: preço", "Menos que um lanche para planejar o ano inteiro da sua turma."],
+];
+
+function CriacaoScene({ p }: { p: number }) {
+  const picked = p > 0.43;
+  const chips: [string, string][] = [["Avatar", "Professora de educação infantil"], ["Dor", "Sem tempo nas férias"], ["Mecanismo", "Tema do mês"], ["Testa", "H1, H2 e H3"]];
+  return (
+    <div className="px-8 pt-7">
+      <Head eyebrow="Calendário 2027 da professora · Criação" title="As 9 ferramentas já sabem qual é a oferta" />
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-8">
+        <div className="grid grid-cols-3 gap-px self-start overflow-hidden rounded-[10px] border border-line bg-line">
+          {MENU_ORDER.map((id, k) => {
+            const Icon = TOOL_META[id].icon;
+            const on = picked && id === "copies";
+            return (
+              <div
+                key={id}
+                data-film-target={id === "copies" ? "copies" : undefined}
+                className={cn("bg-surface p-3.5 transition-colors", on && "bg-surface-2")}
+                style={{ opacity: seg(p, k * 0.018, k * 0.018 + 0.12) }}
+              >
+                <Icon className={cn("size-5", on && "text-primary-ink")} />
+                <p className="mt-2 text-sm font-semibold">{TOOL_META[id].menuLabel}</p>
+                <p className="mt-0.5 text-xs text-muted">{TOOL_WHAT[id]}</p>
+                {on && <span className="mt-2 block h-[2px] w-8 bg-primary" />}
+              </div>
+            );
+          })}
+        </div>
+        <div style={{ opacity: seg(p, 0.44, 0.52) }}>
+          <p className="font-mono text-xs tracking-wide text-muted uppercase">Copies · DNA da oferta aplicado</p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            {chips.map(([k, v]) => (
+              <span key={k} className="rounded-[2px] border border-line bg-surface px-2 py-1 text-xs"><span className="font-mono text-muted uppercase">{k}</span> · {v}</span>
+            ))}
+          </div>
+          <ol className="mt-5 border-t border-line">
+            {COPIES.map(([tag, text], k) => {
+              const a = 0.54 + k * 0.14;
+              const shown = typed(text, p, a, a + 0.13);
+              return (
+                <li key={tag} className="border-b border-line py-3" style={{ opacity: p > a - 0.01 ? 1 : 0 }}>
+                  <p className="font-mono text-xs text-primary-ink">{tag}</p>
+                  <p className="mt-1 min-h-12 text-base">{shown}{shown.length > 0 && shown.length < text.length && <span className="ml-px inline-block h-4 w-[2px] translate-y-0.5 bg-primary" />}</p>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Cursor: vai até o alvo (data-film-target) e clica
 const CURSOR: Partial<Record<SceneId, { target: string; from: [number, number]; move: [number, number]; click: number }>> = {
   radar: { target: "modelar", from: [1040, 700], move: [0.4, 0.72], click: 0.8 },
+  criacao: { target: "copies", from: [1060, 660], move: [0.2, 0.38], click: 0.42 },
   decisao: { target: "registrar", from: [700, 720], move: [0.78, 0.92], click: 0.96 },
 };
 
 function Shell({ scene, children }: { scene: SceneId; children: ReactNode }) {
-  const nav = [["Painel", false], ["Radar de ofertas", scene === "radar"], ["Ofertas", scene !== "radar"], ["Aprendizados", false]] as const;
+  const nav = [["Painel", false], ["Radar de ofertas", scene === "radar"], ["Ofertas", scene !== "radar" && scene !== "criacao"], ["Aprendizados", false]] as const;
   const tools = ["Criativos", "Carrosséis", "Vídeos", "Thumbnails", "Páginas", "Copies", "Influencer IA", "Fotos Pro", "Slides"];
   return (
     <div className="flex h-full bg-bg text-fg">
@@ -264,7 +328,7 @@ function Shell({ scene, children }: { scene: SceneId; children: ReactNode }) {
           {nav.map(([l, on]) => <p key={l} className={cn("rounded-[4px] px-2 py-1.5", on ? "bg-surface-2 text-fg" : "text-muted")}>{l}</p>)}
         </nav>
         <p className="mt-6 px-2 font-mono text-xs text-muted uppercase">Ferramentas</p>
-        <nav className="mt-2 space-y-0.5 text-sm text-muted">{tools.map((t) => <p key={t} className="px-2 py-1">{t}</p>)}</nav>
+        <nav className="mt-2 space-y-0.5 text-sm text-muted">{tools.map((t) => <p key={t} className={cn("rounded-[4px] px-2 py-1", scene === "criacao" && t === "Copies" && "bg-surface-2 text-fg")}>{t}</p>)}</nav>
       </aside>
       <div className="relative min-w-0 flex-1 overflow-hidden">{children}</div>
     </div>
@@ -336,10 +400,10 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
 
   return (
     <figure className="m-0">
-      <div className="overflow-hidden rounded-[10px] border border-[#2a2a26] bg-[#0e0e0c] shadow-[0_30px_80px_-30px_rgba(0,0,0,0.8)]">
-        <div className="flex h-9 items-center gap-3 border-b border-[#2a2a26] px-4">
-          <span className="truncate font-mono text-xs text-[#5d5950]">{host}{path}</span>
-          <span className="ml-auto hidden shrink-0 font-mono text-xs text-[#5d5950] sm:inline">radar real · oferta e vendas de exemplo</span>
+      <div className="overflow-hidden rounded-[10px] border border-line bg-bg shadow-[0_30px_80px_-40px_rgba(14,14,12,0.35)]">
+        <div className="flex h-9 items-center gap-3 border-b border-line px-4">
+          <span className="truncate font-mono text-xs text-muted">{host}{path}</span>
+          <span className="ml-auto hidden shrink-0 font-mono text-xs text-muted sm:inline">radar real · oferta e vendas de exemplo</span>
         </div>
         <div ref={box} className="relative w-full overflow-hidden" style={{ height: H * scale }}>
           <div ref={screen} aria-hidden="true" inert className="absolute top-0 left-0 origin-top-left select-none" style={{ width: W, height: H, transform: `scale(${scale})` }}>
@@ -356,6 +420,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
                   {scene.id === "radar" && <RadarScene p={p} />}
                   {scene.id === "dossie" && <DossieScene p={p} />}
                   {scene.id === "economia" && <EconomiaScene p={p} />}
+                  {scene.id === "criacao" && <CriacaoScene p={p} />}
                   {scene.id === "decisao" && <DecisaoScene p={p} />}
                 </motion.div>
               </AnimatePresence>
@@ -373,8 +438,8 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
                     />
                   )}
                 </AnimatePresence>
-                <svg width="22" height="26" viewBox="0 0 22 26" className="drop-shadow-[0_2px_4px_rgba(0,0,0,0.6)]">
-                  <path d="M2 2 L2 21 L7.5 16 L11 24 L14.5 22.5 L11 14.8 L18.5 14.8 Z" fill="#f1efe9" stroke="#0e0e0c" strokeWidth="1.5" strokeLinejoin="round" />
+                <svg width="22" height="26" viewBox="0 0 22 26" className="drop-shadow-[0_2px_3px_rgba(14,14,12,0.35)]">
+                  <path d="M2 2 L2 21 L7.5 16 L11 24 L14.5 22.5 L11 14.8 L18.5 14.8 Z" fill="var(--fg)" stroke="var(--bg)" strokeWidth="1.5" strokeLinejoin="round" />
                 </svg>
               </div>
             )}
@@ -385,27 +450,27 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
       {/* Legenda sincronizada (lida em qualquer tamanho de tela) e capítulos */}
       <figcaption className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <div>
-          <p className="min-h-14 max-w-3xl text-lg text-[#f1efe9] md:text-xl" aria-live="polite">{scene.caption}</p>
-          <p className="mt-1 font-mono text-xs text-[#8e8a80] sm:hidden">radar real · oferta e vendas de exemplo</p>
+          <p className="min-h-14 max-w-3xl text-lg text-fg md:text-xl" aria-live="polite">{scene.caption}</p>
+          <p className="mt-1 font-mono text-xs text-muted sm:hidden">radar real · oferta e vendas de exemplo</p>
         </div>
         <button
           type="button"
           onClick={() => setPlaying((v) => !v)}
-          className="press inline-flex h-11 items-center gap-2 justify-self-start rounded-[4px] border border-[#3b3a35] px-4 text-sm text-[#f1efe9] hover:border-[#9b978d]"
+          className="press inline-flex h-11 items-center gap-2 justify-self-start rounded-[4px] border border-line-strong px-4 text-sm text-fg hover:border-muted"
         >
           {playing ? <><Pause className="size-4" /> Pausar</> : <><Play className="size-4" /> {reduced ? "Tocar" : "Continuar"}</>}
         </button>
       </figcaption>
-      <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 md:grid-cols-4" aria-label="Capítulos do vídeo">
+      <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 md:grid-cols-5" aria-label="Capítulos do vídeo">
         {SCENES.map((s, k) => {
           const fill = k < i ? 1 : k === i ? clamp01((t - start) / s.dur) : 0;
           return (
             <li key={s.id}>
               <button type="button" onClick={() => jump(k)} aria-current={k === i ? "step" : undefined} className="block w-full text-left">
-                <span className="block h-[2px] w-full bg-[#2a2a26]">
-                  <span className="block h-full bg-[#f1efe9]" style={{ width: `${fill * 100}%` }} />
+                <span className="block h-[2px] w-full bg-line">
+                  <span className="block h-full bg-fg" style={{ width: `${fill * 100}%` }} />
                 </span>
-                <span className={cn("mt-2 block font-mono text-xs tracking-wide uppercase", k === i ? "text-[#f1efe9]" : "text-[#9b978d]")}>
+                <span className={cn("mt-2 block font-mono text-xs tracking-wide uppercase", k === i ? "text-fg" : "text-muted")}>
                   {String(k + 1).padStart(2, "0")} · {s.title}
                 </span>
               </button>

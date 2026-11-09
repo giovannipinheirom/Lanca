@@ -12,19 +12,19 @@ function NumField({ label, value, onChange, suffix, prefix, hint }: { label: str
   const id = useId();
   return (
     <div className="min-w-0">
-      <label htmlFor={id} className="block font-mono text-xs tracking-wide text-[#9b978d] uppercase">{label}</label>
-      <div className="mt-1.5 flex h-11 items-center rounded-[4px] border border-[#3b3a35] bg-[#151513] px-3 focus-within:border-[#9b978d]">
-        {prefix && <span className="mr-1.5 font-mono text-sm text-[#9b978d]">{prefix}</span>}
+      <label htmlFor={id} className="block font-mono text-xs tracking-wide text-muted uppercase">{label}</label>
+      <div className="mt-1.5 flex h-11 items-center rounded-[4px] border border-line-strong bg-surface px-3 focus-within:border-muted">
+        {prefix && <span className="mr-1.5 font-mono text-sm text-muted">{prefix}</span>}
         <input
           id={id}
           inputMode="decimal"
           value={value}
           onChange={(e) => onChange(e.target.value)}
-          className="w-full min-w-0 bg-transparent font-mono text-base text-[#f1efe9] tabular outline-none"
+          className="w-full min-w-0 bg-transparent font-mono text-base text-fg tabular outline-none"
         />
-        {suffix && <span className="ml-1.5 font-mono text-sm text-[#9b978d]">{suffix}</span>}
+        {suffix && <span className="ml-1.5 font-mono text-sm text-muted">{suffix}</span>}
       </div>
-      {hint && <p className="mt-1 text-xs text-[#8e8a80]">{hint}</p>}
+      {hint && <p className="mt-1 text-xs text-muted">{hint}</p>}
     </div>
   );
 }
@@ -56,8 +56,8 @@ export function OfferCalculator({ ctaHref, ctaLabel }: { ctaHref: string; ctaLab
   const ganho = r.cpaMaximo != null && r.cpaFrente != null ? r.cpaMaximo - r.cpaFrente : 0;
 
   return (
-    <div className="grid gap-px overflow-hidden rounded-[10px] border border-[#2a2a26] bg-[#2a2a26] lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <form className="grid grid-cols-2 gap-x-4 gap-y-5 bg-[#0e0e0c] p-6 md:p-8" onSubmit={(e) => e.preventDefault()} aria-label="Dados da oferta">
+    <div className="grid gap-px overflow-hidden rounded-[10px] border border-line bg-line lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <form className="grid grid-cols-2 gap-x-4 gap-y-5 bg-bg p-6 md:p-8" onSubmit={(e) => e.preventDefault()} aria-label="Dados da oferta">
         <div className="col-span-2">
           <NumField label="Preço do produto" prefix="R$" value={preco} onChange={setPreco} />
         </div>
@@ -66,19 +66,19 @@ export function OfferCalculator({ ctaHref, ctaLabel }: { ctaHref: string; ctaLab
         <NumField label="Upsell" prefix="R$" value={upsell} onChange={setUpsell} hint="vazio se não tiver" />
         <NumField label="Levam o upsell" suffix="%" value={upsellTake} onChange={setUpsellTake} hint="estimativa sua" />
         <div className="col-span-2 min-w-0">
-          <label htmlFor={platId} className="block font-mono text-xs tracking-wide text-[#9b978d] uppercase">Plataforma de pagamento</label>
+          <label htmlFor={platId} className="block font-mono text-xs tracking-wide text-muted uppercase">Plataforma de pagamento</label>
           <select
             id={platId}
             value={plat}
             onChange={(e) => setPlat(e.target.value)}
-            className="mt-1.5 h-11 w-full rounded-[4px] border border-[#3b3a35] bg-[#151513] px-3 text-base text-[#f1efe9]"
+            className="mt-1.5 h-11 w-full rounded-[4px] border border-line-strong bg-surface px-3 text-base text-fg"
           >
             {PLATFORMS.map((p) => (
               <option key={p.id} value={p.id}>{p.name} · {(p.pct * 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}% + {brl(p.fixa)}</option>
             ))}
             <option value="outra">Outra (digitar a taxa)</option>
           </select>
-          <p className="mt-1 text-xs text-[#8e8a80]">Taxas de {PLATFORMS_AS_OF}, de levantamentos públicos. Confira na sua plataforma.</p>
+          <p className="mt-1 text-xs text-muted">Taxas de {PLATFORMS_AS_OF}, de levantamentos públicos. Confira na sua plataforma.</p>
         </div>
         {!platform && (
           <>
@@ -89,30 +89,30 @@ export function OfferCalculator({ ctaHref, ctaLabel }: { ctaHref: string; ctaLab
         <NumField label="Imposto" suffix="%" value={imposto} onChange={setImposto} hint="sobre o faturamento" />
       </form>
 
-      <div className="flex flex-col bg-[#151513] p-6 md:p-8" aria-live="polite">
-        <p className="font-mono text-xs tracking-wide text-[#9b978d] uppercase">CPA máximo · o empate</p>
-        <p className={cn("mt-2 font-mono text-5xl tabular md:text-6xl", r.cpaMaximo == null ? "text-[#9b978d]" : "text-[#f1efe9]")}>{brl(r.cpaMaximo)}</p>
-        <p className="mt-3 max-w-md text-base text-[#9b978d]">
+      <div className="flex flex-col bg-surface p-6 md:p-8" aria-live="polite">
+        <p className="font-mono text-xs tracking-wide text-muted uppercase">CPA máximo · o empate</p>
+        <p className={cn("mt-2 font-mono text-5xl tabular md:text-6xl", r.cpaMaximo == null ? "text-muted" : "text-fg")}>{brl(r.cpaMaximo)}</p>
+        <p className="mt-3 max-w-md text-base text-muted">
           {r.cpaMaximo == null
             ? "Com esse preço, as taxas comem a venda inteira. Não há CPA que pague a conta."
             : <>Se cada venda custar mais que isso em anúncio, você perde dinheiro em cada uma. É o número para olhar no Gerenciador, não o ROAS.</>}
         </p>
 
-        <dl className="mt-8 grid grid-cols-2 gap-px border-y border-[#2a2a26] bg-[#2a2a26]">
+        <dl className="mt-8 grid grid-cols-2 gap-px border-y border-line bg-line">
           {[
             ["ROAS de empate", dec(r.roasEmpate)],
             ["Faturamento por comprador", brl(r.ticket)],
             ["Só com o produto", brl(r.cpaFrente)],
             ["Taxas e imposto", brl(r.cpaMaximo == null ? null : r.custos)],
           ].map(([k, v]) => (
-            <div key={k} className="bg-[#151513] py-3 pr-3">
-              <dt className="font-mono text-xs tracking-wide text-[#9b978d] uppercase">{k}</dt>
+            <div key={k} className="bg-surface py-3 pr-3">
+              <dt className="font-mono text-xs tracking-wide text-muted uppercase">{k}</dt>
               <dd className="mt-1 font-mono text-lg tabular">{v}</dd>
             </div>
           ))}
         </dl>
         {ganho > 0.004 && (
-          <p className="mt-4 text-sm text-[#f1efe9]">
+          <p className="mt-4 text-sm text-fg">
             Bump e upsell aumentam em <span className="font-mono text-primary-ink tabular">{brl(ganho)}</span> o quanto você pode pagar por venda.
           </p>
         )}
@@ -121,7 +121,7 @@ export function OfferCalculator({ ctaHref, ctaLabel }: { ctaHref: string; ctaLab
           <a href={ctaHref} className="press inline-flex h-12 items-center justify-center rounded-[4px] bg-primary px-6 text-base font-medium text-on-primary hover:brightness-[1.06]">
             {ctaLabel}
           </a>
-          <p className="mt-3 text-xs text-[#8e8a80]">Dentro do Lança, o mesmo cálculo roda com as suas vendas reais e decide continuar, matar ou escalar.</p>
+          <p className="mt-3 text-xs text-muted">Dentro do Lança, o mesmo cálculo roda com as suas vendas reais e decide continuar, matar ou escalar.</p>
         </div>
       </div>
     </div>

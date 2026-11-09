@@ -1051,3 +1051,6 @@ novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Rote
   (`OfferCalculator`, `landingCalc.ts` com testes): preço, bump, upsell, plataforma e imposto → CPA máximo, ROAS de
   empate e quanto bump e upsell somam. Taxas Hotmart 9,9% + R$ 2,49 e Kiwify 8,99% + R$ 2,49 (out/2026, terceiros).
   Pendência: `ECON_DEFAULTS.taxa_fixa` ainda é R$ 1,00 (tabela antiga da Hotmart) no app e no consultor.
+- Landing passa a ser **clara** (tema papel, pedido do Giovanni): sai o grafite forçado e as cores fixas viram tokens
+  (`bg-bg`, `text-fg`, `border-line`...), então vídeo, calculadora e 3D seguem o tema e a marca. O vídeo ganhou o
+  capítulo **Ferramentas** (as 9 com o DNA da oferta; Copies gera três textos ligados às hipóteses H1 a H3).
