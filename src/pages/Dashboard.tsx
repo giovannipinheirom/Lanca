@@ -11,6 +11,7 @@ import { Button, Card, Metric, Odometer, TiltCard } from "../components/ui";
 import { GenerationCard } from "../components/GenerationCard";
 import { AssistantChat } from "../components/AssistantChat";
 import { RadarGlance } from "../components/RadarGlance";
+import { OffersGlance } from "../components/offers/OffersGlance";
 
 const DAY = 86400000;
 
@@ -99,6 +100,8 @@ export default function Dashboard() {
             </div>
           </Card>
         </section>
+
+        <OffersGlance />
 
         <section aria-labelledby="ferramentas">
           <div className="mb-4 flex items-baseline justify-between gap-4">

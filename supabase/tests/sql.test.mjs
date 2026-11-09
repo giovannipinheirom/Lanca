@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -332,6 +332,39 @@ await asUser(USER, async () => {
   ok((await db.query("select * from mining_snapshots")).rows.length === 0, "cliente bloqueado NÃO vê o radar");
 });
 await db.query("update profiles set status = 'active' where id = $1", [USER]);
+
+// --- F2 (0016): ofertas e histórico de fases ---
+let offerId;
+await asUser(USER, async () => {
+  const o = (await db.query(`insert into offers (user_id, nome, origem, radar_ref) values ($1, 'Guia X', 'radar', '{"oferta":"Guia X"}') returning *`, [USER])).rows[0];
+  offerId = o.id;
+  ok(o.fase === "analise", "oferta do radar começa na análise");
+  const z = (await db.query("insert into offers (user_id, nome) values ($1, 'Do zero') returning fase", [USER])).rows[0];
+  ok(z.fase === "modelagem", "oferta do zero começa na modelagem");
+  await expectError("insert into offers (user_id, nome) values ($1, 'Alheia')", [USER2], /row-level security/, "cliente NÃO cria oferta em nome de outro");
+  await expectError("update offers set fase = 'decisao' where id = $1", [offerId], /permission denied/, "cliente NÃO muda a fase direto (sem histórico)");
+  await db.query(`update offers set dna = '{"avatar":"mães"}', updated_at = now() where id = $1`, [offerId]);
+  ok((await db.query("select dna->>'avatar' as a from offers where id = $1", [offerId])).rows[0].a === "mães", "cliente edita o DNA da própria oferta");
+  const moved = (await db.query(`select * from move_offer_phase($1, 'modelagem', 'G1', '[{"id":"evidencia","ok":true}]', 'tem 58 anúncios')`, [offerId])).rows[0];
+  ok(moved.fase === "modelagem", "move_offer_phase muda a fase");
+  const ev = (await db.query("select de, para, portao, checklist from offer_events where offer_id = $1", [offerId])).rows;
+  ok(ev.length === 1 && ev[0].de === "analise" && ev[0].portao === "G1" && ev[0].checklist[0].ok === true, "a passagem fica no histórico com o checklist do portão");
+  await expectError("select move_offer_phase($1, 'modelagem', null, '[]', '')", [offerId], /SAME_PHASE/, "não move para a mesma fase");
+  await expectError("select move_offer_phase($1, 'lixo', null, '[]', '')", [offerId], /BAD_PHASE/, "fase inválida é recusada");
+  await expectError("insert into offer_events (offer_id, user_id, para) values ($1, $2, 'decisao')", [offerId, USER], /permission denied/, "cliente NÃO grava histórico direto");
+  await expectError("delete from offers where id = $1", [offerId], /permission denied/, "oferta não é apagada (só arquivada)");
+});
+await asUser(USER2, async () => {
+  ok((await db.query("select id from offers")).rows.length === 0, "cliente NÃO vê ofertas de outro");
+  await expectError("select move_offer_phase($1, 'criacao', null, '[]', '')", [offerId], /OFFER_NOT_FOUND/, "cliente NÃO move oferta de outro");
+});
+await asUser(USER, async () => {
+  await db.query("update offers set archived_at = now() where id = $1", [offerId]);
+  await expectError("select move_offer_phase($1, 'criacao', null, '[]', '')", [offerId], /OFFER_ARCHIVED/, "oferta arquivada não muda de fase");
+});
+await asUser(ADMIN, async () => {
+  ok((await db.query("select count(*)::int as n from offers")).rows[0].n === 2, "admin vê as ofertas dos clientes");
+});
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");
 process.exit(failures ? 1 : 0);

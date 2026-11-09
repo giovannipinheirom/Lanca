@@ -1,3 +1,4 @@
+import type { GateCheck, GateId, OfferDna, OfferEconomics, OfferPhase } from "./offerMethod";
 export type ToolId =
   | "criativos"
   | "carrosseis"
@@ -480,3 +481,43 @@ export class GenerationError extends Error {
     this.code = code;
   }
 }
+
+// Ofertas (F2): cada oferta do cliente é um projeto que avança por fases (lib/offerMethod.ts)
+export interface OfferRadarRef {
+  offer_key: string;
+  oferta: string;
+  anunciante: string;
+  page_id: string;
+  nicho: string;
+  link_ad_library: string;
+  anuncios_ativos: number;
+  ultima_data: string;
+  variacao: number | null;
+}
+
+export interface Offer {
+  id: string;
+  user_id: string;
+  nome: string;
+  fase: OfferPhase;
+  origem: "radar" | "zero";
+  radar_ref: OfferRadarRef | null;
+  dna: OfferDna;
+  economics: OfferEconomics;
+  archived_at: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface OfferEvent {
+  id: number;
+  offer_id: string;
+  de: OfferPhase | null;
+  para: OfferPhase;
+  portao: GateId | null;
+  checklist: GateCheck[];
+  nota: string;
+  created_at: string;
+}
+
+export type OfferPatch = Partial<Pick<Offer, "nome" | "dna" | "economics" | "archived_at">>;

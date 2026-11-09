@@ -250,6 +250,31 @@ html {
   animation: lanca-pop-in var(--dur-slow) var(--ease-out-lanca) both;
 }
 
+/* Cerimônia do portão: o nó da fase nova acende uma vez, ~600 ms (seção 13.2-3) */
+@keyframes lanca-gate-lit {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 70%, transparent);
+    transform: scale(0.6);
+  }
+  45% {
+    box-shadow: 0 0 0 7px color-mix(in oklab, var(--primary) 22%, transparent);
+    transform: scale(1.15);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+    transform: none;
+  }
+}
+.gate-lit {
+  animation: lanca-gate-lit 600ms var(--ease-out-lanca) both;
+}
+
+/* Continuidade de objeto entre telas (View Transitions): o título do card vira o título da página */
+::view-transition-group(*) {
+  animation-duration: 260ms;
+  animation-timing-function: var(--ease-in-out-lanca);
+}
+
 /* Botão com peso: desce 1 px e a sombra encurta ao pressionar */
 .press {
   box-shadow: var(--shadow-press);

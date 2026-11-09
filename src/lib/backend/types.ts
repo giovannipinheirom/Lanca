@@ -39,6 +39,8 @@ import type {
   Training,
 } from "../types";
 import type { LandingContent } from "../landing";
+import type { GateCheck, GateId, OfferPhase } from "../offerMethod";
+import type { Offer, OfferEvent, OfferPatch, OfferRadarRef } from "../types";
 import type { MiningRun, RadarOffer, RadarRow, RadarSnapshot, RadarStatus } from "../radar";
 
 export interface SessionUser {
@@ -166,4 +168,12 @@ export interface Backend {
   adminListMiningRuns(): Promise<MiningRun[]>;
   /** Grava as linhas já validadas (upsert por data + oferta). */
   adminUploadMining(file: { name: string; notes: string }, rows: RadarRow[]): Promise<{ inserted: number; replaced: number }>;
+
+  // Ofertas (F2). A fase só muda por moveOfferPhase, que grava o histórico com o checklist do portão.
+  listOffers(): Promise<Offer[]>;
+  getOffer(id: string): Promise<Offer | null>;
+  createOffer(o: { nome: string; origem: "radar" | "zero"; radar_ref?: OfferRadarRef | null; dna?: Offer["dna"] }): Promise<Offer>;
+  updateOffer(id: string, patch: OfferPatch): Promise<Offer>;
+  moveOfferPhase(id: string, to: OfferPhase, gate: GateId | null, checklist: GateCheck[], note: string): Promise<Offer>;
+  listOfferEvents(offerId: string): Promise<OfferEvent[]>;
 }

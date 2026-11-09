@@ -958,3 +958,21 @@ aplicada no banco real**). Decisões do dono em 08/11: plano de topo **Pro, R$ 1
   `directresponseos`, o passo novo da `context/automations/mineracao-diaria.md` que escreve
   `data/mining/snapshots.csv` neste formato e roda 2x por semana (segunda e quinta) — o repositório não está nesta
   máquina; (3) o botão "usar como base" entra com as ofertas (F2).
+
+**F2 — A oferta no centro (branch `fase-f2-ofertas`, a partir da F1)**, migração `0016_ofertas.sql` (**não aplicada
+no banco real**).
+- Banco: `offers` (nome, fase, origem radar/zero, `radar_ref` com o retrato da linha do radar, `dna`, `economics`,
+  `archived_at`; nada é apagado), `offer_events` (de, para, portão, checklist, nota) e `move_offer_phase()`, que muda
+  a fase e grava o histórico numa operação só. O cliente não muda a fase direto nem grava histórico (permissão por
+  coluna). Fase inicial: do radar = Análise; do zero = Modelagem. `generations.offer_id` criado (uso na F3).
+  15 testes novos em `npm run test:sql`.
+- Método em `src/lib/offerMethod.ts` (testado): 7 fases, portão de saída de cada fase pela tabela da seção 4
+  (G1 Análise, G2 Modelagem, G3 Pré-lançamento, G4 Decisão; G5 = pós-mortem depois de Encerrada, na F6), recomendação
+  do app sem decidir pelo cliente (passar com item em aberto exige o motivo; matar antes da Decisão também), DNA
+  provisório (**alinhar com o `offer-dna.md` do OS**: produto, promessa, avatar, dor, desejo, mecanismo, consciência,
+  ângulo, tom, provas, objeções, nicho) e economia (preço, bump, upsell, CPA máximo, orçamento).
+- Telas: Minhas ofertas (lista e quadro por fase, arquivadas à parte), Página da oferta (trilho das fases com
+  cerimônia do portão, "Passar para…" com o checklist, DNA e economia, oferta de referência, histórico, arquivar),
+  "Usar como base" em cada linha do radar, bloco Ofertas no Início, item no menu e "Nova oferta" na paleta.
+  O título do card continua no cabeçalho da oferta (View Transitions). Conferido no navegador (demo).
+- Falta: as abas Análise, Criação, Pré-lançamento, Resultados, Decisões e Pós-mortem chegam com F3 a F6.

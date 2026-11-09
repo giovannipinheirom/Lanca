@@ -7,6 +7,7 @@ import { DASHBOARD_ORDER, MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { cn, initials } from "../../lib/utils";
 import { Badge, Button, Kbd, Modal, Odometer } from "../ui";
 import { CommandPalette } from "./CommandPalette";
+import { NewOfferModal } from "../offers/NewOfferModal";
 
 function useClickOutside(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -130,6 +131,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const navigate = useNavigate();
   const [newOpen, setNewOpen] = useState(false);
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [offerOpen, setOfferOpen] = useState(false);
 
   useEffect(() => {
     const h = (e: KeyboardEvent) => {
@@ -196,7 +198,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         )}
       </div>
       <NewProjectModal open={newOpen} onClose={() => setNewOpen(false)} />
-      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} />
+      <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onNewOffer={() => setOfferOpen(true)} />
+      <NewOfferModal open={offerOpen} onClose={() => setOfferOpen(false)} />
     </header>
   );
 }

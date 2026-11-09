@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { toast } from "sonner";
 import { ArrowUpRight, Info, Lock } from "lucide-react";
 import { useApp } from "../state/app";
 import { backend } from "../lib/backend";
@@ -7,7 +8,7 @@ import {
   fmtDay, isoDate, METRIC_LABEL, periodChange, radarSeries, radarSummary,
   type RadarMetric, type RadarOffer, type RadarSnapshot, type RadarStatus,
 } from "../lib/radar";
-import { cn, formatMoney } from "../lib/utils";
+import { cn, errorMessage, formatMoney } from "../lib/utils";
 import { Badge, Button, Card, EmptyState, Input, Metric, PageHeader, Select, Spinner } from "../components/ui";
 import { RadarChart } from "../components/RadarChart";
 import { useRadarAccess } from "../state/useRadarAccess";
@@ -86,6 +87,28 @@ export default function Radar() {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[] | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const [basing, setBasing] = useState<string | null>(null);
+  const navigate = useNavigate();
+
+  // "Usar como base": cria uma oferta do cliente ligada a esta linha do radar (com o retrato da linha de hoje)
+  async function startFromRadar(o: RadarOffer) {
+    setBasing(o.offer_key);
+    try {
+      const offer = await backend.createOffer({
+        nome: o.oferta,
+        origem: "radar",
+        dna: o.nicho ? { nicho: o.nicho } : {},
+        radar_ref: {
+          offer_key: o.offer_key, oferta: o.oferta, anunciante: o.anunciante, page_id: o.page_id, nicho: o.nicho,
+          link_ad_library: o.link_ad_library, anuncios_ativos: o.anuncios_ativos, ultima_data: o.ultima_data, variacao: o.variacao,
+        },
+      });
+      navigate(`/ofertas/${offer.id}`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+      setBasing(null);
+    }
+  }
 
   useEffect(() => {
     backend.radarStatus().then(setStatus).catch(() => setStatus(null));
@@ -196,7 +219,7 @@ export default function Radar() {
 
           <Card className="overflow-hidden">
             <div className="overflow-x-auto scroll-thin">
-              <table className="w-full min-w-[860px] text-sm">
+              <table className="w-full min-w-[1000px] text-sm">
                 <caption className="sr-only">Ofertas do radar, da que mais subiu para a que menos subiu</caption>
                 <thead className="border-b border-line text-left text-muted">
                   <tr>
@@ -209,6 +232,7 @@ export default function Radar() {
                     <th className="px-3 py-2.5 text-right font-normal">Famílias</th>
                     <th className="px-3 py-2.5 text-right font-normal">Preço</th>
                     <th className="px-3 py-2.5 text-right font-normal">Idade</th>
+                    <th className="px-3 py-2.5 font-normal"><span className="sr-only">Criar oferta</span></th>
                     <th className="px-3 py-2.5 font-normal"><span className="sr-only">Biblioteca</span></th>
                   </tr>
                 </thead>
@@ -251,6 +275,11 @@ export default function Radar() {
                         <td className="px-3 py-2.5 text-right font-mono tabular">{o.familias_vivas ?? "—"}</td>
                         <td className="px-3 py-2.5 text-right font-mono tabular">{o.preco == null ? "—" : formatMoney(Math.round(o.preco * 100))}</td>
                         <td className="px-3 py-2.5 text-right font-mono tabular">{o.idade_dias == null ? "—" : `${o.idade_dias} d`}</td>
+                        <td className="px-3 py-2.5 text-right">
+                          <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => startFromRadar(o)}>
+                            Usar como base
+                          </Button>
+                        </td>
                         <td className="px-3 py-2.5">
                           <a href={o.link_ad_library} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 whitespace-nowrap text-primary-ink hover:underline">
                             Biblioteca <ArrowUpRight className="size-3.5" />

@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Backend, SessionUser } from "./types";
 import { withSignedStorage } from "./signedStorage";
+import type { Offer, OfferEvent } from "../types";
 import { offerKey, type RadarOffer, type RadarSnapshot, type RadarStatus } from "../radar";
 import type { LandingContent } from "../landing";
 import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CreditPack, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Provider, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
@@ -15,6 +16,16 @@ async function invoke<T>(sb: SupabaseClient, name: string, body: object): Promis
   if (data?.error) throw new GenerationError(data.error, data.code);
   return data as T;
 }
+
+
+// Mensagens das regras de oferta (as mesmas exceções de move_offer_phase no SQL)
+const OFFER_ERRORS: Record<string, string> = {
+  OFFER_NOT_FOUND: "Oferta não encontrada.",
+  OFFER_ARCHIVED: "Esta oferta está arquivada. Desarquive para mudar de fase.",
+  SAME_PHASE: "A oferta já está nesta fase.",
+  BAD_PHASE: "Fase inválida.",
+};
+const offerError = (msg: string) => new Error(Object.entries(OFFER_ERRORS).find(([k]) => msg.includes(k))?.[1] ?? msg);
 
 function must<T>(res: { data: T | null; error: { message: string } | null }): T {
   if (res.error) throw new Error(res.error.message);
@@ -411,6 +422,29 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       }
       const replaced = rows.filter((r) => existing.has(`${r.data}|${offerKey(r.page_id, r.oferta)}`)).length;
       return { inserted: rows.length - replaced, replaced };
+    },
+
+    async listOffers() {
+      return must(await sb.from("offers").select("*").eq("user_id", await uid()).order("updated_at", { ascending: false })) as Offer[];
+    },
+    async getOffer(id) {
+      return (must(await sb.from("offers").select("*").eq("id", id).eq("user_id", await uid()).maybeSingle()) as Offer | null) ?? null;
+    },
+    async createOffer(o) {
+      return must(await sb.from("offers").insert({
+        user_id: await uid(), nome: o.nome.trim().slice(0, 120), origem: o.origem, radar_ref: o.radar_ref ?? null, dna: o.dna ?? {},
+      }).select().single()) as Offer;
+    },
+    async updateOffer(id, patch) {
+      return must(await sb.from("offers").update({ ...patch, updated_at: new Date().toISOString() }).eq("id", id).select().single()) as Offer;
+    },
+    async moveOfferPhase(id, to, gate, checklist, note) {
+      const { data, error } = await sb.rpc("move_offer_phase", { p_offer: id, p_to: to, p_gate: gate ?? "", p_checklist: checklist, p_note: note });
+      if (error) throw offerError(error.message);
+      return data as Offer;
+    },
+    async listOfferEvents(offerId) {
+      return must(await sb.from("offer_events").select("*").eq("offer_id", offerId).order("created_at", { ascending: false })) as OfferEvent[];
     },
   };
   return withSignedStorage(backend, sb, url);

@@ -14,6 +14,8 @@ import {
   renderMockPhoto, renderMockThumb,
 } from "./demoArt";
 import { COPY_TYPES, COPYWRITERS } from "../../tools/copies/options";
+import type { Offer, OfferEvent } from "../types";
+import type { OfferPhase } from "../offerMethod";
 import { computeRadarOffers, offerKey, type MiningRun, type RadarSnapshot } from "../radar";
 
 interface DemoDb {
@@ -38,6 +40,8 @@ interface DemoDb {
   influencers: Influencer[];
   miningRuns: MiningRun[];
   snapshots: RadarSnapshot[];
+  offers: Offer[];
+  offerEvents: OfferEvent[];
   seedVersion?: number;
 }
 
@@ -81,7 +85,7 @@ const SESSION_KEY = "hubia-demo-session";
 function freshDb(): DemoDb {
   return {
     accounts: [], profiles: [], userTools: [], ledger: [], generations: [], apiKeys: [],
-    branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, landing: {}, trainings: [], paymentProducts: [], paymentEvents: [], miningRuns: [], snapshots: [],
+    branding: seedBranding, tools: seedTools, plans: seedPlans, creditPacks: seedCreditPacks, landing: {}, trainings: [], paymentProducts: [], paymentEvents: [], miningRuns: [], snapshots: [], offers: [], offerEvents: [],
     templates: [
       ...DEMO_TEMPLATES.map((name, i) => ({
         id: `demo-${i}`, tool_id: "criativos" as const, name, category: "anúncio", description: "", image_url: demoTemplatePoster(name, i),
@@ -229,6 +233,16 @@ async function downscaleToDataUrl(file: File, maxSide: number) {
 
 const delay = () => new Promise((r) => setTimeout(r, 120));
 const now = () => new Date().toISOString();
+
+// Mensagens das regras de oferta (as mesmas exceções de move_offer_phase no SQL)
+const OFFER_ERRORS: Record<string, string> = {
+  OFFER_NOT_FOUND: "Oferta não encontrada.",
+  OFFER_ARCHIVED: "Esta oferta está arquivada. Desarquive para mudar de fase.",
+  SAME_PHASE: "A oferta já está nesta fase.",
+  BAD_PHASE: "Fase inválida.",
+};
+const offerError = (msg: string) => new Error(Object.entries(OFFER_ERRORS).find(([k]) => msg.includes(k))?.[1] ?? msg);
+
 let ledgerSeq = Date.now();
 
 export function toolAccessFor(db: DemoDb, userId: string, toolId: ToolId): { status: AccessStatus; trials_left: number } {
@@ -953,6 +967,57 @@ export function createLocalBackend(): Backend {
       db.miningRuns.unshift(run);
       commit();
       return { inserted: rows.length - replaced, replaced };
+    },
+
+    // Ofertas: mesmas regras da 0016 (dono, fase inicial pela origem, fase só muda com histórico, nada apagado)
+    async listOffers() {
+      const p = me();
+      return db.offers.filter((o) => o.user_id === p.id).sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+    },
+    async getOffer(id) {
+      const p = me();
+      return db.offers.find((o) => o.id === id && o.user_id === p.id) ?? null;
+    },
+    async createOffer(o) {
+      const p = me();
+      const nome = o.nome.trim().slice(0, 120);
+      if (!nome) throw new Error("Dê um nome à oferta.");
+      const offer: Offer = {
+        id: crypto.randomUUID(), user_id: p.id, nome, origem: o.origem, fase: o.origem === "radar" ? "analise" : "modelagem",
+        radar_ref: o.radar_ref ?? null, dna: o.dna ?? {}, economics: {}, archived_at: null, created_at: now(), updated_at: now(),
+      };
+      db.offers.push(offer);
+      commit();
+      return offer;
+    },
+    async updateOffer(id, patch) {
+      const p = me();
+      const i = db.offers.findIndex((o) => o.id === id && o.user_id === p.id);
+      if (i < 0) throw offerError("OFFER_NOT_FOUND");
+      db.offers[i] = { ...db.offers[i], ...patch, updated_at: now() };
+      commit();
+      return db.offers[i];
+    },
+    async moveOfferPhase(id, to, gate, checklist, note) {
+      const p = me();
+      const i = db.offers.findIndex((o) => o.id === id && o.user_id === p.id);
+      if (i < 0) throw offerError("OFFER_NOT_FOUND");
+      const o = db.offers[i];
+      if (o.archived_at) throw offerError("OFFER_ARCHIVED");
+      const phases: OfferPhase[] = ["analise", "modelagem", "criacao", "pre_lancamento", "em_teste", "decisao", "encerrada"];
+      if (!phases.includes(to)) throw offerError("BAD_PHASE");
+      if (o.fase === to) throw offerError("SAME_PHASE");
+      db.offerEvents.push({
+        id: db.offerEvents.length + 1, offer_id: o.id, de: o.fase, para: to, portao: gate, checklist, nota: note.slice(0, 2000), created_at: now(),
+      });
+      db.offers[i] = { ...o, fase: to, updated_at: now() };
+      commit();
+      return db.offers[i];
+    },
+    async listOfferEvents(offerId) {
+      const p = me();
+      if (!db.offers.some((o) => o.id === offerId && o.user_id === p.id)) return [];
+      return db.offerEvents.filter((e) => e.offer_id === offerId).sort((a, b) => b.id - a.id);
     },
   };
 }

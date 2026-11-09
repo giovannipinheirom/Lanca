@@ -17,6 +17,8 @@ const Admin = lazy(() => import("./pages/admin/Admin"));
 const PublicPage = lazy(() => import("./pages/PublicPage"));
 const Landing = lazy(() => import("./pages/Landing"));
 const Radar = lazy(() => import("./pages/Radar"));
+const OffersList = lazy(() => import("./pages/offers/OffersList"));
+const OfferPage = lazy(() => import("./pages/offers/OfferPage"));
 
 const Loading = () => <div className="flex h-full min-h-60 items-center justify-center"><Spinner /></div>;
 
@@ -38,6 +40,8 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="biblioteca" element={<Library />} />
             <Route path="radar" element={<Radar />} />
+            <Route path="ofertas" element={<OffersList />} />
+            <Route path="ofertas/:id" element={<OfferPage />} />
             {MENU_ORDER.map((id) => (
               <Route key={id} path={TOOL_META[id].path.slice(1)} element={<ToolPage key={id} id={id} />} />
             ))}

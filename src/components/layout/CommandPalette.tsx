@@ -19,7 +19,7 @@ interface Command {
 
 const normalize = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
-export function CommandPalette({ open, onClose }: { open: boolean; onClose: () => void }) {
+export function CommandPalette({ open, onClose, onNewOffer }: { open: boolean; onClose: () => void; onNewOffer: () => void }) {
   const navigate = useNavigate();
   const { profile, theme, setTheme, toolById } = useApp();
   const [q, setQ] = useState("");
@@ -31,6 +31,7 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
     const go = (to: string) => () => navigate(to);
     const list: Command[] = [
       { id: "inicio", group: "Ir para", label: "Início", keywords: "dashboard painel", run: go("/") },
+      { id: "ofertas", group: "Ir para", label: "Minhas ofertas", keywords: "oferta fase portão dna", run: go("/ofertas") },
       { id: "radar", group: "Ir para", label: "Radar de ofertas", keywords: "ofertas escalando mineração biblioteca de anúncios", run: go("/radar") },
       { id: "biblioteca", group: "Ir para", label: "Biblioteca", keywords: "salvos projetos", run: go("/biblioteca") },
       { id: "plano", group: "Ir para", label: "Plano e créditos", keywords: "assinatura recarga saldo", run: go("/configuracoes?aba=plano") },
@@ -43,12 +44,13 @@ export function CommandPalette({ open, onClose }: { open: boolean; onClose: () =
       }).map((id): Command => ({
         id: `tool-${id}`, group: "Ferramentas", label: toolById(id)?.name ?? TOOL_META[id].menuLabel, keywords: TOOL_META[id].menuLabel, run: go(TOOL_META[id].path),
       })),
+      { id: "nova-oferta", group: "Ações", label: "Nova oferta do zero", keywords: "criar oferta", run: () => onNewOffer() },
       { id: "tema", group: "Ações", label: theme === "dark" ? "Usar tema claro" : "Usar tema escuro", keywords: "tema modo escuro claro", run: () => setTheme(theme === "dark" ? "light" : "dark") },
       { id: "sair", group: "Ações", label: "Sair da conta", keywords: "logout", run: () => { backend.signOut(); } },
     ];
-    if (profile?.role === "admin") list.splice(7, 0, { id: "admin", group: "Ir para", label: "Administração", keywords: "admin clientes planos", run: go("/admin") });
+    if (profile?.role === "admin") list.splice(8, 0, { id: "admin", group: "Ir para", label: "Administração", keywords: "admin clientes planos", run: go("/admin") });
     return list;
-  }, [navigate, profile?.role, theme, setTheme, toolById]);
+  }, [navigate, profile?.role, theme, setTheme, toolById, onNewOffer]);
 
   const results = useMemo(() => {
     const n = normalize(q.trim());
