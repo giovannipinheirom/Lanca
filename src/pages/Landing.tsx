@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, LogIn, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../lib/catalog";
@@ -168,26 +168,33 @@ export default function Landing() {
 
   return (
     <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-y-auto bg-bg text-fg" style={MONO_ROUND} data-scroll-root>
-      <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-sm">
-        <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
-          <div className="flex items-center gap-2.5">
-            {branding.logo_url ? <img src={branding.logo_url} alt={branding.app_name} className="h-8 w-auto" /> : <BrandMark />}
-            <span className="font-display text-lg font-bold">{branding.app_name}</span>
-          </div>
-          <nav className="flex items-center gap-1 text-sm">
-            <a href="#demo" className="hidden px-3 py-2 text-muted hover:text-fg sm:block">Ver funcionando</a>
-            <a href="#ferramentas" className="hidden px-3 py-2 text-muted hover:text-fg md:block">Ferramentas</a>
-            <a href="#metodo" className="hidden px-3 py-2 text-muted hover:text-fg sm:block">Método</a>
-            <a href="#planos" className="hidden px-3 py-2 text-muted hover:text-fg sm:block">Planos</a>
-            <Link to="/login" className="px-3 py-2 text-muted hover:text-fg">Entrar</Link>
+      {/* Topo no estilo da referência (09/11/2026): marca à esquerda, menu numa pílula flutuante no centro, entrar e
+          botão em pílula à direita. No celular, o menu do meio some. */}
+      <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur-md">
+        <div className="mx-auto grid h-20 max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
+          <a href="#" className="flex items-center gap-2.5 justify-self-start">
+            {branding.logo_url ? <img src={branding.logo_url} alt={branding.app_name} className="h-9 w-auto" /> : <span className="overflow-hidden rounded-xl"><BrandMark /></span>}
+            <span className="font-display text-xl font-bold">{branding.app_name}</span>
+          </a>
+          <nav aria-label="Seções" className="hidden items-center gap-1 rounded-full bg-surface px-2 py-1.5 text-[15px] shadow-[0_8px_30px_-12px_rgba(14,14,12,0.25)] ring-1 ring-line lg:flex">
+            {[["#demo", "Ver funcionando"], ["#criativos", "Criativos"], ["#ferramentas", "Ferramentas"], ["#planos", "Planos"], ["#metodo", "Método"]].map(([href, label]) => (
+              <a key={href} href={href} className="rounded-full px-4 py-2 text-fg/80 transition-colors hover:bg-surface-2 hover:text-fg">{label}</a>
+            ))}
           </nav>
+          <div className="flex items-center gap-2 justify-self-end sm:gap-3">
+            <Link to="/login" className="inline-flex items-center gap-2 rounded-full px-2 py-2 text-[15px] text-fg/80 hover:text-fg">
+              <span className="inline-flex size-8 items-center justify-center rounded-full bg-surface ring-1 ring-line"><LogIn className="size-4" /></span>
+              <span className="hidden sm:inline">Entrar</span>
+            </Link>
+            <a href={ctaHref(c.cta_url)} className="press inline-flex h-11 items-center rounded-full bg-fg px-5 text-[15px] font-semibold text-bg shadow-[0_10px_24px_-10px_rgba(14,14,12,0.55)] hover:brightness-110 sm:px-6">{c.cta_label}</a>
+          </div>
         </div>
       </header>
 
       {/* Herói: a seção fica fixa enquanto o scroll abre a lança nas 9 ferramentas */}
       <div ref={heroTrack} className={cn("relative", show3d ? "h-[220vh]" : "")}>
         {/* Vertical (referência: hero da Notion, 09/11/2026): só o título centrado, os botões e a lança bem grande embaixo */}
-        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-4 pt-14 text-center sm:px-6 md:pt-20", show3d && "sticky top-14 min-h-[calc(100vh-3.5rem)]")}>
+        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-4 pt-14 text-center sm:px-6 md:pt-20", show3d && "sticky top-20 min-h-[calc(100vh-5rem)]")}>
           <h1 className="reveal-mask max-w-5xl font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance md:text-6xl lg:text-[4.6rem]">{c.headline}</h1>
           {show && (
             <div className="mt-8 flex flex-wrap justify-center gap-3">
@@ -209,7 +216,7 @@ export default function Landing() {
       </div>
 
       {/* O sistema funcionando: vídeo feito em código com os componentes reais do app (não é MP4) */}
-      <section id="demo" aria-label="O Lança funcionando" className="scroll-mt-14 border-t border-line">
+      <section id="demo" aria-label="O Lança funcionando" className="scroll-mt-20 border-t border-line">
         <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
           <p className="font-mono text-xs text-muted uppercase">O sistema funcionando</p>
           <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-4xl">Do radar à decisão, na tela de verdade</h2>
@@ -228,7 +235,7 @@ export default function Landing() {
           </section>
 
           {/* Criativos de verdade, gerados na plataforma, num carrossel infinito */}
-          <section id="criativos" className="scroll-mt-14 border-t border-line">
+          <section id="criativos" className="scroll-mt-20 border-t border-line">
             <Reveal className="py-20">
               <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <p className="font-mono text-xs text-muted uppercase">Feitos na plataforma</p>
@@ -240,7 +247,7 @@ export default function Landing() {
           </section>
 
           {c.show_tools && (
-            <section id="ferramentas" className="scroll-mt-14 border-t border-line">
+            <section id="ferramentas" className="scroll-mt-20 border-t border-line">
               <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
                 <p className="font-mono text-xs text-muted uppercase">Ferramentas de IA</p>
                 <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
@@ -266,7 +273,7 @@ export default function Landing() {
           </section>
 
           {sellable.length > 0 && (
-            <section id="planos" className="scroll-mt-14 border-t border-line">
+            <section id="planos" className="scroll-mt-20 border-t border-line">
               <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
                 <h2 className="font-display text-3xl font-bold md:text-4xl">Planos</h2>
                 <p className="mt-3 text-muted">Mensal no cartão. Recargas de créditos e o plano anual também no Pix.</p>
@@ -312,7 +319,7 @@ export default function Landing() {
           </section>
 
           {/* Método: o trilho com os portões (o diferencial do produto) */}
-          <section id="metodo" className="scroll-mt-14 border-t border-line">
+          <section id="metodo" className="scroll-mt-20 border-t border-line">
             <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
               <p className="font-mono text-xs text-muted">{c.mechanism_name}</p>
               <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">{c.mechanism_title}</h2>
