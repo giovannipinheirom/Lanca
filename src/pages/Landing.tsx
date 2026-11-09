@@ -186,14 +186,16 @@ export default function Landing() {
 
       {/* Herói: a seção fica fixa enquanto o scroll abre a lança nas 9 ferramentas */}
       <div ref={heroTrack} className={cn("relative", show3d ? "h-[220vh]" : "")}>
-        <section className={cn("mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]", show3d ? "sticky top-14 min-h-[calc(100vh-3.5rem)]" : "py-16 md:py-24")}>
-          <div>
-            <p className="font-mono text-xs text-muted">{c.eyebrow}</p>
-            <h1 className="reveal-mask mt-4 font-display text-4xl leading-[1.02] font-bold md:text-6xl lg:text-7xl">{c.headline}</h1>
-            <p className="reveal-mask-2 mt-5 max-w-xl text-lg text-muted">{c.subheadline}</p>
-            {show && <div className="mt-8 flex flex-wrap gap-3"><Cta c={c} /><a href="#metodo" className="inline-flex h-12 items-center px-4 text-sm text-muted hover:text-fg">Como funciona</a></div>}
-          </div>
-          <div className="relative h-[340px] md:h-[540px] lg:-mr-20 lg:h-[640px] xl:-mr-40">
+        {/* Vertical (referência: hero da Notion, 09/11/2026): só o título centrado, os botões e a lança bem grande embaixo */}
+        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-4 pt-14 text-center sm:px-6 md:pt-20", show3d && "sticky top-14 min-h-[calc(100vh-3.5rem)]")}>
+          <h1 className="reveal-mask max-w-5xl font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance md:text-6xl lg:text-[4.6rem]">{c.headline}</h1>
+          {show && (
+            <div className="mt-8 flex flex-wrap justify-center gap-3">
+              <Cta c={c} />
+              <a href="#demo" className="press inline-flex h-12 items-center rounded-full bg-surface-2 px-6 text-base font-medium text-fg hover:bg-line">Ver funcionando</a>
+            </div>
+          )}
+          <div className="relative -mt-4 h-[300px] w-full sm:h-[420px] md:h-[520px] lg:h-[600px]">
             {show3d ? (
               <Suspense fallback={<SpearStatic />}>
                 <SpearHero progress={progress} names={names} />
@@ -201,7 +203,7 @@ export default function Landing() {
             ) : (
               <SpearStatic />
             )}
-            <p className="pointer-events-none absolute right-0 bottom-0 font-mono text-xs text-muted">{live.length} ferramentas · uma oferta</p>
+            <p className="pointer-events-none absolute right-0 bottom-2 left-0 text-center font-mono text-xs text-muted">{live.length} ferramentas · uma oferta</p>
           </div>
         </section>
       </div>

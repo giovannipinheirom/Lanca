@@ -52,10 +52,10 @@ function Spear({ progress, names }: { progress: MutableRefObject<number>; names:
     if (group.current) {
       // Entrada: vem de cima e da direita, como um arremesso, e assenta
       const fly = 1 - intro;
-      group.current.position.set(9 * fly - 0.55 * (1 - e), 3.2 * fly + Math.sin(t * 0.9) * 0.06 * intro * (1 - e), -2 * fly);
-      group.current.rotation.z = (0.34 + 0.35 * fly) * (1 - e);
-      group.current.rotation.y = (-0.42 + Math.sin(t * 0.35) * 0.06) * (1 - e);
-      group.current.scale.setScalar(1.08 - 0.08 * e);
+      group.current.position.set(9 * fly - 1.3 * (1 - e), 3.2 * fly + Math.sin(t * 0.9) * 0.06 * intro * (1 - e), -2 * fly);
+      group.current.rotation.z = (0.16 + 0.35 * fly) * (1 - e);
+      group.current.rotation.y = (-0.3 + Math.sin(t * 0.35) * 0.06) * (1 - e);
+      group.current.scale.setScalar(1.2 - 0.2 * e);
     }
     // Giro no próprio eixo: rápido na chegada, depois devagar; parado quando aberta
     if (spin.current) spin.current.rotation.x = (14 * (1 - intro) + t * 0.45) * (1 - e);
@@ -113,7 +113,7 @@ export default function SpearHero({ progress, names }: { progress: MutableRefObj
 
   return (
     <div ref={box} className="h-full w-full">
-      <Canvas frameloop={inView ? "always" : "never"} dpr={[1, dpr]} camera={{ position: [0, 0.5, 9.6], fov: 38 }} gl={{ antialias: true, alpha: true }}>
+      <Canvas frameloop={inView ? "always" : "never"} dpr={[1, dpr]} camera={{ position: [0, 0.4, 9.2], fov: 34 }} gl={{ antialias: true, alpha: true }}>
         <PerformanceMonitor onDecline={() => setDpr(1)} />
         <ambientLight intensity={0.4} />
         <directionalLight position={[4, 7, 5]} intensity={2.6} />
@@ -126,7 +126,7 @@ export default function SpearHero({ progress, names }: { progress: MutableRefObj
           <Lightformer form="ring" intensity={1.5} position={[0, -3, 4]} scale={3} />
         </Environment>
         <Spear progress={progress} names={names} />
-        <ContactShadows position={[0, -2.1, 0]} opacity={0.38} scale={16} blur={2.8} far={5} resolution={512} color="#0e0e0c" />
+        <ContactShadows position={[0, -1.7, 0]} opacity={0.38} scale={16} blur={2.8} far={5} resolution={512} color="#0e0e0c" />
       </Canvas>
     </div>
   );
