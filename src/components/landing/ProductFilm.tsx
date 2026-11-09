@@ -21,6 +21,7 @@ const W = 1280;
 const H = 760;
 
 const SCENES = [
+  { id: "mineracao", dur: 7.5, title: "Mineração", caption: "Toda segunda e quinta o radar minera de novo e mostra quem sobe, quem entra e quem cai. (Gráfico ilustrativo.)" },
   { id: "radar", dur: 6.5, title: "Radar", caption: "O radar mostra o que está escalando na Biblioteca de Anúncios. Dados reais da mineração de 08/11." },
   { id: "organizacao", dur: 5.5, title: "Organização", caption: "Cada oferta anda num trilho de fases e portões. Você vê onde cada uma está e o que falta." },
   { id: "dossie", dur: 5.5, title: "Modelagem", caption: "Um clique em Modelar e a oferta nasce com o DNA da referência, no trilho das fases e portões." },
@@ -70,6 +71,119 @@ const EXAMPLE_ROWS: MetricRow[] = [
   { fonte: "gerenciador", data: "2026-11-12", anuncio: "H2 · tema do mês", gasto: 240, impressoes: 30100, cliques: 610, checkouts: 29, vendas: 12, receita: 364.8 },
 ];
 const PARAMS = { preco: 27, bump: 17, taxa_pct: 0.099, taxa_fixa: 2.49 };
+
+// ---------- Abertura: a mineração acompanhando quem sobe (gráfico ilustrativo) ----------
+
+const M_DATES = ["13/10", "16/10", "20/10", "23/10", "27/10", "30/10", "03/11", "06/11"];
+const M_SERIES: { name: string; pts: number[]; lead?: boolean; nova?: boolean; falling?: boolean }[] = [
+  { name: "Calendário escolar", pts: [8, 12, 19, 27, 41, 58, 79, 100], lead: true },
+  { name: "Doces sem forno", pts: [30, 34, 37, 45, 48, 52, 57, 61] },
+  { name: "Estudo bíblico", pts: [0, 0, 0, 0, 4, 11, 22, 36], nova: true },
+  { name: "Kit de Natal", pts: [2, 3, 5, 9, 13, 18, 22, 27] },
+  { name: "Planilha financeira", pts: [18, 19, 21, 20, 22, 23, 22, 21] },
+  { name: "Dieta low carb", pts: [44, 41, 36, 31, 25, 19, 14, 9], falling: true },
+];
+const CW = 730; // largura útil do gráfico (SVG), sobra espaço à direita para as etiquetas
+const CH = 360; // altura útil
+const CX0 = 40;
+const CY0 = 24;
+const MAXV = 110;
+const mx = (k: number) => CX0 + (k / (M_DATES.length - 1)) * CW;
+const my = (v: number) => CY0 + CH - (v / MAXV) * CH;
+/** Ponta de uma série no instante r (0 a 1 do eixo): posição e valor interpolados. */
+function headAt(pts: number[], r: number) {
+  const f = clamp01(r) * (pts.length - 1);
+  const k = Math.min(pts.length - 2, Math.floor(f));
+  const v = pts[k] + (pts[k + 1] - pts[k]) * (f - k);
+  return { x: CX0 + (f / (pts.length - 1)) * CW, y: my(v), v };
+}
+// Onde o gráfico fica na tela virtual (para a câmera mirar a ponta da linha que lidera)
+const CHART_LEFT = 284;
+const CHART_TOP = 214;
+const mineReveal = (p: number) => seg(p, 0.06, 0.78);
+
+/** Câmera da abertura: aproxima na ponta da linha que lidera enquanto ela sobe, depois abre de novo. */
+function mineCamera(p: number) {
+  const h = headAt(M_SERIES[0].pts, mineReveal(p));
+  const z = 1 + 0.95 * seg(p, 0.08, 0.42) - 0.95 * seg(p, 0.8, 0.97);
+  return { transformOrigin: `${CHART_LEFT + h.x}px ${CHART_TOP + h.y}px`, transform: `scale(${z.toFixed(4)})` };
+}
+
+function MineracaoScene({ p }: { p: number }) {
+  const r = mineReveal(p);
+  const clipW = CX0 + r * CW;
+  const heads = M_SERIES.map((s) => ({ s, h: headAt(s.pts, r) }));
+  // Etiquetas sem se sobrepor: ordena pela altura e afasta no mínimo 26 px
+  const sorted = [...heads].sort((a, b) => a.h.y - b.h.y);
+  let lastY = -Infinity;
+  const labelY = new Map<string, number>();
+  for (const it of sorted) { const y = Math.max(it.h.y, lastY + 26); labelY.set(it.s.name, y); lastY = y; }
+  const leadPath = M_SERIES[0].pts.map((v, k) => `${k ? "L" : "M"}${mx(k)},${my(v)}`).join(" ");
+  const pulse = (p * 6) % 1;
+  const reading = Math.min(M_DATES.length, 1 + Math.floor(r * (M_DATES.length - 1) + 0.001));
+  return (
+    <div className="px-8 pt-7">
+      <Head eyebrow="Radar de ofertas · mineração toda segunda e quinta" title="Quem está subindo, leitura a leitura" />
+      <div className="rounded-2xl border border-line bg-surface p-6">
+        <div className="mb-3 flex items-baseline justify-between">
+          <p className="text-sm font-medium">Anúncios ativos por mineração</p>
+          <p className="font-mono text-xs text-muted">leitura {String(reading).padStart(2, "0")} de {M_DATES.length} · {M_DATES[reading - 1]}</p>
+        </div>
+        <svg width={CX0 + CW + 150} height={CY0 + CH + 34} className="block overflow-visible">
+          <defs>
+            <linearGradient id="film-lead" x1="0" x2="0" y1="0" y2="1">
+              <stop offset="0" stopColor="var(--fg)" stopOpacity="0.16" />
+              <stop offset="1" stopColor="var(--fg)" stopOpacity="0" />
+            </linearGradient>
+            <clipPath id="film-reveal"><rect x="0" y="0" width={clipW} height={CY0 + CH + 4} /></clipPath>
+          </defs>
+          {[0, 25, 50, 75, 100].map((v) => (
+            <g key={v}>
+              <line x1={CX0} x2={CX0 + CW} y1={my(v)} y2={my(v)} stroke="var(--line)" strokeDasharray="2 6" />
+              <text x={CX0 - 10} y={my(v) + 4} textAnchor="end" className="fill-muted font-mono text-[11px]">{v}</text>
+            </g>
+          ))}
+          {M_DATES.map((d, k) => (
+            <text key={d} x={mx(k)} y={CY0 + CH + 24} textAnchor="middle" className={cn("font-mono text-[11px]", k < reading ? "fill-fg" : "fill-muted")}>{d}</text>
+          ))}
+          <g clipPath="url(#film-reveal)">
+            <path d={`${leadPath} L${mx(M_DATES.length - 1)},${CY0 + CH} L${CX0},${CY0 + CH} Z`} fill="url(#film-lead)" />
+            {M_SERIES.map((s) => (
+              <polyline
+                key={s.name}
+                points={s.pts.map((v, k) => `${mx(k)},${my(v)}`).join(" ")}
+                fill="none"
+                stroke="var(--fg)"
+                strokeOpacity={s.lead ? 1 : s.falling ? 0.35 : 0.5}
+                strokeWidth={s.lead ? 3.5 : 2}
+                strokeDasharray={s.falling ? "6 6" : undefined}
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            ))}
+          </g>
+          {/* Linha de varredura: a mineração do momento */}
+          <line x1={clipW} x2={clipW} y1={CY0 - 6} y2={CY0 + CH} stroke="var(--fg)" strokeOpacity="0.25" />
+          {heads.map(({ s, h }) => (
+            <g key={s.name} opacity={s.nova && h.v < 0.5 ? 0 : 1}>
+              {s.lead && <circle cx={h.x} cy={h.y} r={6 + pulse * 14} fill="none" stroke="var(--fg)" strokeOpacity={0.5 * (1 - pulse)} />}
+              <circle cx={h.x} cy={h.y} r={s.lead ? 6 : 4} fill={s.lead ? "var(--fg)" : "var(--bg)"} stroke="var(--fg)" strokeWidth="2" />
+              <line x1={h.x + 8} x2={h.x + 18} y1={h.y} y2={labelY.get(s.name)!} stroke="var(--line-strong)" />
+              <foreignObject x={h.x + 20} y={labelY.get(s.name)! - 12} width="190" height="24">
+                <div className={cn("inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] whitespace-nowrap", s.lead ? "border-fg bg-fg text-bg" : "border-line bg-bg text-fg")}>
+                  <span className="font-medium">{s.name}</span>
+                  <span className="font-mono tabular">{Math.round(h.v)}</span>
+                  {s.nova && <span className="font-mono opacity-70">nova</span>}
+                  {s.falling && <span className="font-mono opacity-70">caindo</span>}
+                </div>
+              </foreignObject>
+            </g>
+          ))}
+        </svg>
+      </div>
+    </div>
+  );
+}
 
 // ---------- Cenas ----------
 
@@ -310,7 +424,7 @@ const CURSOR: Partial<Record<SceneId, { target: string; from: [number, number]; 
 };
 
 function Shell({ scene, children }: { scene: SceneId; children: ReactNode }) {
-  const nav = [["Painel", false], ["Radar de ofertas", scene === "radar"], ["Ofertas", scene !== "radar" && scene !== "criacao"], ["Aprendizados", false]] as const;
+  const nav = [["Painel", false], ["Radar de ofertas", scene === "radar" || scene === "mineracao"], ["Ofertas", scene !== "radar" && scene !== "mineracao" && scene !== "criacao"], ["Aprendizados", false]] as const;
   const tools = ["Criativos", "Carrosséis", "Vídeos", "Thumbnails", "Páginas", "Copies", "Influencer IA", "Fotos Pro", "Slides"];
   return (
     <div className="flex h-full bg-bg text-fg">
@@ -388,17 +502,18 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
   }
   const clicking = !!cur && p >= cur.click && p < cur.click + 0.06;
   const host = typeof window !== "undefined" ? window.location.host : "lanca.app";
-  const path = scene.id === "radar" ? "/radar" : "/ofertas/calendario-2027";
+  const path = scene.id === "radar" || scene.id === "mineracao" ? "/radar" : "/ofertas/calendario-2027";
 
   return (
     <figure className="m-0">
       <div className="overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_30px_80px_-40px_rgba(14,14,12,0.35)]">
         <div className="flex h-9 items-center gap-3 border-b border-line px-4">
           <span className="truncate font-mono text-xs text-muted">{host}{path}</span>
-          <span className="ml-auto hidden shrink-0 font-mono text-xs text-muted sm:inline">radar real · oferta e vendas de exemplo</span>
+          <span className="ml-auto hidden shrink-0 font-mono text-xs text-muted sm:inline">radar real de 08/11 · gráfico, oferta e vendas de exemplo</span>
         </div>
         <div ref={box} className="relative w-full overflow-hidden" style={{ height: H * scale }}>
           <div ref={screen} aria-hidden="true" inert className="absolute top-0 left-0 origin-top-left select-none" style={{ width: W, height: H, transform: `scale(${scale})`, ["--radius-control" as string]: "999px" }}>
+            <div className="h-full w-full" style={scene.id === "mineracao" ? mineCamera(p) : undefined}>
             <Shell scene={scene.id}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -409,6 +524,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
                   exit={reduced ? undefined : { opacity: 0, y: -8 }}
                   transition={{ duration: 0.28, ease: EASE.out }}
                 >
+                  {scene.id === "mineracao" && <MineracaoScene p={p} />}
                   {scene.id === "radar" && <RadarScene p={p} />}
                   {scene.id === "dossie" && <DossieScene p={p} />}
                   {scene.id === "organizacao" && <OrganizacaoScene p={p} />}
@@ -417,6 +533,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
                 </motion.div>
               </AnimatePresence>
             </Shell>
+            </div>
             {cursorXY && !reduced && (
               <div className="pointer-events-none absolute z-10" style={{ left: cursorXY[0], top: cursorXY[1] }}>
                 <AnimatePresence>
@@ -443,7 +560,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
       <figcaption className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <div>
           <p className="min-h-14 max-w-3xl text-lg text-fg md:text-xl" aria-live="polite">{scene.caption}</p>
-          <p className="mt-1 font-mono text-xs text-muted sm:hidden">radar real · oferta e vendas de exemplo</p>
+          <p className="mt-1 font-mono text-xs text-muted sm:hidden">radar real de 08/11 · gráfico, oferta e vendas de exemplo</p>
         </div>
         <button
           type="button"
@@ -453,7 +570,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
           {playing ? <><Pause className="size-4" /> Pausar</> : <><Play className="size-4" /> {reduced ? "Tocar" : "Continuar"}</>}
         </button>
       </figcaption>
-      <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 md:grid-cols-5" aria-label="Capítulos do vídeo">
+      <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 md:grid-cols-6" aria-label="Capítulos do vídeo">
         {SCENES.map((s, k) => {
           const fill = k < i ? 1 : k === i ? clamp01((t - start) / s.dur) : 0;
           return (

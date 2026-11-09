@@ -1060,3 +1060,11 @@ novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Rote
   em código (Motion) para cada uma das 9, em loop só quando visível, parado com "menos movimento". Landing em
   **preto e branco** (o destaque vira a cor do texto, `MONO_ROUND` no topo de Landing.tsx) e **botões em pílula**;
   vale só na landing, o app segue a marca e os raios do tema.
+- Landing, rodada de 09/11 à tarde: sem a seção de VSL (os campos seguem no admin, sem uso); seções surgem ao rolar
+  (`Reveal`); lança 3D imponente (aço escuro polido, ponta espelhada, entrada voando e girando, giro contínuo,
+  sombra no chão, só desenha com o herói na tela); vídeo abre com **Mineração** (câmera aproxima num gráfico
+  ilustrativo de 6 produtos subindo a cada leitura); vídeos das ferramentas viram miniaturas das **telas reais**
+  (mesmos campos, botão de gerar, resultado; criativos reais); seção "Do criativo à página" no estilo Notion
+  (`FeatureDuo`: criativo real + o modelo real de página Jardinagem rolando); **carrossel infinito** com 7 criativos
+  reais gerados na plataforma (`public/landing/criativos`). Duas imagens enviadas (Einstein e o menino de "Esqueceram
+  de Mim") ficaram de fora por direito de imagem.

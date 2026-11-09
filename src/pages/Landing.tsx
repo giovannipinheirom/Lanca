@@ -1,17 +1,20 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, Play, ShieldCheck } from "lucide-react";
+import { ArrowRight, Check, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../lib/catalog";
 import { fillVars, landingPlans, withDefaults, type LandingContent } from "../lib/landing";
 import { GATE_G5, GATE_ON_EXIT, PHASES, type OfferPhase } from "../lib/offerMethod";
-import { cn, embedUrl, formatMoney } from "../lib/utils";
+import { cn, formatMoney } from "../lib/utils";
 import { useReducedMotion } from "../styles/motion";
 import { Spinner } from "../components/ui";
 import { BrandMark } from "../components/Logo";
 import { ProductFilm } from "../components/landing/ProductFilm";
 import { ToolReels } from "../components/landing/ToolReels";
+import { Reveal } from "../components/landing/Reveal";
+import { CreativeMarquee } from "../components/landing/CreativeMarquee";
+import { FeatureDuo } from "../components/landing/FeatureDuo";
 
 // Landing de vendas (/oferta, plano seção 12.3 e 13.1). Abre sem login, sempre no tema claro (papel), escolha do Giovanni em 09/11/2026.
 // O 3D (a lança que se abre nas 9 ferramentas) vem num pedaço separado e só depois da primeira pintura: o maior
@@ -37,26 +40,6 @@ function ctaHref(url: string) {
   } catch {
     return url;
   }
-}
-
-function VslPlayer({ vsl, vertical, isAdmin }: { vsl: string; vertical: boolean; isAdmin: boolean }) {
-  const code = vsl.trim();
-  const iframeSrc = code.startsWith("<") ? code.match(/<iframe[^>]+src=["']([^"']+)["']/i)?.[1] : code ? embedUrl(code) : null;
-  const box = cn("relative mx-auto w-full overflow-hidden rounded-2xl border border-line bg-black", vertical ? "aspect-[9/16] max-w-sm" : "aspect-video max-w-4xl");
-  if (!code) {
-    if (!isAdmin) return null;
-    return (
-      <div className={cn(box, "flex flex-col items-center justify-center gap-3 text-muted")}>
-        <Play className="size-8" />
-        <p className="px-6 text-center text-sm">Cole o link da VSL em Administração &gt; Landing page (só o admin vê este aviso)</p>
-      </div>
-    );
-  }
-  if (iframeSrc) {
-    return <div className={box}><iframe src={iframeSrc} title="Vídeo" className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen; picture-in-picture; encrypted-media" allowFullScreen /></div>;
-  }
-  const doc = `<!doctype html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;height:100%;background:#000}</style></head><body>${code}</body></html>`;
-  return <div className={box}><iframe srcDoc={doc} title="Vídeo" sandbox="allow-scripts allow-popups allow-presentation" className="absolute inset-0 h-full w-full" allow="autoplay; fullscreen" /></div>;
 }
 
 function Cta({ c, className, variant = "solid" }: { c: LandingContent; className?: string; variant?: "solid" | "line" }) {
@@ -127,9 +110,8 @@ function MethodRail() {
 }
 
 export default function Landing() {
-  const { branding, tools, plans, profile } = useApp();
+  const { branding, tools, plans } = useApp();
   const [saved, setSaved] = useState<Partial<LandingContent> | null>(null);
-  const isAdmin = profile?.role === "admin";
   const reduced = useReducedMotion();
   const [webgl] = useState(hasWebGL);
   const [show3d, setShow3d] = useState(false);
@@ -175,15 +157,8 @@ export default function Landing() {
     };
   }, [saved, branding.app_name]);
 
-  // Botão e resto da página depois de X segundos de vídeo (VSL); o admin vê tudo
-  const [revealed, setRevealed] = useState(false);
-  useEffect(() => {
-    if (!saved) return;
-    if (!c.cta_delay_seconds || c.cta_delay_seconds <= 0) { setRevealed(true); return; }
-    const t = setTimeout(() => setRevealed(true), c.cta_delay_seconds * 1000);
-    return () => clearTimeout(t);
-  }, [saved, c.cta_delay_seconds]);
-  const show = revealed || isAdmin;
+  // Sem VSL na landing (pedido de 09/11/2026), o botão e o resto da página aparecem sempre
+  const show = true;
 
   if (!saved) return <div className="flex h-screen items-center justify-center bg-bg"><Spinner /></div>;
 
@@ -209,23 +184,19 @@ export default function Landing() {
         </div>
       </header>
 
-      {isAdmin && c.cta_delay_seconds > 0 && !revealed && (
-        <p className="mx-auto max-w-3xl px-4 pt-3 text-center font-mono text-xs text-warning">Você é admin e vê tudo. Os visitantes veem o botão e o resto depois de {c.cta_delay_seconds} s.</p>
-      )}
-
       {/* Herói: a seção fica fixa enquanto o scroll abre a lança nas 9 ferramentas */}
       <div ref={heroTrack} className={cn("relative", show3d ? "h-[220vh]" : "")}>
-        <section className={cn("mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]", show3d ? "sticky top-14 min-h-[calc(100vh-3.5rem)]" : "py-16 md:py-24")}>
+        <section className={cn("mx-auto grid max-w-6xl items-center gap-8 px-4 sm:px-6 lg:grid-cols-[minmax(0,0.85fr)_minmax(0,1.15fr)]", show3d ? "sticky top-14 min-h-[calc(100vh-3.5rem)]" : "py-16 md:py-24")}>
           <div>
             <p className="font-mono text-xs text-muted">{c.eyebrow}</p>
-            <h1 className="reveal-mask mt-4 font-display text-4xl leading-[1.05] font-bold md:text-5xl lg:text-6xl">{c.headline}</h1>
+            <h1 className="reveal-mask mt-4 font-display text-4xl leading-[1.02] font-bold md:text-6xl lg:text-7xl">{c.headline}</h1>
             <p className="reveal-mask-2 mt-5 max-w-xl text-lg text-muted">{c.subheadline}</p>
             {show && <div className="mt-8 flex flex-wrap gap-3"><Cta c={c} /><a href="#metodo" className="inline-flex h-12 items-center px-4 text-sm text-muted hover:text-fg">Como funciona</a></div>}
           </div>
-          <div className="relative h-[300px] md:h-[460px]">
+          <div className="relative h-[340px] md:h-[540px] lg:-mr-20 lg:h-[640px] xl:-mr-40">
             {show3d ? (
               <Suspense fallback={<SpearStatic />}>
-                <SpearHero progress={progress} names={names} accent="#f1efe9" />
+                <SpearHero progress={progress} names={names} />
               </Suspense>
             ) : (
               <SpearStatic />
@@ -237,24 +208,18 @@ export default function Landing() {
 
       {/* O sistema funcionando: vídeo feito em código com os componentes reais do app (não é MP4) */}
       <section id="demo" aria-label="O Lança funcionando" className="scroll-mt-14 border-t border-line">
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+        <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
           <p className="font-mono text-xs text-muted uppercase">O sistema funcionando</p>
           <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-4xl">Do radar à decisão, na tela de verdade</h2>
           <div className="mt-10"><ProductFilm reduced={reduced} /></div>
-        </div>
+        </Reveal>
       </section>
-
-      {c.vsl || isAdmin ? (
-        <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
-          <VslPlayer vsl={c.vsl} vertical={c.vsl_vertical} isAdmin={isAdmin} />
-        </section>
-      ) : null}
 
       {show && (
         <>
           {/* Dor: lista numerada, sem ícones decorativos */}
           <section className="border-t border-line">
-            <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <h2 className="font-display text-3xl font-bold md:text-4xl">{c.pain_title}</h2>
               <ol className="divide-y divide-line border-y border-line">
                 {c.pains.map((p, i) => (
@@ -264,48 +229,68 @@ export default function Landing() {
                   </li>
                 ))}
               </ol>
-            </div>
+            </Reveal>
           </section>
 
           {/* Método: o trilho com os portões (o diferencial do produto) */}
           <section id="metodo" className="scroll-mt-14 border-t border-line">
-            <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
               <p className="font-mono text-xs text-muted">{c.mechanism_name}</p>
               <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">{c.mechanism_title}</h2>
               <p className="mt-5 max-w-3xl text-lg text-muted">{c.mechanism_text}</p>
               <div className="mt-14"><MethodRail /></div>
-            </div>
+            </Reveal>
           </section>
 
           {/* Três passos */}
           <section className="border-t border-line">
             <div className="mx-auto grid max-w-6xl gap-px bg-line md:grid-cols-3">
               {c.steps.map((s, i) => (
-                <div key={i} className="bg-bg px-6 py-12">
+                <Reveal key={i} delay={i * 0.12} className="bg-bg px-6 py-12">
                   <p className="font-mono text-sm text-primary-ink tabular">{String(i + 1).padStart(2, "0")}</p>
                   <h3 className="mt-3 font-display text-2xl font-bold">{s.title}</h3>
                   <p className="mt-2 text-base text-muted">{s.text}</p>
-                </div>
+                </Reveal>
               ))}
             </div>
           </section>
 
           {c.show_tools && (
             <section id="ferramentas" className="scroll-mt-14 border-t border-line">
-              <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
                 <p className="font-mono text-xs text-muted uppercase">Ferramentas de IA</p>
                 <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
                 <p className="mt-4 max-w-2xl text-lg text-muted">Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar.</p>
                 <div className="mt-12">
                   <ToolReels reduced={reduced} items={live.map((id) => { const t = tools.find((x) => x.id === id)!; return { id, name: t.name, description: t.description }; })} />
                 </div>
-              </div>
+              </Reveal>
             </section>
           )}
 
+          {/* Dois blocos lado a lado: Criativos e Páginas, com peças reais da plataforma */}
+          <section className="border-t border-line">
+            <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <h2 className="max-w-3xl font-display text-4xl font-bold md:text-6xl">Do criativo à página, sem sair do {branding.app_name}.</h2>
+              <div className="mt-12"><FeatureDuo reduced={reduced} appName={branding.app_name} /></div>
+            </Reveal>
+          </section>
+
+          {/* Criativos de verdade, gerados na plataforma, num carrossel infinito */}
+          <section id="criativos" className="scroll-mt-14 border-t border-line">
+            <Reveal className="py-20">
+              <div className="mx-auto max-w-6xl px-4 sm:px-6">
+                <p className="font-mono text-xs text-muted uppercase">Feitos na plataforma</p>
+                <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">Criativos que saíram daqui</h2>
+                <p className="mt-4 max-w-2xl text-lg text-muted">Peças geradas nas ferramentas do {branding.app_name}, prontas para anunciar.</p>
+              </div>
+              <div className="mt-12"><CreativeMarquee reduced={reduced} /></div>
+            </Reveal>
+          </section>
+
           {sellable.length > 0 && (
             <section id="planos" className="scroll-mt-14 border-t border-line">
-              <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
                 <h2 className="font-display text-3xl font-bold md:text-4xl">Planos</h2>
                 <p className="mt-3 text-muted">Mensal no cartão. Recargas de créditos e o plano anual também no Pix.</p>
                 <div className={cn("mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
@@ -330,18 +315,18 @@ export default function Landing() {
                     );
                   })}
                 </div>
-              </div>
+              </Reveal>
             </section>
           )}
 
           <section className="border-t border-line">
-            <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
+            <Reveal className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
               <h2 className="max-w-3xl font-display text-4xl font-bold md:text-6xl">{c.final_title}</h2>
               <div className="mt-8 flex flex-wrap items-center gap-6">
                 <Cta c={c} />
                 <p className="flex max-w-md items-start gap-2 text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" /> {c.guarantee}</p>
               </div>
-            </div>
+            </Reveal>
           </section>
         </>
       )}

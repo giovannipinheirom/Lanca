@@ -219,6 +219,13 @@ html {
 }
 
 /* Texto entra por máscara, linha a linha (seção 12.5) */
+/* Carrossel infinito da landing: a lista vem duplicada, então andar metade da largura fecha o ciclo */
+@keyframes lanca-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}
+
 @keyframes lanca-mask-in {
   from {
     clip-path: inset(0 0 100% 0);
