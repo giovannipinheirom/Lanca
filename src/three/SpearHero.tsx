@@ -18,7 +18,7 @@ function Spear({ progress, names, accent }: { progress: MutableRefObject<number>
 
   const metal = useMemo(() => new THREE.MeshStandardMaterial({ color: "#8a867c", metalness: 0.85, roughness: 0.28 }), []);
   const band = useMemo(() => new THREE.MeshStandardMaterial({ color: accent, emissive: accent, emissiveIntensity: 0.45, metalness: 0.4, roughness: 0.4 }), [accent]);
-  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#ffd9cc", transmission: 0.85, thickness: 0.8, roughness: 0.12, ior: 1.5, metalness: 0, clearcoat: 1, attenuationColor: new THREE.Color("#ff4d1a"), attenuationDistance: 1.2 }), []);
+  const glass = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#ffffff", transmission: 0.85, thickness: 0.8, roughness: 0.12, ior: 1.5, metalness: 0, clearcoat: 1, attenuationColor: new THREE.Color("#cfcac0"), attenuationDistance: 1.2 }), []);
   useEffect(() => () => { metal.dispose(); band.dispose(); glass.dispose(); }, [metal, band, glass]);
 
   useFrame((state) => {

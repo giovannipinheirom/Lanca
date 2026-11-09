@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { ArrowRight, Check, Play, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
@@ -11,13 +11,21 @@ import { useReducedMotion } from "../styles/motion";
 import { Spinner } from "../components/ui";
 import { BrandMark } from "../components/Logo";
 import { ProductFilm } from "../components/landing/ProductFilm";
-import { OfferCalculator } from "../components/landing/OfferCalculator";
+import { ToolReels } from "../components/landing/ToolReels";
 
 // Landing de vendas (/oferta, plano seção 12.3 e 13.1). Abre sem login, sempre no tema claro (papel), escolha do Giovanni em 09/11/2026.
 // O 3D (a lança que se abre nas 9 ferramentas) vem num pedaço separado e só depois da primeira pintura: o maior
 // elemento da primeira tela é o título em HTML, nunca o canvas. Com "menos movimento" ou sem WebGL, fica o desenho
 // estático. Os textos vêm de Administração > Landing page.
 const SpearHero = lazy(() => import("../three/SpearHero"));
+
+// A landing é preto e branco, com botões arredondados (pedido do Giovanni, 09/11/2026): o destaque vira a cor do
+// texto e os botões viram pílulas (classe rounded-full aqui; no vídeo, --radius-control). Vale só aqui; dentro do app seguem a marca e os raios do tema.
+const MONO_ROUND = {
+  "--primary": "var(--fg)", "--primary-ink": "var(--fg)", "--on-primary": "var(--bg)",
+  "--color-primary": "var(--fg)", "--color-primary-ink": "var(--fg)", "--color-on-primary": "var(--bg)", "--color-accent": "var(--fg)",
+  "--radius-panel": "16px",
+} as CSSProperties;
 
 // Link do botão: leva junto os parâmetros do anúncio (utm_*, src, sck, fbclid...) para o checkout
 function ctaHref(url: string) {
@@ -34,7 +42,7 @@ function ctaHref(url: string) {
 function VslPlayer({ vsl, vertical, isAdmin }: { vsl: string; vertical: boolean; isAdmin: boolean }) {
   const code = vsl.trim();
   const iframeSrc = code.startsWith("<") ? code.match(/<iframe[^>]+src=["']([^"']+)["']/i)?.[1] : code ? embedUrl(code) : null;
-  const box = cn("relative mx-auto w-full overflow-hidden rounded-[10px] border border-line bg-black", vertical ? "aspect-[9/16] max-w-sm" : "aspect-video max-w-4xl");
+  const box = cn("relative mx-auto w-full overflow-hidden rounded-2xl border border-line bg-black", vertical ? "aspect-[9/16] max-w-sm" : "aspect-video max-w-4xl");
   if (!code) {
     if (!isAdmin) return null;
     return (
@@ -54,7 +62,7 @@ function VslPlayer({ vsl, vertical, isAdmin }: { vsl: string; vertical: boolean;
 function Cta({ c, className, variant = "solid" }: { c: LandingContent; className?: string; variant?: "solid" | "line" }) {
   const href = ctaHref(c.cta_url);
   const cls = cn(
-    "press group inline-flex h-12 items-center justify-center gap-2 rounded-[4px] px-6 text-base font-medium",
+    "press group inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-medium",
     variant === "solid" ? "bg-primary text-on-primary hover:brightness-[1.06]" : "border border-line-strong text-fg hover:border-muted",
     className,
   );
@@ -184,7 +192,7 @@ export default function Landing() {
   const sellable = landingPlans(plans, c);
 
   return (
-    <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-y-auto bg-bg text-fg" data-scroll-root>
+    <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-y-auto bg-bg text-fg" style={MONO_ROUND} data-scroll-root>
       <header className="sticky top-0 z-20 border-b border-line bg-bg/90 backdrop-blur-sm">
         <div className="mx-auto flex h-14 max-w-6xl items-center justify-between px-4 sm:px-6">
           <div className="flex items-center gap-2.5">
@@ -193,7 +201,7 @@ export default function Landing() {
           </div>
           <nav className="flex items-center gap-1 text-sm">
             <a href="#demo" className="hidden px-3 py-2 text-muted hover:text-fg sm:block">Ver funcionando</a>
-            <a href="#calculadora" className="hidden px-3 py-2 text-muted hover:text-fg md:block">Calculadora</a>
+            <a href="#ferramentas" className="hidden px-3 py-2 text-muted hover:text-fg md:block">Ferramentas</a>
             <a href="#metodo" className="hidden px-3 py-2 text-muted hover:text-fg sm:block">Método</a>
             <a href="#planos" className="hidden px-3 py-2 text-muted hover:text-fg sm:block">Planos</a>
             <Link to="/login" className="px-3 py-2 text-muted hover:text-fg">Entrar</Link>
@@ -217,7 +225,7 @@ export default function Landing() {
           <div className="relative h-[300px] md:h-[460px]">
             {show3d ? (
               <Suspense fallback={<SpearStatic />}>
-                <SpearHero progress={progress} names={names} accent={branding.primary_color} />
+                <SpearHero progress={progress} names={names} accent="#f1efe9" />
               </Suspense>
             ) : (
               <SpearStatic />
@@ -244,16 +252,6 @@ export default function Landing() {
 
       {show && (
         <>
-          {/* Calculadora aberta: a promessa da headline virando número, sem cadastro */}
-          <section id="calculadora" className="scroll-mt-14 border-t border-line">
-            <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-              <p className="font-mono text-xs text-muted uppercase">Calculadora aberta · sem cadastro</p>
-              <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">Quanto você pode pagar por venda antes de perder dinheiro</h2>
-              <p className="mt-4 max-w-2xl text-lg text-muted">O ROAS do Gerenciador é bruto. Coloque o preço, o bump e a plataforma e veja o CPA que empata depois das taxas.</p>
-              <div className="mt-10"><OfferCalculator ctaHref={ctaHref(c.cta_url)} ctaLabel={c.cta_label} /></div>
-            </div>
-          </section>
-
           {/* Dor: lista numerada, sem ícones decorativos */}
           <section className="border-t border-line">
             <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
@@ -293,21 +291,13 @@ export default function Landing() {
           </section>
 
           {c.show_tools && (
-            <section className="border-t border-line">
+            <section id="ferramentas" className="scroll-mt-14 border-t border-line">
               <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-                <h2 className="font-display text-3xl font-bold md:text-4xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
-                <div className="mt-10 grid grid-cols-1 gap-px overflow-hidden rounded-[10px] border border-line bg-line sm:grid-cols-3">
-                  {live.map((id) => {
-                    const t = tools.find((x) => x.id === id)!;
-                    const Icon = TOOL_META[id].icon;
-                    return (
-                      <div key={id} className="bg-bg p-5">
-                        <Icon className="size-6" />
-                        <p className="mt-4 font-display text-lg font-bold">{t.name}</p>
-                        <p className="mt-1 text-sm text-muted">{t.description}</p>
-                      </div>
-                    );
-                  })}
+                <p className="font-mono text-xs text-muted uppercase">Ferramentas de IA</p>
+                <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
+                <p className="mt-4 max-w-2xl text-lg text-muted">Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar.</p>
+                <div className="mt-12">
+                  <ToolReels reduced={reduced} items={live.map((id) => { const t = tools.find((x) => x.id === id)!; return { id, name: t.name, description: t.description }; })} />
                 </div>
               </div>
             </section>
@@ -318,7 +308,7 @@ export default function Landing() {
               <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
                 <h2 className="font-display text-3xl font-bold md:text-4xl">Planos</h2>
                 <p className="mt-3 text-muted">Mensal no cartão. Recargas de créditos e o plano anual também no Pix.</p>
-                <div className={cn("mt-10 grid gap-px overflow-hidden rounded-[10px] border border-line bg-line md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
+                <div className={cn("mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
                   {sellable.map((p) => {
                     const n = live.filter((id) => p.tools.includes(id)).length;
                     return (
@@ -333,7 +323,7 @@ export default function Landing() {
                           {(p.tools as string[]).includes("consultor") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Consultor e aprendizados</li>}
                           {p.radar && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Radar de ofertas inteiro, 2x por semana</li>}
                         </ul>
-                        <Link to="/login" className={cn("press mt-6 inline-flex h-11 items-center justify-center rounded-[4px] text-sm font-medium", p.radar ? "bg-primary text-on-primary" : "border border-line-strong hover:border-muted")}>
+                        <Link to="/login" className={cn("press mt-6 inline-flex h-11 items-center justify-center rounded-full text-sm font-medium", p.radar ? "bg-primary text-on-primary" : "border border-line-strong hover:border-muted")}>
                           Assinar o {p.name}
                         </Link>
                       </div>

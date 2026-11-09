@@ -1054,3 +1054,9 @@ novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Rote
 - Landing passa a ser **clara** (tema papel, pedido do Giovanni): sai o grafite forçado e as cores fixas viram tokens
   (`bg-bg`, `text-fg`, `border-line`...), então vídeo, calculadora e 3D seguem o tema e a marca. O vídeo ganhou o
   capítulo **Ferramentas** (as 9 com o DNA da oferta; Copies gera três textos ligados às hipóteses H1 a H3).
+- Landing refocada em ferramentas, organização e mineração (pedido do Giovanni): **sai a calculadora** (e
+  `landingCalc.ts`); o vídeo troca o capítulo Economia por **Organização** (ofertas no trilho de fases); textos
+  padrão da hero e do mecanismo sem foco em cálculo. Nova seção **Ferramentas** (`ToolReels.tsx`): um vídeo curto
+  em código (Motion) para cada uma das 9, em loop só quando visível, parado com "menos movimento". Landing em
+  **preto e branco** (o destaque vira a cor do texto, `MONO_ROUND` no topo de Landing.tsx) e **botões em pílula**;
+  vale só na landing, o app segue a marca e os raios do tema.

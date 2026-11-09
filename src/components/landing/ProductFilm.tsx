@@ -6,7 +6,6 @@ import { PhaseRail } from "../offers/PhaseRail";
 import { BrandMark } from "../Logo";
 import { Badge, Button } from "../ui";
 import { computeMetrics, type MetricRow } from "../../lib/economics";
-import { calcOffer, PLATFORMS } from "../../lib/landingCalc";
 import type { RadarOffer, RadarSeries } from "../../lib/radar";
 import type { OfferPhase } from "../../lib/offerMethod";
 import { cn } from "../../lib/utils";
@@ -23,8 +22,8 @@ const H = 760;
 
 const SCENES = [
   { id: "radar", dur: 6.5, title: "Radar", caption: "O radar mostra o que está escalando na Biblioteca de Anúncios. Dados reais da mineração de 08/11." },
+  { id: "organizacao", dur: 5.5, title: "Organização", caption: "Cada oferta anda num trilho de fases e portões. Você vê onde cada uma está e o que falta." },
   { id: "dossie", dur: 5.5, title: "Modelagem", caption: "Um clique em Modelar e a oferta nasce com o DNA da referência, no trilho das fases e portões." },
-  { id: "economia", dur: 5, title: "Economia", caption: "Antes do primeiro real no anúncio: o CPA máximo que ainda paga a conta." },
   { id: "criacao", dur: 7, title: "Ferramentas", caption: "As 9 ferramentas de IA já recebem o DNA da oferta: cada peça nasce ligada a uma hipótese para testar." },
   { id: "decisao", dur: 6, title: "Decisão", caption: "Com as vendas na mesa, o consultor decide continuar, matar ou escalar, e diz por que não escalar ainda." },
 ] as const;
@@ -70,7 +69,7 @@ const EXAMPLE_ROWS: MetricRow[] = [
   { fonte: "gerenciador", data: "2026-11-12", anuncio: "H1 · sem tempo", gasto: 361.4, impressoes: 41200, cliques: 980, checkouts: 52, vendas: 19, receita: 577.6 },
   { fonte: "gerenciador", data: "2026-11-12", anuncio: "H2 · tema do mês", gasto: 240, impressoes: 30100, cliques: 610, checkouts: 29, vendas: 12, receita: 364.8 },
 ];
-const PARAMS = { preco: 27, bump: 17, taxa_pct: PLATFORMS[0].pct, taxa_fixa: PLATFORMS[0].fixa };
+const PARAMS = { preco: 27, bump: 17, taxa_pct: 0.099, taxa_fixa: 2.49 };
 
 // ---------- Cenas ----------
 
@@ -124,7 +123,35 @@ const DNA: [string, string][] = [
   ["Upsell", "[INSERIR upsell]"],
 ];
 
-function DossieScene({ p }: { p: number }) {
+const ORG: { name: string; ref: string; fase: OfferPhase; next: string; nova?: boolean }[] = [
+  { name: "Calendário 2027 da professora", ref: "do radar · Atividades infantil", fase: "analise", next: "G1 · abrir o funil da referência", nova: true },
+  { name: "Lembrancinhas de Natal", ref: "do radar · Alice Silva", fase: "criacao", next: "G3 · testar checkout e pixel" },
+  { name: "Receitas sem forno", ref: "ideia própria", fase: "em_teste", next: "G4 · 12 de 50 vendas no melhor criativo" },
+];
+
+function OrganizacaoScene({ p }: { p: number }) {
+  return (
+    <div className="px-8 pt-7">
+      <Head eyebrow="Ofertas" title="Cada oferta no seu ponto do trilho" subtitle="Da análise da referência à decisão, com o que falta para o próximo portão." />
+      <ol className="border-t border-line">
+        {ORG.map((o, k) => (
+          <li key={o.name} className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.5fr)_auto] items-center gap-6 border-b border-line py-5" style={{ opacity: seg(p, 0.05 + k * 0.08, 0.18 + k * 0.08) }}>
+            <div className="min-w-0">
+              <p className="flex items-center gap-2 font-medium">{o.name}{o.nova && <Badge tone="brand">nova</Badge>}</p>
+              <p className="text-sm text-muted">{o.ref}</p>
+              <p className="mt-2 text-sm"><span className="font-mono text-xs text-muted uppercase">Falta</span> · {o.next}</p>
+            </div>
+            <PhaseRail fase={o.fase} />
+            <Button size="sm" variant={k === 0 ? "primary" : "outline"} data-film-target={k === 0 ? "abrir" : undefined}>Abrir</Button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+function DossieScene(
+{ p }: { p: number }) {
   const fase: OfferPhase = p < 0.55 ? "analise" : "modelagem";
   return (
     <div className="px-8 pt-7">
@@ -167,42 +194,6 @@ function DossieScene({ p }: { p: number }) {
               </motion.p>
             )}
           </AnimatePresence>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function EconomiaScene({ p }: { p: number }) {
-  const r = calcOffer({ preco: 27, bump: 17, bumpTake: 0.2, upsell: 0, upsellTake: 0, pct: PLATFORMS[0].pct, fixa: PLATFORMS[0].fixa, imposto: 0 });
-  const k = seg(p, 0.15, 0.6);
-  const rows: [string, string][] = [
-    ["Preço", brl(27)],
-    ["Order bump · 20% levam", brl(17)],
-    ["Plataforma", `Hotmart · 9,9% + ${brl(2.49)}`],
-  ];
-  return (
-    <div className="px-8 pt-7">
-      <Head eyebrow="Calendário 2027 da professora · Economia" title="Quanto você pode pagar por venda" />
-      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] gap-10">
-        <dl className="border-t border-line">
-          {rows.map(([a, b], i) => (
-            <div key={a} className="flex justify-between border-b border-line py-3" style={{ opacity: seg(p, i * 0.06, i * 0.06 + 0.15) }}>
-              <dt className="text-muted">{a}</dt><dd className="font-mono tabular">{b}</dd>
-            </div>
-          ))}
-        </dl>
-        <div>
-          <p className="font-mono text-xs tracking-wide text-muted uppercase">CPA máximo · o empate</p>
-          <p className="mt-2 font-mono text-7xl tabular">{brl((r.cpaMaximo ?? 0) * k)}</p>
-          <div className="mt-6 grid grid-cols-3 gap-px border-y border-line bg-line">
-            {[["ROAS de empate", ((r.roasEmpate ?? 0) * k).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })], ["Só com o produto", brl((r.cpaFrente ?? 0) * k)], ["Taxas por comprador", brl(r.custos * k)]].map(([a, b]) => (
-              <div key={a} className="bg-bg py-3 pr-3"><p className="font-mono text-xs tracking-wide text-muted uppercase">{a}</p><p className="mt-1 font-mono text-xl tabular">{b}</p></div>
-            ))}
-          </div>
-          <p className="mt-5 text-base text-muted" style={{ opacity: seg(p, 0.6, 0.75) }}>
-            O bump soma <span className="font-mono text-primary-ink">{brl((r.cpaMaximo ?? 0) - (r.cpaFrente ?? 0))}</span> ao que cada venda pode custar. Acima de {brl(r.cpaMaximo)}, cada venda dá prejuízo.
-          </p>
         </div>
       </div>
     </div>
@@ -266,7 +257,7 @@ function CriacaoScene({ p }: { p: number }) {
     <div className="px-8 pt-7">
       <Head eyebrow="Calendário 2027 da professora · Criação" title="As 9 ferramentas já sabem qual é a oferta" />
       <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] gap-8">
-        <div className="grid grid-cols-3 gap-px self-start overflow-hidden rounded-[10px] border border-line bg-line">
+        <div className="grid grid-cols-3 gap-px self-start overflow-hidden rounded-2xl border border-line bg-line">
           {MENU_ORDER.map((id, k) => {
             const Icon = TOOL_META[id].icon;
             const on = picked && id === "copies";
@@ -289,7 +280,7 @@ function CriacaoScene({ p }: { p: number }) {
           <p className="font-mono text-xs tracking-wide text-muted uppercase">Copies · DNA da oferta aplicado</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {chips.map(([k, v]) => (
-              <span key={k} className="rounded-[2px] border border-line bg-surface px-2 py-1 text-xs"><span className="font-mono text-muted uppercase">{k}</span> · {v}</span>
+              <span key={k} className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs"><span className="font-mono text-muted uppercase">{k}</span> · {v}</span>
             ))}
           </div>
           <ol className="mt-5 border-t border-line">
@@ -313,6 +304,7 @@ function CriacaoScene({ p }: { p: number }) {
 // Cursor: vai até o alvo (data-film-target) e clica
 const CURSOR: Partial<Record<SceneId, { target: string; from: [number, number]; move: [number, number]; click: number }>> = {
   radar: { target: "modelar", from: [1040, 700], move: [0.4, 0.72], click: 0.8 },
+  organizacao: { target: "abrir", from: [1100, 640], move: [0.45, 0.75], click: 0.84 },
   criacao: { target: "copies", from: [1060, 660], move: [0.2, 0.38], click: 0.42 },
   decisao: { target: "registrar", from: [700, 720], move: [0.78, 0.92], click: 0.96 },
 };
@@ -325,10 +317,10 @@ function Shell({ scene, children }: { scene: SceneId; children: ReactNode }) {
       <aside className="flex w-56 shrink-0 flex-col border-r border-line px-3 py-4">
         <div className="flex items-center gap-2 px-2"><BrandMark /><span className="font-display text-lg font-bold">Lança</span></div>
         <nav className="mt-6 space-y-0.5 text-sm">
-          {nav.map(([l, on]) => <p key={l} className={cn("rounded-[4px] px-2 py-1.5", on ? "bg-surface-2 text-fg" : "text-muted")}>{l}</p>)}
+          {nav.map(([l, on]) => <p key={l} className={cn("rounded-full px-3 py-1.5", on ? "bg-surface-2 text-fg" : "text-muted")}>{l}</p>)}
         </nav>
         <p className="mt-6 px-2 font-mono text-xs text-muted uppercase">Ferramentas</p>
-        <nav className="mt-2 space-y-0.5 text-sm text-muted">{tools.map((t) => <p key={t} className={cn("rounded-[4px] px-2 py-1", scene === "criacao" && t === "Copies" && "bg-surface-2 text-fg")}>{t}</p>)}</nav>
+        <nav className="mt-2 space-y-0.5 text-sm text-muted">{tools.map((t) => <p key={t} className={cn("rounded-full px-3 py-1", scene === "criacao" && t === "Copies" && "bg-surface-2 text-fg")}>{t}</p>)}</nav>
       </aside>
       <div className="relative min-w-0 flex-1 overflow-hidden">{children}</div>
     </div>
@@ -400,13 +392,13 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
 
   return (
     <figure className="m-0">
-      <div className="overflow-hidden rounded-[10px] border border-line bg-bg shadow-[0_30px_80px_-40px_rgba(14,14,12,0.35)]">
+      <div className="overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_30px_80px_-40px_rgba(14,14,12,0.35)]">
         <div className="flex h-9 items-center gap-3 border-b border-line px-4">
           <span className="truncate font-mono text-xs text-muted">{host}{path}</span>
           <span className="ml-auto hidden shrink-0 font-mono text-xs text-muted sm:inline">radar real · oferta e vendas de exemplo</span>
         </div>
         <div ref={box} className="relative w-full overflow-hidden" style={{ height: H * scale }}>
-          <div ref={screen} aria-hidden="true" inert className="absolute top-0 left-0 origin-top-left select-none" style={{ width: W, height: H, transform: `scale(${scale})` }}>
+          <div ref={screen} aria-hidden="true" inert className="absolute top-0 left-0 origin-top-left select-none" style={{ width: W, height: H, transform: `scale(${scale})`, ["--radius-control" as string]: "999px" }}>
             <Shell scene={scene.id}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
@@ -419,7 +411,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
                 >
                   {scene.id === "radar" && <RadarScene p={p} />}
                   {scene.id === "dossie" && <DossieScene p={p} />}
-                  {scene.id === "economia" && <EconomiaScene p={p} />}
+                  {scene.id === "organizacao" && <OrganizacaoScene p={p} />}
                   {scene.id === "criacao" && <CriacaoScene p={p} />}
                   {scene.id === "decisao" && <DecisaoScene p={p} />}
                 </motion.div>
@@ -456,7 +448,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
         <button
           type="button"
           onClick={() => setPlaying((v) => !v)}
-          className="press inline-flex h-11 items-center gap-2 justify-self-start rounded-[4px] border border-line-strong px-4 text-sm text-fg hover:border-muted"
+          className="press inline-flex h-11 items-center gap-2 justify-self-start rounded-full border border-line-strong px-4 text-sm text-fg hover:border-muted"
         >
           {playing ? <><Pause className="size-4" /> Pausar</> : <><Play className="size-4" /> {reduced ? "Tocar" : "Continuar"}</>}
         </button>
