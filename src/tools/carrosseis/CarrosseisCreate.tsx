@@ -9,6 +9,7 @@ import { backend } from "../../lib/backend";
 import { GenerationError, type Carousel, type CarouselFormat, type CarouselKind, type CopyResult, type Generation, type InputImage } from "../../lib/types";
 import { cn, errorMessage } from "../../lib/utils";
 import { Button, Card, Field, Input, Select, Spinner, Textarea } from "../../components/ui";
+import { ToolIntro } from "../../components/ToolIntro";
 import { ImageDrop } from "../../components/ImageDrop";
 import { LockCard } from "../../components/LockCard";
 import type { ToolViewProps } from "../types";
@@ -43,7 +44,7 @@ const CONFIG = {
     listTitle: "Meus carrosséis",
     empty: 'Nenhum carrossel ainda. Clique em "Novo carrossel".',
     eyebrow: "— Fábrica de Carrosséis",
-    headline: <>Carrosséis que <span className="text-brand">educam</span> e convertem</>,
+    headline: "Carrosséis",
     pitch: "A IA escreve o roteiro slide a slide no template escolhido. Você ajusta tudo no editor e exporta em PNG.",
     formIntro: "Escolha o template, conte o tema e a IA escreve slide a slide. Depois é só ajustar no editor.",
     topicLabel: "Tema do carrossel",
@@ -67,7 +68,7 @@ const CONFIG = {
     listTitle: "Minhas apresentações",
     empty: 'Nenhuma apresentação ainda. Clique em "Nova apresentação".',
     eyebrow: "— Slides Dopaminérgicos",
-    headline: <>Telas que <span className="text-brand">prendem os olhos</span> até o último slide</>,
+    headline: "Slides",
     pitch: "Transforme conteúdos, aulas, webinars e apresentações em slides com IA — com notas do que falar em cada tela. Apresente em tela cheia ou exporte em PDF.",
     formIntro: "Cole o roteiro, a transcrição ou os tópicos e a IA monta os slides com as notas do apresentador.",
     topicLabel: "Tema da apresentação",
@@ -225,7 +226,7 @@ export default function CarrosseisCreate({ pick, setPick, kind = "carrossel" }: 
         <h2 className="font-display text-2xl font-bold">{cfg.newLabel}</h2>
         <p className="mt-1 text-sm text-muted">{cfg.formIntro}</p>
 
-        <p className="mt-6 mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Template</p>
+        <p className="mt-6 mb-2 text-xs text-muted font-mono">Template</p>
         <div className={cn("grid gap-3", isSlides ? "grid-cols-2 md:grid-cols-3 lg:grid-cols-5" : "grid-cols-2 md:grid-cols-5")}>
           {cfg.templates.map((t) => (
             <button
@@ -294,15 +295,11 @@ export default function CarrosseisCreate({ pick, setPick, kind = "carrossel" }: 
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-12 text-center">
-        <div className={cn("pointer-events-none absolute inset-0 bg-gradient-to-br via-transparent to-primary/10", cfg.gradient)} />
-        <div className="relative">
-          <p className="text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">{cfg.eyebrow}</p>
-          <h2 className="mt-3 font-display text-3xl font-bold tracking-tight md:text-5xl">{cfg.headline}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-muted md:text-base">{cfg.pitch}</p>
-          <Button variant="brand" size="lg" className="mt-6" onClick={() => setView("form")}><Sparkles className="size-4" /> {cfg.newLabel}</Button>
-        </div>
-      </div>
+      <ToolIntro
+        title={cfg.headline}
+        text={cfg.pitch}
+        actions={<Button onClick={() => setView("form")}><Sparkles className="size-4" /> {cfg.newLabel}</Button>}
+      />
 
       <section className="mt-8">
         <h3 className="mb-3 font-display text-lg font-bold">{cfg.listTitle}</h3>

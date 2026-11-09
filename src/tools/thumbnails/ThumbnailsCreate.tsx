@@ -155,7 +155,7 @@ export default function ThumbnailsCreate() {
         {history.map((g) => (
           <button key={g.id} onClick={() => g.file_url && setPreview(g.file_url)} className="text-left">
             <img src={g.thumb_url ?? g.file_url ?? ""} alt={g.title} className="aspect-video w-full rounded-xl border border-line object-cover" />
-            <p className="mt-1 truncate text-xs font-medium uppercase">{g.title}</p>
+            <p className="mt-1 truncate text-sm font-medium">{g.title}</p>
           </button>
         ))}
       </div>
@@ -176,7 +176,7 @@ export default function ThumbnailsCreate() {
             <button
               key={id}
               onClick={() => { setSource(id); if (id === "zero") { setReference(null); setDna(null); setStep("config"); } }}
-              className={cn("rounded-full px-4 py-2 text-xs font-semibold tracking-wider uppercase transition", source === id ? "bg-primary text-white" : "text-muted hover:bg-surface-2")}
+              className={cn("rounded-[2px] px-4 py-2 text-xs transition font-mono", source === id ? "bg-primary text-white" : "text-muted hover:bg-surface-2")}
             >
               {label}
             </button>
@@ -194,7 +194,7 @@ export default function ThumbnailsCreate() {
             <p className="mt-1 text-sm text-muted">Suba uma thumbnail OU cole a URL do vídeo. A IA extrai o DNA visual e recria do zero.</p>
             <Card className="mt-6 p-6 text-left">
               <form onSubmit={fromUrl}>
-                <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Cole a URL do YouTube</p>
+                <p className="mb-2 text-xs text-muted font-mono">Cole a URL do YouTube</p>
                 <div className="flex gap-2">
                   <div className="relative flex-1">
                     <Link2 className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
@@ -288,7 +288,7 @@ export default function ThumbnailsCreate() {
             <ImageDrop images={person} onChange={setPerson} keepPng />
           </Field>
           <div>
-            <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Quantidade</p>
+            <p className="mb-2 text-xs text-muted font-mono">Quantidade</p>
             <div className="flex gap-1">
               {[1, 2, 4].map((n) => (
                 <button key={n} onClick={() => setCount(n)} className={cn("h-9 w-12 rounded-xl border text-sm font-medium", count === n ? "border-primary bg-primary text-white" : "border-line")}>{n}</button>

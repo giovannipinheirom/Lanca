@@ -52,7 +52,7 @@ export default function LandingAdmin() {
       </Card>
 
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">VSL e botão</p>
+        <p className="text-xs text-muted sm:col-span-2 font-mono">VSL e botão</p>
         <Field
           label="VSL"
           className="sm:col-span-2"
@@ -77,14 +77,14 @@ export default function LandingAdmin() {
       </Card>
 
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">Topo</p>
+        <p className="text-xs text-muted sm:col-span-2 font-mono">Topo</p>
         <Field label="Chamada acima do título" className="sm:col-span-2"><Input value={c.eyebrow} onChange={(e) => set("eyebrow", e.target.value)} /></Field>
         <Field label="Título (headline)" className="sm:col-span-2"><Textarea className="min-h-16" value={c.headline} onChange={(e) => set("headline", e.target.value)} /></Field>
         <Field label="Subtítulo" className="sm:col-span-2"><Textarea className="min-h-16" value={c.subheadline} onChange={(e) => set("subheadline", e.target.value)} /></Field>
       </Card>
 
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">Dor</p>
+        <p className="text-xs text-muted sm:col-span-2 font-mono">Dor</p>
         <Field label="Título da seção" className="sm:col-span-2"><Input value={c.pain_title} onChange={(e) => set("pain_title", e.target.value)} /></Field>
         <Field label="Dores (uma por linha)" className="sm:col-span-2">
           <Textarea className="min-h-36" value={c.pains.join("\n")} onChange={(e) => set("pains", e.target.value.split("\n"))} />
@@ -92,7 +92,7 @@ export default function LandingAdmin() {
       </Card>
 
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">Mecanismo único</p>
+        <p className="text-xs text-muted sm:col-span-2 font-mono">Mecanismo único</p>
         <Field label="Nome do mecanismo"><Input value={c.mechanism_name} onChange={(e) => set("mechanism_name", e.target.value)} /></Field>
         <Field label="Título da seção"><Input value={c.mechanism_title} onChange={(e) => set("mechanism_title", e.target.value)} /></Field>
         <Field label="Explicação" className="sm:col-span-2" hint="{mecanismo} vira o nome do mecanismo e {app} o nome da plataforma.">
@@ -107,7 +107,7 @@ export default function LandingAdmin() {
       </Card>
 
       <Card className="grid gap-4 p-6 sm:grid-cols-2">
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">Final</p>
+        <p className="text-xs text-muted sm:col-span-2 font-mono">Final</p>
         <div className="flex items-center justify-between rounded-xl border border-line px-3 py-2 sm:col-span-2">
           <div>
             <p className="text-sm font-medium">Mostrar as ferramentas</p>

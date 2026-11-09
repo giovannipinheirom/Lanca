@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -424,6 +424,26 @@ await asUser(USER, async () => {
 await asUser(USER2, async () => {
   ok((await db.query("select * from patterns")).rows.length === 1, "cliente NÃO vê padrões de outro (só o global)");
 });
+
+// --- F7 (0021): Stripe, plano anual pré-pago e consentimento de rosto ---
+await asUser(USER, async () => {
+  await db.query("update profiles set plan_paid_until = now() + interval '10 years', stripe_customer_id = 'cus_hack', face_consent_at = now() where id = $1", [USER]);
+  const me = (await db.query("select plan_paid_until, stripe_customer_id, face_consent_at from profiles where id = $1", [USER])).rows[0];
+  ok(me.plan_paid_until === null && me.stripe_customer_id === null && me.face_consent_at !== null, "cliente registra o consentimento de rosto, mas NÃO mexe na validade do plano nem no cliente Stripe");
+  await expectError("select grant_prepaid_plan($1, 12)", [USER], /permission denied/, "cliente NÃO se dá plano anual");
+});
+await db.query("select admin_set_plan($1, 'pro')", [USER2]);
+const until = (await db.query("select grant_prepaid_plan($1, 12) as u", [USER2])).rows[0].u;
+ok(new Date(until).getTime() - Date.now() > 360 * 86400000, "plano anual vale por 12 meses");
+await db.query("update profiles set credits = 0, prepaid_renewed_at = now() - interval '31 days' where id = $1", [USER2]);
+let rp = (await db.query("select * from renew_prepaid_plans()")).rows[0];
+ok(rp.renewed === 1 && (await db.query("select credits from profiles where id = $1", [USER2])).rows[0].credits === 340, "renovação diária repõe os créditos do mês do plano pré-pago (300 do Pro + 40 das ferramentas avulsas)");
+rp = (await db.query("select * from renew_prepaid_plans()")).rows[0];
+ok(rp.renewed === 0, "não repõe de novo antes de 30 dias");
+await db.query("update profiles set plan_paid_until = now() - interval '1 day' where id = $1", [USER2]);
+rp = (await db.query("select * from renew_prepaid_plans()")).rows[0];
+const after = (await db.query("select plan_id, plan_paid_until from profiles where id = $1", [USER2])).rows[0];
+ok(rp.expired === 1 && after.plan_id === "free" && after.plan_paid_until === null, "plano pré-pago vencido volta para o Teste");
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");
 process.exit(failures ? 1 : 0);

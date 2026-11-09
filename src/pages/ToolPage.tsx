@@ -60,13 +60,11 @@ export default function ToolPage({ id }: { id: ToolId }) {
     <div>
       <OfferToolBanner />
       <div className="mb-6 flex flex-wrap items-center gap-3">
-        <button onClick={() => navigate(-1)} className="rounded-lg p-1.5 text-muted hover:bg-surface-2" aria-label="Voltar">
+        <button onClick={() => navigate(-1)} className="rounded-[var(--radius-control)] p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Voltar">
           <ArrowLeft className="size-4" />
         </button>
-        <span className="flex size-9 items-center justify-center rounded-xl text-white" style={{ background: meta.color }}>
-          <Icon className="size-4" />
-        </span>
-        <h1 className="font-display text-xl font-bold">{tool?.name ?? meta.menuLabel}</h1>
+        <Icon className="size-6" />
+        <h1 className="font-display text-2xl font-bold">{tool?.name ?? meta.menuLabel}</h1>
         <Tabs<ToolTab>
           value={tab}
           onChange={setTab}
@@ -80,7 +78,7 @@ export default function ToolPage({ id }: { id: ToolId }) {
         />
         {a?.status === "trial" && (
           <div className="ml-auto flex items-center gap-2">
-            <Badge tone="success"><Gift className="size-3" /> {a.trials_left} {a.trials_left === 1 ? "geração grátis" : "gerações grátis"}</Badge>
+            <Badge tone="brand"><Gift className="size-3" /> {a.trials_left} {a.trials_left === 1 ? "geração grátis" : "gerações grátis"}</Badge>
             {/* Upsell já no teste: quem gostou compra sem esperar o cadeado */}
             {tool?.checkout_url ? (
               <a href={checkoutLink(tool.checkout_url, profile, "teste")} target="_blank" rel="noreferrer">

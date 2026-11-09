@@ -1,10 +1,9 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
-import { Activity, DollarSign, UserCheck, Users } from "lucide-react";
 import { backend } from "../../lib/backend";
 import type { AdminOverview } from "../../lib/types";
 import { formatMoney } from "../../lib/utils";
-import { Card, PageHeader, Tabs } from "../../components/ui";
+import { Card, Metric, PageHeader, Tabs } from "../../components/ui";
 import Clients from "./Clients";
 import { PlansAdmin, ToolsAdmin } from "./PlansTools";
 import BrandingAdmin from "./BrandingAdmin";
@@ -32,24 +31,18 @@ const TABS: { value: Tab; label: string }[] = [
 function Overview() {
   const [o, setO] = useState<AdminOverview | null>(null);
   useEffect(() => { backend.adminOverview().then(setO).catch(() => {}); }, []);
-  const cards = [
-    { label: "Clientes", value: o?.total_users ?? "–", icon: Users, color: "#6d5efc" },
-    { label: "Ativos", value: o?.active_users ?? "–", icon: UserCheck, color: "#10b981" },
-    { label: "Receita mensal estimada", value: o ? formatMoney(o.mrr_cents) : "–", icon: DollarSign, color: "#f59e0b" },
-    { label: "Gerações (30 dias)", value: o?.generations_30d ?? "–", icon: Activity, color: "#3b82f6" },
+  const items: [string, string | number][] = [
+    ["Clientes", o?.total_users ?? "–"],
+    ["Ativos", o?.active_users ?? "–"],
+    ["Receita mensal estimada", o ? formatMoney(o.mrr_cents) : "–"],
+    ["Gerações · 30 dias", o?.generations_30d ?? "–"],
   ];
   return (
-    <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {cards.map((c) => (
-        <Card key={c.label} className="flex items-center gap-3 p-4">
-          <span className="flex size-10 items-center justify-center rounded-xl text-white" style={{ background: c.color }}><c.icon className="size-5" /></span>
-          <div className="min-w-0">
-            <p className="font-display text-lg font-bold">{c.value}</p>
-            <p className="truncate text-xs text-muted">{c.label}</p>
-          </div>
-        </Card>
+    <Card className="mb-8 grid grid-cols-2 gap-px overflow-hidden bg-line lg:grid-cols-4">
+      {items.map(([label, value]) => (
+        <div key={label} className="bg-surface p-4 md:p-5"><Metric label={label} value={value} /></div>
       ))}
-    </div>
+    </Card>
   );
 }
 
@@ -58,9 +51,11 @@ export default function Admin() {
   const tab = (TABS.some((t) => t.value === params.get("aba")) ? params.get("aba") : "clientes") as Tab;
   return (
     <div>
-      <PageHeader eyebrow="Operação" title="Administração" subtitle="Clientes, planos, liberação de ferramentas, marca e pagamentos." />
+      <PageHeader eyebrow="Operação" title="Administração" subtitle="Clientes, mineração do radar, base de conhecimento, planos, marca e pagamentos." />
       <Overview />
-      <Tabs<Tab> value={tab} onChange={(v) => setParams({ aba: v })} items={TABS} className="mb-6" />
+      <div className="scroll-thin -mx-4 mb-6 overflow-x-auto px-4 md:mx-0 md:px-0">
+        <Tabs<Tab> value={tab} onChange={(v) => setParams({ aba: v })} items={TABS} className="min-w-max flex-nowrap" />
+      </div>
       {tab === "clientes" && <Clients />}
       {tab === "mineracao" && <MiningAdmin />}
       {tab === "conhecimento" && <KnowledgeAdmin />}

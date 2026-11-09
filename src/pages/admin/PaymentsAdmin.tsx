@@ -12,7 +12,8 @@ const PROVIDERS: { id: PaymentProvider; name: string }[] = [
   { id: "hotmart", name: "Hotmart" },
   { id: "kiwify", name: "Kiwify" },
   { id: "ticto", name: "Ticto" },
-  { id: "outro", name: "Outro (Stripe, n8n, Make...)" },
+  { id: "stripe", name: "Stripe (cartão e Pix)" },
+  { id: "outro", name: "Outro (Doppus, n8n, Make...)" },
 ];
 
 type Draft = Omit<PaymentProduct, "id"> & { id?: string };
@@ -47,7 +48,7 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Draft; onClose: (
             {PROVIDERS.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
           </Select>
         </Field>
-        <Field label="ID do produto" hint="O código do produto na Hotmart/Kiwify/Ticto."><Input value={p.external_product_id} onChange={(e) => set("external_product_id", e.target.value)} /></Field>
+        <Field label={p.provider === "stripe" ? "ID do preço (price_...)" : "ID do produto"} hint={p.provider === "stripe" ? "No Stripe: Catálogo de produtos > o produto > Preços > copie o ID (price_...)." : "O código do produto na Hotmart/Kiwify/Ticto."}><Input value={p.external_product_id} onChange={(e) => set("external_product_id", e.target.value)} /></Field>
         <Field label="Nome interno"><Input placeholder="Ex.: Thumbs Virais R$ 47" value={p.label} onChange={(e) => set("label", e.target.value)} /></Field>
         <Field label="A compra libera">
           <Select value={p.grant_type} onChange={(e) => {
@@ -64,6 +65,11 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Draft; onClose: (
             <Select value={p.grant_value ?? ""} onChange={(e) => set("grant_value", e.target.value)}>
               {plans.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
             </Select>
+          </Field>
+        )}
+        {p.grant_type === "plan" && (
+          <Field label="Pagamento único que vale (meses)" hint="Para o plano anual no Pix: 12. Vazio = assinatura mensal (renova a cada cobrança).">
+            <Input type="number" min={1} max={36} value={p.months ?? ""} onChange={(e) => set("months", e.target.value ? Math.max(1, Math.min(36, Number(e.target.value))) : null)} placeholder="Mensal" />
           </Field>
         )}
         {p.grant_type === "tool" && (

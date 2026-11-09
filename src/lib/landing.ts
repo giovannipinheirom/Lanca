@@ -26,34 +26,36 @@ export interface LandingContent {
   guarantee: string;
 }
 
+// Textos padrão (plano "Lança + Low Ticket OS", seções 1 e 12.2): concretos, sem promessa de faturamento
+// (risco de reprovação na Meta e contra a regra do OS). O admin troca em Administração > Landing page.
 export const LANDING_DEFAULTS: LandingContent = {
   vsl: "",
   vsl_vertical: false,
   cta_delay_seconds: 0,
-  eyebrow: "Para quem vende na internet e precisa de conteúdo novo todo dia",
-  headline: "A IA que não começa do zero: ela parte do que já está vendendo",
-  subheadline: "Criativos, vídeos, carrosséis, páginas e copies prontos em minutos, num lugar só. Sem designer, sem editor, sem aparecer e sem precisar entender de prompt.",
-  cta_label: "Quero começar agora",
+  eyebrow: "Para quem vende low ticket no Meta Ads",
+  headline: "Veja o que está escalando, monte a sua oferta e decida com números",
+  subheadline: "O {app} mostra as ofertas que estão subindo na Biblioteca de Anúncios, ajuda a modelar a sua, cria todo o material nas 9 ferramentas e diz, com os seus números, se é hora de continuar, matar ou escalar.",
+  cta_label: "Começar agora",
   cta_url: "",
-  pain_title: "Se você vende online, provavelmente já passou por isso",
+  pain_title: "Onde o low ticket costuma dar errado",
   pains: [
-    "Passa horas no Canva e o criativo ainda sai com cara de amador",
-    "Paga designer, editor e copywriter, e mesmo assim fica preso ao prazo deles",
-    "Assina ChatGPT, gerador de imagem, editor de vídeo e mais um monte de ferramenta que não conversam entre si",
-    "Escreve prompt atrás de prompt e a IA devolve algo genérico, que não vende",
-    "Precisa postar e anunciar todo dia, mas não tem tempo e não quer aparecer",
+    "Escolher a oferta pelo achismo, sem saber o que está escalando de verdade",
+    "Copiar o anúncio do concorrente em vez de entender o mecanismo que faz ele vender",
+    "Gerar criativo atrás de criativo sem uma hipótese para testar",
+    "Olhar o Gerenciador e não saber se o CPA paga a conta depois das taxas",
+    "Escalar no impulso, ou matar cedo demais, sem um critério escrito",
   ],
-  mechanism_name: "Motor de Padrões Validados",
-  mechanism_title: "O problema não é você. É começar do zero.",
-  mechanism_text: "A IA comum começa numa tela em branco e depende do seu prompt. O {mecanismo} faz o caminho contrário: cada ferramenta do {app} parte de um padrão que já funciona no mercado (modelos de anúncio que estão vendendo, thumbnails que viralizaram, estruturas dos grandes copywriters) e adapta para o seu produto. Você escolhe o padrão, a IA aplica.",
+  mechanism_name: "Método dos Portões",
+  mechanism_title: "Uma oferta, sete fases e cinco portões",
+  mechanism_text: "Cada oferta no {app} avança da análise à decisão. Para passar de fase, ela atravessa um portão com um checklist: evidência (G1), Offer Gate (G2), pronto para o ar (G3), decisão com dados (G4) e pós-mortem (G5). O app recomenda; quem decide é você. O que ganhou e o que perdeu vira padrão para a próxima oferta.",
   steps: [
-    { title: "Escolha o padrão", text: "Um modelo de anúncio validado, uma thumbnail de referência ou o estilo de um grande copywriter." },
-    { title: "Diga o que você vende", text: "Produto, público e oferta, em poucas linhas. Sem prompt complicado." },
-    { title: "Receba pronto para usar", text: "Criativos, vídeos, carrosséis, páginas e copies prontos para postar e anunciar." },
+    { title: "Radar", text: "As ofertas que estão subindo, atualizadas duas vezes por semana, com o link da Biblioteca." },
+    { title: "Oferta", text: "Análise da referência, modelagem da sua oferta e o DNA dela em todas as ferramentas." },
+    { title: "Decisão", text: "Suba os relatórios: CPA, ROAS e lucro calculados em código, e o consultor diz o que fazer." },
   ],
   show_tools: true,
-  final_title: "Comece hoje e tenha conteúdo que vende ainda esta semana",
-  guarantee: "Garantia incondicional de 7 dias: se não gostar, devolvemos 100% do seu dinheiro.",
+  final_title: "Sua próxima oferta começa pelo radar",
+  guarantee: "Garantia incondicional de 7 dias: se não gostar, devolvemos 100% do valor.",
 };
 
 // Junta o que o admin salvou com o padrão (campo vazio = padrão)

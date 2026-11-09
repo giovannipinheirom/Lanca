@@ -16,6 +16,7 @@ export function checkoutLink(url: string, who: { email?: string; full_name?: str
   try {
     const u = new URL(url);
     if (who?.email && !u.searchParams.has("email")) u.searchParams.set("email", who.email);
+    if (u.hostname.endsWith("stripe.com") && who?.email && !u.searchParams.has("prefilled_email")) u.searchParams.set("prefilled_email", who.email);
     if (who?.full_name && !u.searchParams.has("name")) u.searchParams.set("name", who.full_name);
     if (!u.searchParams.has("utm_source")) {
       u.searchParams.set("utm_source", "app");

@@ -10,11 +10,13 @@
     "preview": "vite preview",
     "test:sql": "node supabase/tests/sql.test.mjs",
     "check:functions": "npx -y deno@2.9.3 check --no-lock --node-modules-dir=none supabase/functions/*/index.ts",
-    "test": "vitest run src"
+    "test": "vitest run src supabase/tests/stripe"
   },
   "dependencies": {
     "@fontsource-variable/jetbrains-mono": "^5.3.0",
     "@fontsource/ibm-plex-sans": "^5.3.0",
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
     "@supabase/supabase-js": "^2.50.0",
     "clsx": "^2.1.1",
     "html-to-image": "^1.11.13",
@@ -26,7 +28,8 @@
     "react-dom": "^19.1.0",
     "react-router-dom": "^7.6.2",
     "sonner": "^2.0.5",
-    "tailwind-merge": "^3.3.1"
+    "tailwind-merge": "^3.3.1",
+    "three": "^0.170.0"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.7",
@@ -35,6 +38,7 @@
     "@types/node": "^22.15.30",
     "@types/react": "^19.1.2",
     "@types/react-dom": "^19.1.2",
+    "@types/three": "^0.170.0",
     "@vitejs/plugin-react": "^4.4.1",
     "eslint": "^9.25.0",
     "eslint-plugin-react-hooks": "^5.2.0",

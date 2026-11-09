@@ -47,7 +47,7 @@ export function TemplateGallery({ tool, goTo, setPick }: ToolViewProps & { tool:
     return (
       <div className="mx-auto max-w-3xl">
         <button onClick={() => setOpen(null)} className="mb-2 flex items-center gap-1 text-xs text-muted hover:text-fg"><ArrowLeft className="size-3.5" /> Voltar</button>
-        <h2 className="mb-3 font-display text-lg font-bold uppercase">{open.name}</h2>
+        <h2 className="mb-3 font-display text-lg font-bold">{open.name}</h2>
         <div className="flex justify-center rounded-2xl bg-surface-2 p-4">
           <img src={open.image_url} alt={open.name} className="max-h-[60vh] rounded-xl object-contain" />
         </div>
@@ -80,7 +80,7 @@ export function TemplateGallery({ tool, goTo, setPick }: ToolViewProps & { tool:
           <button
             key={c}
             onClick={() => setCat(c)}
-            className={cn("rounded-full px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}
+            className={cn("rounded-[2px] px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}
           >
             {c}
           </button>
@@ -101,8 +101,8 @@ export function TemplateGallery({ tool, goTo, setPick }: ToolViewProps & { tool:
               </button>
               <div className="mt-2 flex items-start gap-2">
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-xs font-semibold uppercase">{t.name}</p>
-                  <p className="text-[11px] text-muted">{t.category}</p>
+                  <p className="truncate text-sm font-medium">{t.name}</p>
+                  <p className="text-xs text-muted">{t.category}</p>
                 </div>
                 <button onClick={() => toggleFav(t)} className="rounded-lg p-1 text-muted hover:text-danger" aria-label={t.favorite ? "Remover dos favoritos" : "Favoritar"}>
                   <Heart className={cn("size-4", t.favorite && "fill-danger text-danger")} />

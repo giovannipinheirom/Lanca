@@ -30,9 +30,9 @@ function Group({ title, children, defaultOpen = false, count }: { title: string;
   const [open, setOpen] = useState(defaultOpen);
   return (
     <div className="border-t border-line pt-3">
-      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 text-[11px] font-semibold tracking-wider text-muted uppercase">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 text-xs text-muted font-mono">
         {title}
-        {!!count && <span className="rounded-full bg-primary/10 px-1.5 text-primary">{count}</span>}
+        {!!count && <span className="rounded-[2px] bg-primary/10 px-1.5 text-primary">{count}</span>}
         <ChevronDown className={cn("ml-auto size-3.5 transition", open && "rotate-180")} />
       </button>
       {open && <div className="mt-2">{children}</div>}
@@ -99,7 +99,7 @@ export default function FotosCreate({ goTo, pick, setPick }: ToolViewProps) {
         <BlockedBanner blocked={runs.blocked} />
         <div className="mb-5 flex flex-wrap items-end justify-between gap-3">
           <div>
-            <p className="text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">Estúdio · Fotos Pro</p>
+            <p className="text-xs text-primary font-mono">Estúdio · Fotos Pro</p>
             <h2 className="font-display text-xl font-bold">{done.length ? "Suas fotos estão prontas" : "Monte seu ensaio"}</h2>
             <p className="text-xs text-muted">{style ? style.name : "Personalizado"} · {done.length} {done.length === 1 ? "foto" : "fotos"}</p>
           </div>
@@ -183,19 +183,19 @@ export default function FotosCreate({ goTo, pick, setPick }: ToolViewProps) {
           </div>
 
           <div>
-            <div className="mb-2 flex items-center justify-between text-[11px] font-semibold tracking-wider text-muted uppercase">
+            <div className="mb-2 flex items-center justify-between text-xs text-muted font-mono">
               Quantidade <span className="text-primary">{count} {count === 1 ? "foto" : "fotos"}</span>
             </div>
             <input type="range" min={1} max={10} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full accent-[var(--primary)]" aria-label="Quantidade de fotos" />
           </div>
 
           <div>
-            <p className="mb-2 flex items-center gap-1 text-[11px] font-semibold tracking-wider text-muted uppercase"><Wand2 className="size-3" /> Prompt livre · faça o que quiser</p>
+            <p className="mb-2 flex items-center gap-1 text-xs text-muted font-mono"><Wand2 className="size-3" /> Prompt livre · faça o que quiser</p>
             <Textarea className="min-h-20" placeholder="Ex: ângulo baixo, contra-luz dourado, expressão séria olhando para o lado, cenário café aconchegante, lente 85mm com bokeh forte..." value={prompt} onChange={(e) => setPrompt(e.target.value)} />
           </div>
 
           <div>
-            <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Formato</p>
+            <p className="mb-2 text-xs text-muted font-mono">Formato</p>
             <div className="flex gap-1">
               {ASPECTS.map((a) => (
                 <button key={a} onClick={() => setAspect(a)} className={cn("h-8 flex-1 rounded-lg border text-xs font-medium", aspect === a ? "border-primary bg-primary/10 text-primary" : "border-line")}>{a}</button>
@@ -212,7 +212,7 @@ export default function FotosCreate({ goTo, pick, setPick }: ToolViewProps) {
                     <button
                       key={opt}
                       onClick={() => setChoices((c) => ({ ...c, [key]: on ? undefined : opt }))}
-                      className={cn("rounded-full border px-2.5 py-1 text-xs", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
+                      className={cn("rounded-[2px] border px-2.5 py-1 text-xs", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
                     >
                       {opt}
                     </button>

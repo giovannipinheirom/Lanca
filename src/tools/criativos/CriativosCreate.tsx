@@ -9,6 +9,7 @@ import { inputImageSrc, urlToInputImage } from "../../lib/images";
 import type { Aspect, CreativeMode, InputImage } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { Badge, Button, Card, Input, Spinner, Textarea } from "../../components/ui";
+import { ToolIntro } from "../../components/ToolIntro";
 import { ImageDrop } from "../../components/ImageDrop";
 import { LockCard } from "../../components/LockCard";
 import type { ToolViewProps } from "../types";
@@ -37,12 +38,12 @@ function Section({ n, title, tag, hint, action, children }: { n: number; title: 
   return (
     <section className="border-b border-line py-6 first:pt-0 last:border-0">
       <div className="mb-3 flex flex-wrap items-center gap-2">
-        <span className="rounded-md bg-primary px-1.5 py-0.5 font-display text-[11px] font-bold text-white">{String(n).padStart(2, "0")}</span>
+        <span className="rounded-md bg-primary px-1.5 py-0.5 font-display text-xs font-bold text-white">{String(n).padStart(2, "0")}</span>
         <h3 className="font-display font-semibold">{title}</h3>
-        {tag && <span className="text-[11px] text-primary">{tag}</span>}
+        {tag && <span className="text-xs text-primary">{tag}</span>}
         {action && <div className="ml-auto">{action}</div>}
       </div>
-      {hint && <p className="mb-3 text-[11px] font-semibold tracking-wide text-muted uppercase">{hint}</p>}
+      {hint && <p className="mb-3 text-xs text-muted font-mono">{hint}</p>}
       {children}
     </section>
   );
@@ -50,7 +51,7 @@ function Section({ n, title, tag, hint, action, children }: { n: number; title: 
 
 function StartCard({ icon, title, text, badge, onClick }: { icon: ReactNode; title: string; text: string; badge?: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="group relative rounded-2xl border border-line bg-surface p-6 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
+    <button onClick={onClick} className="group relative rounded-2xl border border-line bg-surface p-6 text-left transition hover:border-primary/40">
       {badge && <Badge tone="brand" className="absolute top-4 right-4">{badge}</Badge>}
       <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</span>
       <p className="mt-4 font-display text-lg font-semibold">{title}</p>
@@ -135,10 +136,8 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
 
   if (!showForm && step === "start") {
     return (
-      <div className="mx-auto max-w-4xl">
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">— Criativos · IA</p>
-        <h2 className="mt-1 font-display text-3xl font-bold tracking-tight md:text-4xl">O que você quer <span className="text-brand">criar</span> hoje?</h2>
-        <p className="mt-2 text-sm text-muted">Escolha o ponto de partida e vamos transformar sua ideia em anúncios que vendem.</p>
+      <div className="max-w-5xl">
+        <ToolIntro title="Criativos" text="Anúncios em imagem a partir de um modelo, de uma referência que você clona ou do zero, com a sua copy e o seu rosto." />
         <div className="mt-8 grid gap-4 md:grid-cols-3">
           <StartCard icon={<Grid2x2 className="size-5" />} title="Selecionar modelo" text="Comece a partir de um modelo pronto da nossa biblioteca curada." onClick={() => goTo("modelos")} />
           <StartCard icon={<CopyIcon className="size-5" />} title="Clonar" badge="Recomendado" text="Envie uma referência. A IA clona o estilo e aplica na sua arte." onClick={() => { setMode("clone"); setStep("clone"); }} />
@@ -170,7 +169,7 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
           <div className="mb-6 flex items-center gap-4 rounded-2xl bg-surface-2 p-3">
             <img src={refSrc} alt="" className="h-20 w-16 rounded-lg object-cover" />
             <div className="min-w-0 flex-1">
-              <p className="text-xs font-semibold tracking-wider text-primary uppercase">
+              <p className="text-xs text-primary font-mono">
                 {effectiveMode === "clone" ? "Clonando referência" : effectiveMode === "remix" ? "Remixando modelo" : "Usando como base"}
               </p>
               <p className="truncate font-medium">{pick ? pick.template.name : "Sua imagem de referência"}</p>
@@ -191,7 +190,7 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
             {copies.map((c, i) => (
               <div key={i} className="rounded-2xl border border-line p-4">
                 <div className="mb-2 flex items-center justify-between">
-                  <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Copy {i + 1}</p>
+                  <p className="text-xs text-muted font-mono">Copy {i + 1}</p>
                   {copies.length > 1 && (
                     <button onClick={() => setCopies(copies.filter((_, j) => j !== i))} className="rounded-lg p-1 text-muted hover:text-danger" aria-label="Remover copy"><Trash2 className="size-3.5" /></button>
                   )}
@@ -217,11 +216,11 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
         <Section n={3} title="Produto / Asset & Logo">
           <div className="flex flex-wrap gap-8">
             <div>
-              <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Produto / Asset (opcional)</p>
+              <p className="mb-2 text-xs text-muted font-mono">Produto / Asset (opcional)</p>
               <ImageDrop images={product} onChange={setProduct} keepPng />
             </div>
             <div>
-              <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Logo</p>
+              <p className="mb-2 text-xs text-muted font-mono">Logo</p>
               <ImageDrop images={logo} onChange={setLogo} keepPng />
             </div>
           </div>
@@ -235,7 +234,7 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
                 <button
                   key={el.id}
                   onClick={() => setElements(on ? elements.filter((x) => x !== el.id) : [...elements, el.id])}
-                  className={cn("rounded-full border px-3 py-1.5 text-sm transition", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
+                  className={cn("rounded-[2px] border px-3 py-1.5 text-sm transition", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
                 >
                   {el.label}
                 </button>
@@ -248,18 +247,18 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
         <Section n={5} title="Formato e quantidade">
           <div className="flex flex-wrap items-end gap-6">
             <div>
-              <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Formato</p>
+              <p className="mb-2 text-xs text-muted font-mono">Formato</p>
               <div className="flex gap-2">
                 {ASPECTS.map((a) => (
                   <button key={a.id} onClick={() => setAspect(a.id)} className={cn("rounded-xl border px-3 py-2 text-left text-sm", aspect === a.id ? "border-primary bg-primary/10 text-primary" : "border-line")}>
                     <span className="block font-semibold">{a.label}</span>
-                    <span className="text-[11px] text-muted">{a.hint}</span>
+                    <span className="text-xs text-muted">{a.hint}</span>
                   </button>
                 ))}
               </div>
             </div>
             <div>
-              <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Variações por copy</p>
+              <p className="mb-2 text-xs text-muted font-mono">Variações por copy</p>
               <div className="flex gap-1">
                 {[1, 2, 3, 4, 6].map((n) => (
                   <button key={n} onClick={() => setPerCopy(n)} className={cn("size-10 rounded-xl border text-sm font-medium", perCopy === n ? "border-primary bg-primary text-white" : "border-line")}>{n}</button>

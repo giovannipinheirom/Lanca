@@ -18,7 +18,7 @@ export function PhaseRail({ fase, compact, className }: { fase: OfferPhase; comp
               <li aria-hidden="true" className="relative flex flex-1 items-center">
                 <span className={cn("h-px w-full", i <= cur ? "bg-fg" : "bg-line-strong")} />
                 {gate && !compact && (
-                  <span className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-[calc(50%+9px)] font-mono text-[11px]", i <= cur ? "text-fg" : "text-muted")}>
+                  <span className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-[calc(50%+9px)] font-mono text-xs", i <= cur ? "text-fg" : "text-muted")}>
                     {gate.id}
                   </span>
                 )}
@@ -42,7 +42,7 @@ export function PhaseRail({ fase, compact, className }: { fase: OfferPhase; comp
             </li>
             {/* Depois de encerrada, o pós-mortem (G5) vira padrão aprendido */}
             {!compact && i === PHASES.length - 1 && (
-              <li aria-hidden="true" className="ml-2 -translate-y-[9px] self-start font-mono text-[11px] text-muted" title={GATE_G5.name}>{GATE_G5.id}</li>
+              <li aria-hidden="true" className="ml-2 -translate-y-[9px] self-start font-mono text-xs text-muted" title={GATE_G5.name}>{GATE_G5.id}</li>
             )}
           </Fragment>
         );

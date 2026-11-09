@@ -4,7 +4,7 @@
 // { action: "clone", influencer_id } -> { influencer }   (copia um influencer pronto da plataforma; sem custo)
 import { adminClient, canonicalStorageUrl, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
 import { AiError, generateJson, getModel, type InputImage } from "../_shared/ai.ts";
-import { errorResponse, fetchAllowedImage, requireAccess, runImageGeneration } from "../_shared/runner.ts";
+import { errorResponse, fetchAllowedImage, requireAccess, requireFaceConsent, runImageGeneration } from "../_shared/runner.ts";
 import { cleanIdentity, DNA_SYSTEM, dnaUser, photoPrompt, SHOT_TYPES } from "../_shared/influencer.ts";
 
 Deno.serve(async (req) => {
@@ -19,6 +19,7 @@ Deno.serve(async (req) => {
     if (!identity.name) return json({ error: "Dê um nome ao influencer" }, 400);
     const refs = (Array.isArray(body.refs) ? body.refs : []).map(canonicalStorageUrl).filter(Boolean).slice(0, 4) as string[];
     if (identity.mode !== "describe" && !refs.length) return json({ error: "Envie pelo menos uma foto de referência" }, 400);
+    if (refs.length) { try { await requireFaceConsent(db, user.id); } catch (e) { return errorResponse(e, "Consentimento pendente"); } }
     if (identity.mode === "describe" && !identity.appearance) return json({ error: "Descreva a aparência do influencer" }, 400);
     try {
       await requireAccess(db, user.id, "influencer");

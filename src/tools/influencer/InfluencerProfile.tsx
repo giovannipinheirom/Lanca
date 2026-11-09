@@ -137,7 +137,7 @@ export function InfluencerProfile({ influencer: initial, onBack, onDeleted, auto
         <section>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {[{ id: "todas", label: "Todas" }, ...SHOTS].map((s) => (
-              <button key={s.id} onClick={() => setFilter(s.id)} className={cn("rounded-full border px-3 py-1 text-sm", filter === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>
+              <button key={s.id} onClick={() => setFilter(s.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", filter === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>
                 {s.label} {s.id !== "todas" && <span className="opacity-60">({inf.photos.filter((p) => p.tag === s.id).length})</span>}
               </button>
             ))}
@@ -154,7 +154,7 @@ export function InfluencerProfile({ influencer: initial, onBack, onDeleted, auto
                 return (
                   <div key={p.url} className="group relative overflow-hidden rounded-xl border border-line bg-surface-2">
                     <button onClick={() => setPreview(p.url)} className="block w-full"><img src={p.url} alt={`${inf.name} ${n}`} className="aspect-[4/5] w-full object-cover" loading="lazy" /></button>
-                    <span className="absolute top-1.5 left-1.5 rounded bg-black/60 px-1.5 text-[10px] font-bold text-white">{n}</span>
+                    <span className="absolute top-1.5 left-1.5 rounded bg-black/60 px-1.5 text-xs font-bold text-white">{n}</span>
                     {inf.cover_url === p.url && <Badge tone="brand" className="absolute top-1.5 right-1.5">Capa</Badge>}
                     <div className="absolute inset-x-0 bottom-0 flex justify-end gap-1 bg-gradient-to-t from-black/70 p-1.5 opacity-0 transition group-hover:opacity-100">
                       <button onClick={() => save({ cover_url: p.url })} className="rounded p-1 text-white hover:bg-white/20" title="Usar como capa"><Star className="size-3.5" /></button>
@@ -186,7 +186,7 @@ export function InfluencerProfile({ influencer: initial, onBack, onDeleted, auto
               <p className="font-display font-semibold">DNA do Avatar</p>
               <Button size="sm" variant="ghost" onClick={() => navigator.clipboard.writeText(JSON.stringify(inf.dna, null, 2)).then(() => toast.success("JSON copiado"))}><CopyIcon className="size-3.5" /> Copiar JSON</Button>
             </div>
-            <pre className="scroll-thin max-h-80 overflow-auto rounded-xl bg-surface-2 p-3 text-[11px] leading-relaxed whitespace-pre-wrap">{JSON.stringify(inf.dna, null, 2)}</pre>
+            <pre className="scroll-thin max-h-80 overflow-auto rounded-xl bg-surface-2 p-3 text-xs leading-relaxed whitespace-pre-wrap">{JSON.stringify(inf.dna, null, 2)}</pre>
             <p className="mt-2 text-xs text-muted">É a "receita" do rosto: vai em todas as fotos e vídeos para manter a mesma pessoa.</p>
           </Card>
           {isAdmin && (
@@ -209,7 +209,7 @@ export function InfluencerProfile({ influencer: initial, onBack, onDeleted, auto
         <div className="space-y-4">
           <Field label="Tipo de foto">
             <div className="flex flex-wrap gap-1.5">
-              {SHOTS.map((s) => <button key={s.id} type="button" onClick={() => setTag(s.id)} className={cn("rounded-full border px-3 py-1 text-sm", tag === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
+              {SHOTS.map((s) => <button key={s.id} type="button" onClick={() => setTag(s.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", tag === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
             </div>
           </Field>
           <div className="grid grid-cols-2 gap-3">

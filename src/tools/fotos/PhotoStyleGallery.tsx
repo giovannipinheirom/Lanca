@@ -92,13 +92,13 @@ export function PhotoStyleGallery({ goTo, setPick }: ToolViewProps) {
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {categories.map((c) => (
-          <button key={c} onClick={() => setCat(c)} className={cn("rounded-full px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}>
+          <button key={c} onClick={() => setCat(c)} className={cn("rounded-[2px] px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}>
             {c}
           </button>
         ))}
         <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
         {([["recentes", "Recentes"], ["usados", "Mais usados"], ["favoritos", "Favoritos"]] as const).map(([id, label]) => (
-          <button key={id} onClick={() => setSort(id)} className={cn("rounded-full border px-3 py-1 text-xs", sort === id ? "border-primary text-primary" : "border-line text-muted")}>
+          <button key={id} onClick={() => setSort(id)} className={cn("rounded-[2px] border px-3 py-1 text-xs", sort === id ? "border-primary text-primary" : "border-line text-muted")}>
             {label}
           </button>
         ))}
@@ -113,11 +113,11 @@ export function PhotoStyleGallery({ goTo, setPick }: ToolViewProps) {
               <button onClick={() => setOpen(t)} className="block w-full text-left">
                 <div className="relative aspect-[4/5] overflow-hidden">
                   <img src={t.image_url} alt={t.name} loading="lazy" className="size-full object-cover transition group-hover:scale-[1.03]" />
-                  <span className="absolute top-2 left-2 rounded-md bg-black/55 px-1.5 py-0.5 text-[10px] font-semibold tracking-wider text-white uppercase">{t.category}</span>
+                  <span className="absolute top-2 left-2 rounded-md bg-black/55 px-1.5 py-0.5 text-xs text-white font-mono">{t.category}</span>
                   <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-3 pt-10 text-white">
                     <p className="font-display text-sm font-semibold">{t.name}</p>
-                    <p className="line-clamp-2 text-[11px] text-white/80">{t.description}</p>
-                    <p className="mt-1 flex gap-3 text-[10px] text-white/70">
+                    <p className="line-clamp-2 text-xs text-white/80">{t.description}</p>
+                    <p className="mt-1 flex gap-3 text-xs text-white/70">
                       <span className="flex items-center gap-1"><Heart className="size-3" /> {t.likes}</span>
                       <span className="flex items-center gap-1"><Camera className="size-3" /> {t.uses}</span>
                     </p>

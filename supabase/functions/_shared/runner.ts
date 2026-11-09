@@ -10,6 +10,7 @@ export const ERRORS: Record<string, [number, string]> = {
   TOOL_LOCKED: [403, "Você não tem acesso a esta ferramenta. Libere o acesso para continuar."],
   NO_CREDITS: [402, "Seus créditos acabaram. Recarregue ou mude de plano para continuar."],
   USER_BLOCKED: [403, "Sua conta está bloqueada."],
+  FACE_CONSENT: [403, "Antes de enviar fotos de rosto, aceite o consentimento na tela da ferramenta (LGPD)."],
   MISSING_USER_KEY: [400, "Seu plano usa sua própria chave de API. Cadastre a chave em Configurações > Chaves de API."],
   MISSING_PLATFORM_KEY: [500, "A plataforma ainda não tem chave de API configurada. Avise o suporte."],
 };
@@ -54,6 +55,12 @@ export async function fetchAllowedImage(url: string): Promise<InputImage> {
 }
 
 // Confere acesso (sem cobrar), para chamadas auxiliares como análise de imagem
+// LGPD (seção 10): fotos de rosto só com o consentimento específico registrado no perfil (admin não precisa)
+export async function requireFaceConsent(db: SupabaseClient, userId: string) {
+  const { data } = await db.from("profiles").select("face_consent_at, role").eq("id", userId).maybeSingle();
+  if (!data?.face_consent_at && data?.role !== "admin") throw new Error("FACE_CONSENT");
+}
+
 export async function requireAccess(db: SupabaseClient, userId: string, tool: string) {
   const { data } = await db.rpc("tool_access", { p_user: userId, p_tool: tool });
   const status = data?.[0]?.status;

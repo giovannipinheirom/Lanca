@@ -385,6 +385,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       return must(await sb.from("payment_events").select("id, provider, event, email, product_id, status, detail, created_at").order("created_at", { ascending: false }).limit(100));
     },
     webhookUrl(provider) {
+      if (provider === "stripe") return `${url}/functions/v1/stripe-webhook`;
       return `${url}/functions/v1/payment-webhook?provider=${provider}&token=SEU_WEBHOOK_TOKEN`;
     },
 
@@ -548,6 +549,10 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     },
     async updatePattern(id, patch) {
       must(await sb.from("patterns").update(patch).eq("id", id));
+    },
+    async openBillingPortal(returnUrl) {
+      const res = await invoke<{ url: string }>(sb, "stripe-portal", { return_url: returnUrl });
+      return res.url;
     },
   };
   return withSignedStorage(backend, sb, url);

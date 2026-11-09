@@ -70,6 +70,10 @@ export interface Profile {
   plan_id: string;
   credits: number;
   created_at: string;
+  // F7 (0021)
+  stripe_customer_id?: string | null;
+  plan_paid_until?: string | null; // plano pago de uma vez (anual no Pix)
+  face_consent_at?: string | null; // consentimento LGPD para enviar fotos de rosto
 }
 
 export type AccessStatus = "full" | "trial" | "locked" | "disabled";
@@ -142,6 +146,7 @@ export interface PaymentProduct {
   grant_value: string | null;
   credits: number;
   active: boolean;
+  months?: number | null; // pagamento único que vale N meses (anual no Pix = 12)
 }
 
 export interface PaymentEvent {

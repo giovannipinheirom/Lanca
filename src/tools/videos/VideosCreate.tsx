@@ -31,7 +31,7 @@ function Player({ g, className }: { g: Generation; className?: string }) {
   const vertical = (c.params?.aspect ?? "9:16") === "9:16";
   if (g.file_url) return <video src={g.file_url} controls playsInline className={cn("w-full rounded-2xl bg-black", vertical ? "aspect-[9/16]" : "aspect-video", className)} />;
   return (
-    <div className={cn("flex w-full flex-col items-center justify-center gap-2 rounded-2xl bg-gradient-to-br from-zinc-900 to-zinc-700 p-6 text-center text-white", vertical ? "aspect-[9/16]" : "aspect-video", className)}>
+    <div className={cn("flex w-full flex-col items-center justify-center gap-2 rounded-2xl p-6 text-center text-white bg-surface-2", vertical ? "aspect-[9/16]" : "aspect-video", className)}>
       {c.demo ? (
         <>
           <Film className="size-8 opacity-70" />
@@ -273,7 +273,7 @@ export default function VideosCreate() {
               <div className="flex items-center gap-1 p-2.5">
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-xs font-medium">{c.title || g.title}</p>
-                  <p className="text-[11px] text-muted">{formatDateTime(g.created_at)}</p>
+                  <p className="text-xs text-muted">{formatDateTime(g.created_at)}</p>
                 </div>
                 <button onClick={() => hide(g)} className="rounded p-1 text-muted opacity-0 group-hover:opacity-100 hover:text-danger" aria-label="Excluir"><Trash2 className="size-3.5" /></button>
               </div>
@@ -371,8 +371,8 @@ export default function VideosCreate() {
   return (
     <div className="mx-auto max-w-4xl">
       <div className="mb-6">
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">— Vídeos · IA</p>
-        <h2 className="mt-1 font-display text-3xl font-bold tracking-tight">Gerar vídeo com IA</h2>
+        <p className="text-xs text-primary font-mono">— Vídeos · IA</p>
+        <h2 className="mt-1 font-display text-3xl font-bold">Gerar vídeo com IA</h2>
         <p className="mt-1 text-sm text-muted">Powered by Gemini Omni Flash · vídeo de 8 s com áudio nativo.</p>
       </div>
 
@@ -380,7 +380,7 @@ export default function VideosCreate() {
         {STEPS.map((s, i) => (
           <button key={s} disabled={i + 1 > maxStep} onClick={() => setStep(i + 1)} className="text-left disabled:cursor-default">
             <span className={cn("block h-1.5 rounded-full", i + 1 <= step ? "bg-primary" : "bg-line")} />
-            <span className={cn("mt-1.5 block truncate text-[11px] font-medium", i + 1 === step ? "text-primary" : "text-muted")}>{s}</span>
+            <span className={cn("mt-1.5 block truncate text-xs font-medium", i + 1 === step ? "text-primary" : "text-muted")}>{s}</span>
           </button>
         ))}
       </div>
@@ -500,7 +500,7 @@ export default function VideosCreate() {
           </div>
           <Field label="Emoção">
             <div className="flex flex-wrap gap-1.5">
-              {EMOTIONS.map((e) => <button key={e.id} type="button" onClick={() => set("emotion", e.id)} className={cn("rounded-full border px-3 py-1 text-sm", p.emotion === e.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{e.label}</button>)}
+              {EMOTIONS.map((e) => <button key={e.id} type="button" onClick={() => set("emotion", e.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", p.emotion === e.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{e.label}</button>)}
             </div>
           </Field>
           <Field label="Voz">
@@ -508,7 +508,7 @@ export default function VideosCreate() {
               {VOICES.map((v) => (
                 <button key={v.id} type="button" onClick={() => set("voice", p.voice === v.id ? "" : v.id)} className={cn("rounded-xl border p-3 text-left", p.voice === v.id ? "border-primary bg-primary/5" : "border-line hover:border-primary/40")}>
                   <span className="block font-semibold">{v.name}</span>
-                  <span className="block text-[11px] text-muted">{v.desc}</span>
+                  <span className="block text-xs text-muted">{v.desc}</span>
                 </button>
               ))}
             </div>
@@ -530,10 +530,10 @@ export default function VideosCreate() {
               ["Voz", p.script ? `${VOICES.find((v) => v.id === p.voice)?.name ?? "Automática"} · ${EMOTIONS.find((e) => e.id === p.emotion)?.label}` : "Sem fala"],
               ["Idioma", LANGUAGES.find((l) => l.id === p.language)?.label],
             ] as [string, ReactNode][]).map(([k, v]) => (
-              <div key={k} className="rounded-xl bg-surface-2 px-3 py-2"><dt className="text-[11px] text-muted uppercase">{k}</dt><dd className="font-medium">{v}</dd></div>
+              <div key={k} className="rounded-xl bg-surface-2 px-3 py-2"><dt className="font-mono text-xs text-muted">{k}</dt><dd className="font-medium">{v}</dd></div>
             ))}
           </dl>
-          <div className="rounded-xl bg-surface-2 px-3 py-2 text-sm"><p className="text-[11px] text-muted uppercase">Cena</p><p>{p.description}</p>{p.script && <p className="mt-1 text-muted">Fala: “{p.script}”</p>}</div>
+          <div className="rounded-xl bg-surface-2 px-3 py-2 text-sm"><p className="font-mono text-xs text-muted">Cena</p><p>{p.description}</p>{p.script && <p className="mt-1 text-muted">Fala: “{p.script}”</p>}</div>
           <div className="flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
             <p className="text-xs text-muted">{costNote}</p>
             <Button variant="brand" size="lg" onClick={generate} loading={starting} disabled={!contentOk}><Wand2 className="size-4" /> {starting ? "Iniciando..." : "Gerar vídeo"}</Button>

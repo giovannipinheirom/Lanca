@@ -3,17 +3,16 @@ import type { ToolId } from "../lib/types";
 import { TemplateGallery } from "../components/TemplateGallery";
 import CriativosCreate from "./criativos/CriativosCreate";
 import ThumbnailsCreate from "./thumbnails/ThumbnailsCreate";
-import FotosCreate from "./fotos/FotosCreate";
 import { PhotoStyleGallery } from "./fotos/PhotoStyleGallery";
 import CopiesCreate from "./copies/CopiesCreate";
 import CopiesHistory from "./copies/CopiesHistory";
 import PaginasCreate from "./paginas/PaginasCreate";
 import { PageTemplateGallery } from "./paginas/PageTemplateGallery";
 import CarrosseisCreate from "./carrosseis/CarrosseisCreate";
-import InfluencerCreate from "./influencer/InfluencerCreate";
 import VideosCreate from "./videos/VideosCreate";
 import { CarouselTemplateGallery } from "./carrosseis/CarouselTemplateGallery";
 import type { ToolViewProps } from "./types";
+import { FotosGated, InfluencerGated } from "./gated";
 
 // Telas próprias de cada ferramenta. Ferramentas sem entrada aqui
 // mostram o aviso "em construção" da fase delas.
@@ -33,7 +32,7 @@ export const TOOL_VIEWS: Partial<Record<ToolId, {
     Create: ThumbnailsCreate,
   },
   fotos: {
-    Create: FotosCreate,
+    Create: FotosGated,
     Models: PhotoStyleGallery,
   },
   copies: {
@@ -48,7 +47,7 @@ export const TOOL_VIEWS: Partial<Record<ToolId, {
     noLibrary: true,
   },
   influencer: {
-    Create: InfluencerCreate,
+    Create: InfluencerGated,
     noLibrary: true,
   },
   videos: {

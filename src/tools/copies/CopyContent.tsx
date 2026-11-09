@@ -12,7 +12,7 @@ export function RichText({ text, className }: { text: string; className?: string
       {text.split("\n").map((line, i) => {
         if (!line.trim()) return <div key={i} className="h-2" />;
         const heading = line.length > 3 && line.length < 80 && /[A-ZÀ-Ú]/.test(line) && line === line.toUpperCase() && !line.includes("**");
-        if (heading) return <p key={i} className="pt-2 text-[11px] font-semibold tracking-wider text-primary">{line}</p>;
+        if (heading) return <p key={i} className="pt-2 text-xs font-semibold tracking-wider text-primary">{line}</p>;
         const parts = line.split(/(\*\*.+?\*\*)/g);
         return (
           <p key={i}>
@@ -41,7 +41,7 @@ export function CopyContent({ result }: { result: CopyResult }) {
     <div className="space-y-5">
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
-          <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Versão principal</p>
+          <p className="text-xs text-muted font-mono">Versão principal</p>
           <CopyButton text={result.main} />
         </div>
         <RichText text={result.main} />

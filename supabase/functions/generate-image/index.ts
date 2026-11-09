@@ -4,10 +4,10 @@
 //               reference?, reference_url?, dna?, person?, variation }
 // Fotos Pro:  { tool: "fotos", model, aspect, people[], template_id?, expression?, angle?, lens?,
 //               lighting?, scene?, instructions?, variation }
-import { corsHeaders, getUser, json } from "../_shared/supabase.ts";
+import { adminClient, corsHeaders, getUser, json } from "../_shared/supabase.ts";
 import type { Aspect, InputImage } from "../_shared/ai.ts";
 import { buildPhotoPrompt, buildThumbPrompt, type ThumbDna } from "../_shared/thumbsFotos.ts";
-import { fetchAllowedImage, runImageGeneration } from "../_shared/runner.ts";
+import { errorResponse, fetchAllowedImage, requireFaceConsent, runImageGeneration } from "../_shared/runner.ts";
 
 const PHOTO_ASPECTS: Aspect[] = ["4:5", "1:1", "9:16"];
 const str = (v: unknown, max = 300) => (typeof v === "string" ? v.slice(0, max) : undefined);
@@ -57,6 +57,7 @@ Deno.serve(async (req) => {
   if (b.tool === "fotos") {
     const people: InputImage[] = (b.people ?? []).slice(0, 4);
     if (!people.length) return json({ error: "Envie pelo menos uma foto sua" }, 400);
+    try { await requireFaceConsent(adminClient(), user.id); } catch (e) { return errorResponse(e, "Consentimento pendente"); }
     const aspect: Aspect = PHOTO_ASPECTS.includes(b.aspect) ? b.aspect : "4:5";
     return runImageGeneration({
       offer: { id: b.offer_id, hypothesis: b.hypothesis },

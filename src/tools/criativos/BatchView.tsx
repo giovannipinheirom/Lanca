@@ -54,13 +54,13 @@ function ItemCard({ batch, item, controls, onOpen, onEdit }: {
           </button>
         )}
         {item.status === "running" && (
-          <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 to-accent/10 text-xs text-muted">
+          <div className="flex size-full flex-col items-center justify-center gap-2 text-xs text-muted bg-surface-2">
             <Loader2 className="size-6 animate-spin text-primary" />
             {item.editOf ? "EDITANDO..." : "GERANDO..."}
           </div>
         )}
         {item.status === "queued" && (
-          <div className="flex size-full items-center justify-center text-[11px] font-semibold tracking-wider text-muted/70">NA FILA</div>
+          <div className="flex size-full items-center justify-center text-xs font-semibold tracking-wider text-muted/70">NA FILA</div>
         )}
         {item.status === "error" && (
           <div className="flex size-full flex-col items-center justify-center gap-2 p-3 text-center text-xs text-danger">
@@ -70,7 +70,7 @@ function ItemCard({ batch, item, controls, onOpen, onEdit }: {
           </div>
         )}
         {(item.status === "queued" || item.status === "running") && copy && (
-          <p className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/50 to-transparent px-3 py-2 text-[11px] text-white">{copy.headline}</p>
+          <p className="absolute inset-x-0 bottom-0 truncate bg-gradient-to-t from-black/50 to-transparent px-3 py-2 text-xs text-white">{copy.headline}</p>
         )}
       </div>
       {item.status === "done" && g && (

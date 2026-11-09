@@ -67,7 +67,7 @@ export interface Backend {
 
   // Conta
   getMyProfile(): Promise<Profile>;
-  updateMyProfile(patch: { full_name?: string; avatar_url?: string | null }): Promise<void>;
+  updateMyProfile(patch: { full_name?: string; avatar_url?: string | null; face_consent_at?: string }): Promise<void>;
   getMyAccess(): Promise<ToolAccess[]>;
   listMyLedger(): Promise<LedgerEntry[]>;
   listMyKeys(): Promise<ApiKeyInfo[]>;
@@ -213,4 +213,7 @@ export interface Backend {
   listPatterns(): Promise<Pattern[]>;
   createPattern(p: Pick<Pattern, "tipo" | "texto" | "origem" | "offer_id"> & { global?: boolean }): Promise<Pattern>;
   updatePattern(id: string, patch: Partial<Pick<Pattern, "texto" | "tipo" | "ativo">>): Promise<void>;
+
+  // F7: portal do cliente do Stripe (trocar cartão, ver faturas, cancelar). Devolve o endereço.
+  openBillingPortal(returnUrl: string): Promise<string>;
 }

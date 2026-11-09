@@ -76,7 +76,7 @@ function PlanForm({ plan, isNew, onClose }: { plan: Plan; isNew: boolean; onClos
           </>
         )}
         <div className="sm:col-span-2">
-          <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Ferramentas incluídas</p>
+          <p className="mb-2 text-xs text-muted font-mono">Ferramentas incluídas</p>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {MENU_ORDER.map((id) => (
               <label key={id} className="flex items-center gap-2 rounded-lg border border-line px-3 py-2 text-sm">
@@ -314,7 +314,7 @@ function ToolForm({ tool, onClose }: { tool: Tool; onClose: () => void }) {
             ? <>Prejuízo provável: {risk.use ? `cada uso desta ferramenta deveria custar pelo menos ${creditsLabel(risk.use)}` : ""}{risk.use && risk.extra ? "; " : ""}{risk.extra ? `cada ação extra, pelo menos ${creditsLabel(risk.extra)}` : ""}.</>
             : cheapest ? "Com esses custos, cada uso se paga." : ""}
         </div>
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase sm:col-span-2">Venda avulsa (funil por ferramenta)</p>
+        <p className="text-xs text-muted sm:col-span-2 font-mono">Venda avulsa (funil por ferramenta)</p>
         <Field label="Preço avulso (R$)"><Input inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} /></Field>
         <Field label="Link de compra avulsa" hint="Aparece no cadeado, no teste grátis e na loja. O e-mail do cliente vai preenchido."><Input placeholder="https://pay.kiwify.com.br/..." value={t.checkout_url ?? ""} onChange={(e) => set("checkout_url", e.target.value)} /></Field>
         <Field
@@ -360,7 +360,7 @@ export function ToolsAdmin() {
       <Card className="overflow-x-auto">
         <table className="w-full min-w-[640px] text-sm">
           <thead>
-            <tr className="border-b border-line text-left text-[11px] tracking-wider text-muted uppercase">
+            <tr className="border-b border-line text-left text-xs text-muted font-mono">
               <th className="px-4 py-3 font-semibold">Ferramenta</th>
               <th className="px-4 py-3 font-semibold">Créditos por uso</th>
               <th className="px-4 py-3 font-semibold">Teste grátis</th>
@@ -377,7 +377,7 @@ export function ToolsAdmin() {
                 <tr key={t.id} className="border-b border-line last:border-0">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <span className="flex size-8 items-center justify-center rounded-lg text-white" style={{ background: meta.color }}><Icon className="size-4" /></span>
+                      <Icon className="size-6 shrink-0" />
                       <div>
                         <p className="font-medium">{t.name}</p>
                         <p className="text-xs text-muted">Fase {meta.phase}</p>

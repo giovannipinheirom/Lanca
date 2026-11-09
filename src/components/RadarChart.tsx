@@ -84,13 +84,13 @@ export function RadarChart({ series, focus, onFocus, label }: {
         {ticks.map((t) => (
           <g key={t}>
             <line x1={PAD.left} x2={w - PAD.right} y1={y(t)} y2={y(t)} stroke="var(--line)" strokeWidth={1} />
-            <text x={PAD.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" className="fill-muted font-mono text-[11px]">
+            <text x={PAD.left - 8} y={y(t)} textAnchor="end" dominantBaseline="middle" className="fill-muted font-mono text-xs">
               {Math.round(t).toLocaleString("pt-BR")}
             </text>
           </g>
         ))}
         {dates.map((d, i) => (i % labelEvery === 0 || i === dates.length - 1) && (
-          <text key={d} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted font-mono text-[11px]">{short(d)}</text>
+          <text key={d} x={x(i)} y={H - 8} textAnchor="middle" className="fill-muted font-mono text-xs">{short(d)}</text>
         ))}
         {hover != null && <line x1={x(hover)} x2={x(hover)} y1={PAD.top} y2={PAD.top + innerH} stroke="var(--line-strong)" strokeDasharray="3 3" />}
         {ordered.map((l) => {

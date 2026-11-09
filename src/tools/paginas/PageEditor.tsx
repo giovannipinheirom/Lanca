@@ -295,7 +295,7 @@ export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose
                   <>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {QUICK.map((q) => (
-                        <button key={q.label} disabled={busy} onClick={() => runEdit(q.instruction, q.scope)} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs hover:bg-primary/10 hover:text-primary disabled:opacity-50">{q.label}</button>
+                        <button key={q.label} disabled={busy} onClick={() => runEdit(q.instruction, q.scope)} className="rounded-[2px] bg-surface-2 px-2.5 py-1 text-xs hover:bg-primary/10 hover:text-primary disabled:opacity-50">{q.label}</button>
                       ))}
                     </div>
                     <div className="scroll-thin mt-4 flex-1 space-y-2 overflow-y-auto">
@@ -325,7 +325,7 @@ export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose
                         />
                         <button type="submit" disabled={busy || instruction.trim().length < 3} className="bg-brand flex size-8 shrink-0 items-center justify-center rounded-lg text-white disabled:opacity-50" aria-label="Enviar"><Send className="size-4" /></button>
                       </form>
-                      <p className="text-[11px] text-muted">{aiNote}</p>
+                      <p className="text-xs text-muted">{aiNote}</p>
                     </div>
                   </>
                 )}
@@ -353,10 +353,10 @@ export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose
                     <>
                       <Input className="mt-2" placeholder="Ex.: depoimentos em carrossel" value={newSection} onChange={(e) => setNewSection(e.target.value)} />
                       <div className="mt-2 flex flex-wrap gap-1">
-                        {SECTION_IDEAS.map((s) => <button key={s} onClick={() => setNewSection(s)} className="rounded-full bg-surface-2 px-2 py-0.5 text-[11px] text-muted hover:text-primary">{s}</button>)}
+                        {SECTION_IDEAS.map((s) => <button key={s} onClick={() => setNewSection(s)} className="rounded-[2px] bg-surface-2 px-2 py-0.5 text-xs text-muted hover:text-primary">{s}</button>)}
                       </div>
                       <Button className="mt-3 w-full" size="sm" loading={busy} disabled={newSection.trim().length < 3} onClick={() => addSection(newSection.trim())}><Sparkles className="size-3.5" /> Criar com IA</Button>
-                      <p className="mt-2 text-[11px] text-muted">Entra {sel !== null ? `depois de "${list[sel]?.name}"` : "antes do rodapé"}. {aiNote}</p>
+                      <p className="mt-2 text-xs text-muted">Entra {sel !== null ? `depois de "${list[sel]?.name}"` : "antes do rodapé"}. {aiNote}</p>
                     </>
                   ) : (
                     <p className="mt-2 text-xs text-muted">Criar seções com IA faz parte do acesso completo às Páginas.</p>
@@ -412,7 +412,7 @@ export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose
             </>
           )}
         >
-          <Textarea className="min-h-[55vh] font-mono text-[11px] leading-relaxed" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} />
+          <Textarea className="min-h-[55vh] font-mono text-xs leading-relaxed" value={code} onChange={(e) => setCode(e.target.value)} spellCheck={false} />
         </Modal>
       )}
 

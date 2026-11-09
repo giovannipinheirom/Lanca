@@ -11,6 +11,7 @@ import { backend } from "../../lib/backend";
 import { GenerationError, type CopyResult, type Generation, type InputImage, type Page, type PageBrief, type PageRequest } from "../../lib/types";
 import { cn, errorMessage } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Modal, Select, Spinner, Tabs, Textarea } from "../../components/ui";
+import { ToolIntro } from "../../components/ToolIntro";
 import { ImageDrop } from "../../components/ImageDrop";
 import { LockCard } from "../../components/LockCard";
 import type { ToolViewProps } from "../types";
@@ -34,7 +35,7 @@ const EMPTY_BRIEF: PageBrief = { name: "", about: "", copy: "", checkout_url: ""
 
 function StartCard({ icon, title, text, onClick }: { icon: ReactNode; title: string; text: string; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="rounded-2xl border border-line bg-surface p-6 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
+    <button onClick={onClick} className="rounded-2xl border border-line bg-surface p-6 text-left transition hover:border-primary/40">
       <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</span>
       <p className="mt-4 font-display text-lg font-semibold">{title}</p>
       <p className="mt-1 text-sm text-muted">{text}</p>
@@ -236,8 +237,8 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
     return (
       <div className="mx-auto max-w-4xl">
         <button onClick={() => setView("home")} className="mb-4 flex items-center gap-1 text-xs text-muted hover:text-fg"><ArrowLeft className="size-3.5" /> Voltar</button>
-        <p className="text-[11px] font-semibold tracking-[0.2em] text-primary uppercase">— Páginas · IA</p>
-        <h2 className="mt-1 font-display text-3xl font-bold tracking-tight">Como você quer criar sua página?</h2>
+        <p className="text-xs text-primary font-mono">— Páginas · IA</p>
+        <h2 className="mt-1 font-display text-3xl font-bold">Como você quer criar sua página?</h2>
         <p className="mt-2 text-sm text-muted">Escolha o ponto de partida.</p>
         {locked ? (
           <div className="mt-8"><LockCard id="paginas" /></div>
@@ -266,7 +267,7 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
         <Card className="mt-6 space-y-5 p-6">
           {mode === "clone" && (
             <div className="space-y-3 rounded-2xl bg-surface-2 p-4">
-              <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Referência</p>
+              <p className="text-xs text-muted font-mono">Referência</p>
               <ImageDrop images={refImage} onChange={setRefImage} label="Envie um print da página" />
               <div className="relative">
                 <Link2 className="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" />
@@ -299,14 +300,14 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
           </Field>
           {mode !== "remix" && (
             <div>
-              <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Estilo visual</p>
+              <p className="mb-2 text-xs text-muted font-mono">Estilo visual</p>
               <div className="flex flex-wrap items-center gap-2">
                 {STYLES.map((s) => (
                   <button
                     key={s.id}
                     type="button"
                     onClick={() => set("style", s.id)}
-                    className={cn("rounded-full border px-3.5 py-1.5 text-sm", brief.style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}
+                    className={cn("rounded-[2px] border px-3.5 py-1.5 text-sm", brief.style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}
                   >
                     {s.label}
                   </button>
@@ -333,18 +334,16 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-12 text-center md:py-16">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-accent/10" />
-        <div className="relative">
-          <Badge tone="brand">Surreal Page Architect</Badge>
-          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight md:text-5xl">Páginas que <span className="text-brand">conquistam</span> e convertem</h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-muted md:text-base">Crie landing pages premium com IA. Edite visualmente e publique em segundos.</p>
-          <div className="mt-6 flex flex-wrap justify-center gap-3">
-            <Button variant="brand" size="lg" onClick={() => setView("start")}><Sparkles className="size-4" /> Criar com IA</Button>
-            <Button variant="outline" size="lg" onClick={() => setImportOpen(true)}><Code2 className="size-4" /> Importar HTML</Button>
-          </div>
-        </div>
-      </div>
+      <ToolIntro
+        title="Páginas de venda"
+        text="A IA monta a página a partir de um template, de um print ou do zero. Você edita seção por seção e publica num link."
+        actions={
+          <>
+            <Button variant="outline" onClick={() => setImportOpen(true)}><Code2 className="size-4" /> Importar HTML</Button>
+            <Button onClick={() => setView("start")}><Sparkles className="size-4" /> Criar com IA</Button>
+          </>
+        }
+      />
 
       <section className="mt-8">
         <h3 className="mb-3 font-display text-lg font-bold">Minhas páginas</h3>

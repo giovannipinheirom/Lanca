@@ -16,6 +16,10 @@ const CHUNKS: Record<string, RegExp> = {
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   build: {
+    // Só o pedaço "three" (Three.js + drei, ~265 kB comprimido) passa de 500 kB, e ele é carregado sob demanda
+    // na vista 3D do radar e na landing; o pacote inicial do app fica bem abaixo. Qualquer outro pedaço acima
+    // deste limite volta a avisar no build.
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       output: {
         manualChunks(id) {

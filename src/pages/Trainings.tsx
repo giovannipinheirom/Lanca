@@ -19,7 +19,7 @@ export default function Trainings() {
 
   return (
     <div>
-      <PageHeader title="Treinamentos" subtitle="Aprenda a tirar o máximo da plataforma." />
+      <PageHeader title="Treinamentos" eyebrow="Aulas" subtitle="Como usar o radar, as ofertas e as ferramentas, passo a passo." />
       {!items ? (
         <div className="flex justify-center py-16"><Spinner /></div>
       ) : items.length === 0 ? (
@@ -46,7 +46,7 @@ export default function Trainings() {
               >
                 <PlayCircle className={cn("mt-0.5 size-5 shrink-0", current?.id === t.id ? "text-primary" : "text-muted")} />
                 <div className="min-w-0">
-                  <p className="text-xs text-muted">Aula {i + 1}</p>
+                  <p className="font-mono text-xs text-muted">Aula {String(i + 1).padStart(2, "0")}</p>
                   <p className="text-sm font-medium">{t.title}</p>
                 </div>
               </button>

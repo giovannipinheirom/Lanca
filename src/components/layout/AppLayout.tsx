@@ -4,6 +4,7 @@ import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
+import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { Spinner } from "../ui";
 
 function readCollapsed() {
@@ -37,6 +38,7 @@ export function AppLayout() {
 
   return (
     <div className="flex h-screen overflow-hidden">
+      <KeyboardShortcuts />
       <div className="hidden lg:block">
         <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
       </div>

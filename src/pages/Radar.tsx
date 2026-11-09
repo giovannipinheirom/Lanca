@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowUpRight, Info, Lock } from "lucide-react";
@@ -12,6 +12,13 @@ import { cn, errorMessage, formatMoney } from "../lib/utils";
 import { Badge, Button, Card, EmptyState, Input, Metric, PageHeader, Select, Spinner } from "../components/ui";
 import { RadarChart } from "../components/RadarChart";
 import { useRadarAccess } from "../state/useRadarAccess";
+
+// Vista 3D em pedaço próprio: só baixa Three.js quem pedir a vista 3D
+const RadarRibbons = lazy(() => import("../three/RadarRibbons"));
+const hasWebGL = () => {
+  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
+};
+const readView = (): "2d" | "3d" => { try { return localStorage.getItem("lanca-radar-view") === "3d" ? "3d" : "2d"; } catch { return "2d"; } };
 
 // Radar de ofertas (seção 6). O cliente do plano de topo vê tudo; os outros veem o radar desfocado
 // com a data da última atualização. Os dados são públicos (anunciante, contagem e link da Biblioteca):
@@ -87,6 +94,9 @@ export default function Radar() {
   const [q, setQ] = useState("");
   const [picked, setPicked] = useState<string[] | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
+  const [view, setView] = useState<"2d" | "3d">(readView);
+  const webgl = useMemo(hasWebGL, []);
+  useEffect(() => { try { localStorage.setItem("lanca-radar-view", view); } catch { /* sem armazenamento */ } }, [view]);
   const [basing, setBasing] = useState<string | null>(null);
   const navigate = useNavigate();
 
@@ -203,9 +213,21 @@ export default function Radar() {
           <Card className="p-4 md:p-5">
             <div className="mb-2 flex items-baseline justify-between gap-3">
               <p className="text-sm font-medium">{METRIC_LABEL[metric]} por mineração</p>
-              <p className="font-mono text-xs text-muted">{chartKeys.length} de {visible.length} ofertas no gráfico</p>
+              <div className="flex items-center gap-3">
+                <p className="hidden font-mono text-xs text-muted sm:block">{chartKeys.length} de {visible.length} ofertas</p>
+                <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Vista do gráfico">
+                  {(["2d", "3d"] as const).map((v) => (
+                    <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v === "3d" && !webgl} title={v === "3d" && !webgl ? "Este aparelho não tem WebGL" : undefined}
+                      className={cn("h-7 rounded-[3px] px-2.5 font-mono text-xs uppercase disabled:opacity-40", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{v}</button>
+                  ))}
+                </div>
+              </div>
             </div>
-            {series.dates.length ? (
+            {series.dates.length && view === "3d" && webgl ? (
+              <Suspense fallback={<div className="flex h-[340px] items-center justify-center"><Spinner /></div>}>
+                <RadarRibbons series={series} focus={highlight} onFocus={setFocus} label={`Vista 3D de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na tabela abaixo.`} />
+              </Suspense>
+            ) : series.dates.length ? (
               <RadarChart
                 series={series}
                 focus={highlight}

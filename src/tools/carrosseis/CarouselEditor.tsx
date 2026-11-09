@@ -25,7 +25,7 @@ function Section({ title, children, action }: { title: string; children: ReactNo
   return (
     <section className="border-b border-line py-4 first:pt-0 last:border-0">
       <div className="mb-2.5 flex items-center justify-between">
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">{title}</p>
+        <p className="text-xs text-muted font-mono">{title}</p>
         {action}
       </div>
       <div className="space-y-2.5">{children}</div>
@@ -375,7 +375,7 @@ export function CarouselEditor({ carousel, onClose }: { carousel: Carousel; onCl
           {slides.map((s, i) => (
             <button key={s.id} onClick={() => goTo(i)} className={cn("relative shrink-0 overflow-hidden rounded-lg border-2 transition", i === current ? "border-primary" : "border-transparent hover:border-line")}>
               <SlideView slide={s} data={data} format={format} width={100} />
-              <span className="absolute top-1 left-1 rounded bg-black/60 px-1 text-[10px] font-bold text-white">{i + 1}</span>
+              <span className="absolute top-1 left-1 rounded bg-black/60 px-1 text-xs font-bold text-white">{i + 1}</span>
             </button>
           ))}
           <button onClick={addSlide} className="flex shrink-0 items-center justify-center gap-1 rounded-lg border-2 border-dashed border-line px-2 py-3 text-xs text-muted hover:border-primary/50 hover:text-primary"><Plus className="size-3.5" /> Novo slide</button>
@@ -416,7 +416,7 @@ export function CarouselEditor({ carousel, onClose }: { carousel: Carousel; onCl
                 { label: "Forma", icon: Square, run: () => addLayer("shape") },
                 { label: "Autor", icon: UserRound, run: () => addLayer("author") },
               ].map((b) => (
-                <button key={b.label} onClick={b.run} className="flex flex-col items-center gap-1 rounded-xl border border-line py-2 text-[11px] hover:border-primary/50 hover:text-primary">
+                <button key={b.label} onClick={b.run} className="flex flex-col items-center gap-1 rounded-xl border border-line py-2 text-xs hover:border-primary/50 hover:text-primary">
                   <b.icon className="size-4" /> {b.label}
                 </button>
               ))}
@@ -534,7 +534,7 @@ export function CarouselEditor({ carousel, onClose }: { carousel: Carousel; onCl
               <option value="conteudo">Conteúdo</option>
               <option value="cta">Chamada final (CTA)</option>
             </Select>
-            <p className="text-[11px] text-muted">Reorganiza este slide no layout do template ({templateById(carousel.template).name}), mantendo os textos.</p>
+            <p className="text-xs text-muted">Reorganiza este slide no layout do template ({templateById(carousel.template).name}), mantendo os textos.</p>
           </Section>
 
           <Section title="Camadas">

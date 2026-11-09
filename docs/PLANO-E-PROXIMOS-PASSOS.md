@@ -1007,3 +1007,27 @@ novas (**não publicadas**): `analyze-offer`, `build-offer` e `advise`.
   pós-mortem → padrões; 8 abas sem rolagem lateral no celular.
 - Para ligar de verdade: aplicar 0013 a 0020, publicar `analyze-offer`, `build-offer`, `advise` e todas as funções
   que usam `_shared/runner.ts` ou `offerContext.ts`, e testar uma análise e um consultor com a chave real.
+
+**D (resto) e F7 — Lançar (branch `fase-d2-f7`, a partir da F3–F6)**, migração `0021_stripe_lgpd.sql` e funções
+novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Roteiro completo em `docs/PUBLICAR.md`.
+- Telas antigas no padrão novo: Login (painel do método + aceite dos Termos/Privacidade no cadastro), Biblioteca,
+  card de geração, cadeado, cabeçalho das ferramentas, Configurações (planos dizem o que liberam do método; portal
+  do Stripe; "pago até"), Treinamentos, visão geral do Admin. Topos das ferramentas sem "herói + pílula + palavra
+  colorida" (`components/ToolIntro.tsx`). Passada sistemática em 30 arquivos (rótulos em caixa alta, pílulas,
+  brilhos, gradientes decorativos, palavras em gradiente, tamanhos fora da escala, chips coloridos).
+- Teclado: `?` abre a folha de atalhos, `g` + letra navega; título da aba "Gerando (n) · ..." durante a IA.
+- Radar 3D (`src/three/RadarRibbons.tsx`): fitas por oferta, alternância 2D/3D, sob demanda, sem WebGL fica no 2D.
+- Landing nova (`/oferta`): título em HTML como primeira pintura, "lança forjada" em 3D (`src/three/SpearHero.tsx`,
+  geometria em código; trocar por GLB do Blender quando existir) que se abre em 9 peças com o nome de cada
+  ferramenta; trilho do método que acende com o scroll; ferramentas; planos (Pro em destaque); Termos e Privacidade.
+  Textos padrão novos, sem promessa de faturamento. Pedaço `three` (~265 kB comprimido) só carrega no 3D.
+- Stripe sem SDK: assinatura verificada (`_shared/stripe.ts`, testada), compra/renovação/cancelamento/estorno,
+  evento repetido não libera duas vezes; vendas de todas as plataformas passam por `_shared/payments.ts`.
+  Plano anual no Pix = produto com "meses = 12" (`grant_prepaid_plan`) e renovação diária `renew_prepaid_plans()`
+  (agendar com pg_cron). Links de pagamento do Stripe recebem `prefilled_email`.
+- LGPD: Termos de Uso e Política de Privacidade (`/termos`, `/privacidade`, **modelo a revisar com advogado; trocar
+  os [INSERIR ...]**) e consentimento específico para fotos de rosto no Fotos Pro e no Influencer IA (no app e no
+  servidor). Cliente não altera a validade do plano nem o cliente do Stripe (gatilho do perfil).
+- Testes: 7 novos de banco (157 no total) e 5 unitários do Stripe (27 no total). Conferido no navegador (demo):
+  landing (lança fechada e aberta, trilho, planos), radar 3D, Privacidade, consentimento de rosto como cliente,
+  atalhos, Configurações e Login.

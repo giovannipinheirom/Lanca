@@ -1,29 +1,61 @@
 import { useState, type FormEvent } from "react";
-import { Navigate, useLocation, useNavigate } from "react-router-dom";
+import { Link, Navigate, useLocation, useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Check } from "lucide-react";
 import { backend } from "../lib/backend";
 import { useApp } from "../state/appContext";
 import { errorMessage } from "../lib/utils";
+import { PHASES } from "../lib/offerMethod";
 import { Button, Field, Input } from "../components/ui";
 import { Logo } from "../components/Logo";
 
 type Mode = "login" | "signup" | "reset";
 
+// O lado esquerdo mostra o método (as fases e os portões), não promessas: é o que diferencia o produto.
+function MethodPanel() {
+  const { branding } = useApp();
+  return (
+    <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0e0e0c] p-12 text-[#f1efe9] lg:flex">
+      <Logo className="[&_span]:text-[#f1efe9]" />
+      <div>
+        <p className="font-mono text-xs text-[#9b978d]">Do radar à decisão de escalar</p>
+        <h2 className="mt-3 max-w-md font-display text-4xl leading-tight font-bold">{branding.tagline}</h2>
+        <ol className="mt-10 space-y-0">
+          {PHASES.map((p, i) => (
+            <li key={p.id} className="relative flex gap-4 pb-5 last:pb-0">
+              {i < PHASES.length - 1 && <span className="absolute top-3 left-[5px] h-full w-px bg-[#3b3a35]" aria-hidden="true" />}
+              <span className={i === 0 ? "relative mt-1.5 size-[11px] shrink-0 bg-primary" : "relative mt-1.5 size-[11px] shrink-0 border border-[#5d5950] bg-[#0e0e0c]"} aria-hidden="true" />
+              <div>
+                <p className="text-sm font-medium">{p.label}</p>
+                <p className="text-sm text-[#9b978d]">{p.what}</p>
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <p className="font-mono text-xs text-[#5d5950]">© {new Date().getFullYear()} {branding.app_name}</p>
+    </div>
+  );
+}
+
 export default function Login() {
-  const { user, ready, branding } = useApp();
+  const { user, ready } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState<Mode>("login");
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [accepted, setAccepted] = useState(false);
   const [loading, setLoading] = useState(false);
 
   if (ready && user) return <Navigate to={(location.state as { from?: string })?.from ?? "/"} replace />;
 
   async function submit(e: FormEvent) {
     e.preventDefault();
+    if (mode === "signup" && !accepted) {
+      toast.error("Para criar a conta, aceite os Termos de Uso e a Política de Privacidade.");
+      return;
+    }
     setLoading(true);
     try {
       if (mode === "login") {
@@ -31,7 +63,7 @@ export default function Login() {
         navigate("/");
       } else if (mode === "signup") {
         await backend.signUp(name, email, password);
-        if (backend.mode === "supabase") toast.success("Conta criada! Se pedirmos confirmação, confira seu e-mail.");
+        if (backend.mode === "supabase") toast.success("Conta criada. Se pedirmos confirmação, confira seu e-mail.");
         navigate("/");
       } else {
         await backend.resetPassword(email);
@@ -46,43 +78,23 @@ export default function Login() {
   }
 
   const titles: Record<Mode, string> = {
-    login: "Entrar na sua conta",
-    signup: "Criar sua conta",
+    login: "Entrar",
+    signup: "Criar conta",
     reset: "Recuperar senha",
   };
 
   return (
-    <div className="grid min-h-full lg:grid-cols-2">
-      <div className="relative hidden overflow-hidden lg:block">
-        <div className="bg-brand absolute inset-0" />
-        <div className="absolute -top-24 -right-24 size-96 rounded-full bg-white/10 blur-2xl" />
-        <div className="absolute -bottom-32 -left-16 size-[28rem] rounded-full bg-black/10 blur-3xl" />
-        <div className="relative flex h-full flex-col justify-between p-12 text-white">
-          <Logo className="[&_span]:text-white" />
-          <div>
-            <h2 className="font-display text-4xl leading-tight font-bold">
-              {branding.tagline}
-              <br />
-              <span className="opacity-80">para criar mais, vender mais e escalar mais.</span>
-            </h2>
-            <ul className="mt-8 space-y-3 text-sm text-white/90">
-              {["Criativos, carrosséis e thumbnails em segundos", "Copies com os métodos dos grandes copywriters", "Páginas, vídeos e influencers com IA"].map((t) => (
-                <li key={t} className="flex items-center gap-2"><Check className="size-4" /> {t}</li>
-              ))}
-            </ul>
-          </div>
-          <p className="text-xs text-white/60">© {new Date().getFullYear()} {branding.app_name}</p>
-        </div>
-      </div>
+    <div className="grid min-h-full bg-bg lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+      <MethodPanel />
 
       <div className="flex items-center justify-center p-6">
         <div className="w-full max-w-sm">
           <Logo className="mb-10 lg:hidden" />
-          <h1 className="font-display text-2xl font-bold">{titles[mode]}</h1>
-          <p className="mt-1 text-sm text-muted">
-            {mode === "login" && "Bem-vindo de volta. Entre para continuar criando."}
-            {mode === "signup" && (backend.mode === "demo" ? "A primeira conta criada vira administradora." : "Leva menos de um minuto.")}
-            {mode === "reset" && "Informe seu e-mail e enviaremos um link."}
+          <h1 className="font-display text-3xl font-bold">{titles[mode]}</h1>
+          <p className="mt-2 text-sm text-muted">
+            {mode === "login" && "Suas ofertas, o radar e as ferramentas estão aqui."}
+            {mode === "signup" && (backend.mode === "demo" ? "Modo demonstração: a primeira conta criada vira administradora." : "Leva menos de um minuto.")}
+            {mode === "reset" && "Informe seu e-mail e enviamos um link para criar uma senha nova."}
           </p>
 
           <form onSubmit={submit} className="mt-8 space-y-4">
@@ -100,7 +112,7 @@ export default function Login() {
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="••••••••"
+                  placeholder="Mínimo de 6 caracteres"
                   autoComplete={mode === "login" ? "current-password" : "new-password"}
                   minLength={6}
                   required
@@ -108,20 +120,29 @@ export default function Login() {
               </Field>
             )}
             {mode === "login" && (
-              <button type="button" onClick={() => setMode("reset")} className="text-xs text-muted hover:text-primary">
+              <button type="button" onClick={() => setMode("reset")} className="text-sm text-muted hover:text-fg">
                 Esqueci minha senha
               </button>
             )}
-            <Button type="submit" variant="brand" size="lg" className="w-full" loading={loading}>
+            {mode === "signup" && (
+              <label className="flex items-start gap-2.5 text-sm text-muted">
+                <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" required />
+                <span>
+                  Li e aceito os <Link to="/termos" target="_blank" className="text-fg underline underline-offset-2">Termos de Uso</Link> e a{" "}
+                  <Link to="/privacidade" target="_blank" className="text-fg underline underline-offset-2">Política de Privacidade</Link>.
+                </span>
+              </label>
+            )}
+            <Button type="submit" size="lg" className="w-full" loading={loading}>
               {mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : "Enviar link"}
             </Button>
           </form>
 
-          <p className="mt-6 text-center text-sm text-muted">
+          <p className="mt-6 border-t border-line pt-6 text-sm text-muted">
             {mode === "login" ? (
-              <>Ainda não tem conta? <button onClick={() => setMode("signup")} className="font-medium text-primary">Criar conta</button></>
+              <>Ainda não tem conta? <button onClick={() => setMode("signup")} className="font-medium text-fg underline-offset-4 hover:underline">Criar conta</button></>
             ) : (
-              <>Já tem conta? <button onClick={() => setMode("login")} className="font-medium text-primary">Entrar</button></>
+              <>Já tem conta? <button onClick={() => setMode("login")} className="font-medium text-fg underline-offset-4 hover:underline">Entrar</button></>
             )}
           </p>
         </div>

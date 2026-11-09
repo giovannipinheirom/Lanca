@@ -42,7 +42,7 @@ function EditClient({ user, onClose, onSaved }: { user: AdminUser; onClose: () =
         </div>
 
         <div>
-          <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Créditos: {user.credits.toLocaleString("pt-BR")}</p>
+          <p className="mb-2 text-xs text-muted font-mono">Créditos: {user.credits.toLocaleString("pt-BR")}</p>
           <div className="grid gap-2 sm:grid-cols-[120px_1fr_auto]">
             <Input type="number" placeholder="+100 ou -50" value={delta} onChange={(e) => setDelta(e.target.value)} />
             <Input placeholder="Motivo (aparece no extrato)" value={reason} onChange={(e) => setReason(e.target.value)} />
@@ -57,7 +57,7 @@ function EditClient({ user, onClose, onSaved }: { user: AdminUser; onClose: () =
         </div>
 
         <div>
-          <p className="mb-1 text-[11px] font-semibold tracking-wider text-muted uppercase">Ferramentas avulsas</p>
+          <p className="mb-1 text-xs text-muted font-mono">Ferramentas avulsas</p>
           <p className="mb-3 text-xs text-muted">Libere ferramentas fora do plano (ex.: compra de upsell). As do plano já ficam liberadas.</p>
           <div className="grid gap-2 sm:grid-cols-2">
             {MENU_ORDER.map((id) => {
@@ -141,7 +141,7 @@ export default function Clients() {
         <Card className="overflow-x-auto">
           <table className="w-full min-w-[640px] text-sm">
             <thead>
-              <tr className="border-b border-line text-left text-[11px] tracking-wider text-muted uppercase">
+              <tr className="border-b border-line text-left text-xs text-muted font-mono">
                 <th className="px-4 py-3 font-semibold">Cliente</th>
                 <th className="px-4 py-3 font-semibold">Plano</th>
                 <th className="px-4 py-3 font-semibold">Créditos</th>
@@ -154,7 +154,7 @@ export default function Clients() {
                 <tr key={u.id} onClick={() => setEditing(u.id)} className="cursor-pointer border-b border-line last:border-0 hover:bg-surface-2">
                   <td className="px-4 py-3">
                     <div className="flex items-center gap-3">
-                      <span className="bg-brand flex size-8 shrink-0 items-center justify-center rounded-full text-[11px] font-bold text-white">{initials(u.full_name || u.email)}</span>
+                      <span className="bg-brand flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white">{initials(u.full_name || u.email)}</span>
                       <div className="min-w-0">
                         <p className="truncate font-medium">{u.full_name} {u.role === "admin" && <Badge tone="brand">Admin</Badge>}</p>
                         <p className="truncate text-xs text-muted">{u.email}</p>

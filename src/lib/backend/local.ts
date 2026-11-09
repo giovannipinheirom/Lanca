@@ -999,6 +999,7 @@ export function createLocalBackend(): Backend {
       return db.paymentEvents;
     },
     webhookUrl(provider) {
+      if (provider === "stripe") return "https://SEU-PROJETO.supabase.co/functions/v1/stripe-webhook";
       return `https://SEU-PROJETO.supabase.co/functions/v1/payment-webhook?provider=${provider}&token=SEU_WEBHOOK_TOKEN`;
     },
 
@@ -1263,6 +1264,9 @@ export function createLocalBackend(): Backend {
       db.patterns.push(row);
       commit();
       return row;
+    },
+    async openBillingPortal() {
+      throw new Error("O portal de assinatura do Stripe funciona com o Supabase ligado (fora do modo demonstração).");
     },
     async updatePattern(id, patch) {
       const p = db.patterns.find((x) => x.id === id);

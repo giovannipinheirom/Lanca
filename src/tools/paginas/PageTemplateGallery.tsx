@@ -55,7 +55,7 @@ export function PageTemplateGallery({ goTo, setPick }: ToolViewProps) {
             <button
               key={c}
               onClick={() => setCategory(c)}
-              className={cn("rounded-full border px-3 py-1 text-sm", category === c ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}
+              className={cn("rounded-[2px] border px-3 py-1 text-sm", category === c ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}
             >
               {c}
             </button>
@@ -72,7 +72,7 @@ export function PageTemplateGallery({ goTo, setPick }: ToolViewProps) {
               <button onClick={() => setPreview(t)} className="relative block w-full text-left" aria-label={`Ver ${t.name}`}>
                 <PageThumb html={htmls[t.id] ?? ""} className="aspect-[4/3] w-full" />
                 <span className="absolute inset-0 flex items-center justify-center bg-black/0 opacity-0 transition group-hover:bg-black/30 group-hover:opacity-100">
-                  <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-black"><Eye className="size-3.5" /> Ver prévia</span>
+                  <span className="flex items-center gap-1.5 rounded-[2px] bg-white px-3 py-1.5 text-xs font-semibold text-black"><Eye className="size-3.5" /> Ver prévia</span>
                 </span>
               </button>
               <div className="flex items-center gap-2 p-3">

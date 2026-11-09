@@ -80,7 +80,7 @@ export default function BrandingAdmin() {
       </Card>
 
       <div>
-        <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Prévia</p>
+        <p className="mb-2 text-xs text-muted font-mono">Prévia</p>
         <Card className="overflow-hidden">
           <div className="flex items-center gap-2.5 border-b border-line p-4">
             {b.logo_url ? <img src={b.logo_url} alt="" className="size-8 rounded-lg object-contain" /> : <div className="size-8 rounded-lg" style={{ background: `linear-gradient(90deg, ${b.primary_color}, ${b.accent_color})` }} />}

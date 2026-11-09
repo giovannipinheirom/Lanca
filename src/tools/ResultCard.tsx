@@ -58,11 +58,11 @@ export function ResultCard({ item, aspectClass, label, filePrefix, onOpen, onCha
           </button>
         )}
         {item.status === "running" && (
-          <div className="flex size-full flex-col items-center justify-center gap-2 bg-gradient-to-br from-primary/10 to-accent/10 text-xs text-muted">
+          <div className="flex size-full flex-col items-center justify-center gap-2 text-xs text-muted bg-surface-2">
             <Loader2 className="size-6 animate-spin text-primary" /> GERANDO...
           </div>
         )}
-        {item.status === "queued" && <div className="flex size-full items-center justify-center text-[11px] font-semibold tracking-wider text-muted/70">NA FILA</div>}
+        {item.status === "queued" && <div className="flex size-full items-center justify-center text-xs font-semibold tracking-wider text-muted/70">NA FILA</div>}
         {item.status === "error" && (
           <div className="flex size-full flex-col items-center justify-center gap-1 p-3 text-center text-xs text-danger">
             <AlertTriangle className="size-5" /> {item.error}
@@ -71,7 +71,7 @@ export function ResultCard({ item, aspectClass, label, filePrefix, onOpen, onCha
       </div>
       {item.status === "done" && g && (
         <div className="mt-2 flex flex-wrap items-center gap-1">
-          {label && <span className="mr-auto text-[11px] font-medium text-primary">{label}</span>}
+          {label && <span className="mr-auto text-xs font-medium text-primary">{label}</span>}
           <button onClick={() => downloadFile(g.file_url!, `${filePrefix}-${g.id.slice(0, 8)}.${ext(g.file_url!)}`)} className="flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-fg"><Download className="size-3.5" /> Baixar</button>
           <button onClick={toggleSave} className={cn("flex items-center gap-1 rounded-lg px-2 py-1 text-xs", g.saved ? "bg-primary/10 text-primary" : "text-muted hover:bg-surface-2 hover:text-fg")}>
             {g.saved ? <BookmarkCheck className="size-3.5" /> : <Bookmark className="size-3.5" />} {g.saved ? "Salvo" : "Salvar"}

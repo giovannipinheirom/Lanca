@@ -10,6 +10,7 @@ import { inputImageSrc } from "../../lib/images";
 import { GenerationError, type Influencer, type InputImage } from "../../lib/types";
 import { cn, errorMessage } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input, Spinner, Textarea } from "../../components/ui";
+import { ToolIntro } from "../../components/ToolIntro";
 import { ImageDrop } from "../../components/ImageDrop";
 import { LockCard } from "../../components/LockCard";
 import { InfluencerProfile } from "./InfluencerProfile";
@@ -31,7 +32,7 @@ function Steps({ step }: { step: number }) {
   const labels = ["Como criar?", "Identidade", "Aparência", "Revisão"];
   return (
     <div className="mb-6">
-      <p className="mb-2 text-[11px] font-semibold tracking-wider text-primary uppercase">Passo {step} de 4 — {labels[step - 1]}</p>
+      <p className="mb-2 text-xs text-primary font-mono">Passo {step} de 4 — {labels[step - 1]}</p>
       <div className="grid grid-cols-4 gap-1">{labels.map((l, i) => <span key={l} className={cn("h-1.5 rounded-full", i < step ? "bg-primary" : "bg-line")} />)}</div>
     </div>
   );
@@ -39,7 +40,7 @@ function Steps({ step }: { step: number }) {
 
 function BigCard({ icon, title, text, onClick, badge }: { icon: ReactNode; title: string; text: string; onClick: () => void; badge?: string }) {
   return (
-    <button onClick={onClick} className="relative rounded-2xl border border-line bg-surface p-5 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5">
+    <button onClick={onClick} className="relative rounded-2xl border border-line bg-surface p-5 text-left transition hover:border-primary/40">
       {badge && <Badge tone="brand" className="absolute top-4 right-4">{badge}</Badge>}
       <span className="flex size-11 items-center justify-center rounded-xl bg-primary/10 text-primary">{icon}</span>
       <p className="mt-4 font-display text-lg font-semibold">{title}</p>
@@ -218,7 +219,7 @@ export default function InfluencerCreate() {
               </div>
               <Field label="Nicho" className="md:col-span-2">
                 <div className="flex flex-wrap gap-1.5">
-                  {NICHES.map((n) => <button key={n} type="button" onClick={() => setNiche(n)} className={cn("rounded-full border px-3 py-1 text-sm", niche === n ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>{n}</button>)}
+                  {NICHES.map((n) => <button key={n} type="button" onClick={() => setNiche(n)} className={cn("rounded-[2px] border px-3 py-1 text-sm", niche === n ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>{n}</button>)}
                 </div>
               </Field>
               <Field label="Bio curta" className="md:col-span-2">
@@ -272,7 +273,7 @@ export default function InfluencerCreate() {
               </div>
               <Field label="Estilo da sessão">
                 <div className="flex flex-wrap gap-1.5">
-                  {PHOTO_STYLES.map((s) => <button key={s.id} type="button" onClick={() => setStyle(s.id)} className={cn("rounded-full border px-3 py-1 text-sm", style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
+                  {PHOTO_STYLES.map((s) => <button key={s.id} type="button" onClick={() => setStyle(s.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
                 </div>
               </Field>
               <Field label="Fotos iniciais">
@@ -322,15 +323,11 @@ export default function InfluencerCreate() {
 
   return (
     <div>
-      <div className="relative overflow-hidden rounded-3xl border border-line bg-surface px-6 py-12 text-center">
-        <div className="pointer-events-none absolute inset-0 bg-gradient-to-br from-pink-500/10 via-transparent to-primary/10" />
-        <div className="relative">
-          <Badge tone="brand">Novo · Powered by AI</Badge>
-          <h2 className="mt-4 font-display text-3xl font-bold tracking-tight md:text-5xl">Crie seu <span className="text-brand">Influencer IA</span></h2>
-          <p className="mx-auto mt-3 max-w-xl text-sm text-muted md:text-base">Gere 20+ fotos realistas de um avatar consistente. Use em criativos, carrosséis e vídeos.</p>
-          <Button variant="brand" size="lg" className="mt-6" onClick={() => { setStep(1); setView("wizard"); }}><Sparkles className="size-4" /> Criar novo influencer</Button>
-        </div>
-      </div>
+      <ToolIntro
+        title="Influencer IA"
+        text="Um avatar com o mesmo rosto em todas as fotos, para usar nos criativos, carrosséis e vídeos sem aparecer."
+        actions={<Button onClick={() => { setStep(1); setView("wizard"); }}><Sparkles className="size-4" /> Criar influencer</Button>}
+      />
       <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <BigCard icon={<Plus className="size-5" />} title="Criar do zero" text="Upload de referência ou descreva a aparência." onClick={() => { setStep(1); setView("wizard"); }} />
         <BigCard icon={<Users className="size-5" />} title="Meus influencers" text="Gerencie e use os seus avatares." badge={mine?.length ? String(mine.length) : undefined} onClick={() => setView("mine")} />

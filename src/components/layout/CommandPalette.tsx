@@ -138,6 +138,7 @@ export function CommandPalette({ open, onClose, onNewOffer }: { open: boolean; o
         <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-sm text-muted">
           <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navegar</span>
           <span className="flex items-center gap-1"><Kbd>Enter</Kbd> abrir</span>
+          <span className="ml-auto flex items-center gap-1"><Kbd>?</Kbd> todos os atalhos</span>
         </div>
       </div>
     </div>,

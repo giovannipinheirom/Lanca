@@ -68,13 +68,13 @@ export function CopyMastersModal({ open, onClose, onUse }: {
     >
       <div className="mb-4 flex items-center gap-3">
         <span className="flex size-10 items-center justify-center rounded-xl bg-primary/10 text-primary"><Users className="size-5" /></span>
-        <p className="text-[11px] font-semibold tracking-wider text-muted uppercase">Avatar Research + Comitê dos 5 Mestres criando do zero</p>
+        <p className="text-xs text-muted font-mono">Avatar Research + Comitê dos 5 Mestres criando do zero</p>
       </div>
 
       {!results ? (
         <div className="space-y-4">
           <label className="block space-y-1.5">
-            <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">Qual é o público para quem você tá escrevendo esse anúncio?</span>
+            <span className="text-xs text-muted font-mono">Qual é o público para quem você tá escrevendo esse anúncio?</span>
             <Textarea
               value={audience}
               onChange={(e) => setAudience(e.target.value)}
@@ -82,7 +82,7 @@ export function CopyMastersModal({ open, onClose, onUse }: {
             />
           </label>
           <label className="block space-y-1.5">
-            <span className="text-[11px] font-semibold tracking-wider text-muted uppercase">Quantas opções de criativos de alta conversão deseja gerar?</span>
+            <span className="text-xs text-muted font-mono">Quantas opções de criativos de alta conversão deseja gerar?</span>
             <Select value={count} onChange={(e) => setCount(Number(e.target.value))}>
               {[1, 2, 3, 4, 5, 6].map((n) => <option key={n} value={n}>{n} {n === 1 ? "opção" : "opções"}</option>)}
             </Select>

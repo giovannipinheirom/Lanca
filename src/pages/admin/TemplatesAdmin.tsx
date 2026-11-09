@@ -146,7 +146,7 @@ export default function TemplatesAdmin() {
               <Field label="Descrição curta" hint="Aparece no card. Ex.: ótimo para advogados e consultores."><Input value={editing.description} onChange={(e) => setEditing({ ...editing, description: e.target.value })} /></Field>
               {isPage ? (
                 <Field label="HTML do template" hint="Documento completo. Cada bloco do <body> vira uma seção do editor.">
-                  <Textarea className="min-h-32 font-mono text-[11px]" value={editing.html ?? ""} onChange={(e) => setEditing({ ...editing, html: e.target.value })} spellCheck={false} />
+                  <Textarea className="min-h-32 font-mono text-xs" value={editing.html ?? ""} onChange={(e) => setEditing({ ...editing, html: e.target.value })} spellCheck={false} />
                 </Field>
               ) : (
                 <Field label="Orientação para a IA (opcional)" hint="Ex.: manter o cofre aberto ao fundo e as notas voando.">

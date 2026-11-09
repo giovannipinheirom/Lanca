@@ -69,7 +69,7 @@ export function ImageDrop({ images, onChange, max = 1, keepPng, large, label, hi
           </span>
           {large && <span className="text-sm font-medium text-fg">{busy ? "Carregando..." : label ?? "Clique para carregar ou arraste"}</span>}
           {large && <span className="text-xs">{hint ?? "PNG, JPG ou WEBP até 10MB"}</span>}
-          {!large && busy && <span className="text-[10px]">...</span>}
+          {!large && busy && <span className="text-xs">...</span>}
         </button>
       )}
       <input ref={input} type="file" accept="image/png,image/jpeg,image/webp" multiple={max > 1} className="hidden" onChange={(e) => add(e.target.files)} />

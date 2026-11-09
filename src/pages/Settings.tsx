@@ -8,7 +8,7 @@ import { TOOL_META } from "../lib/catalog";
 import { toolCreditsLine, toolPrice } from "../lib/offers";
 import type { ApiKeyInfo, LedgerEntry, Provider } from "../lib/types";
 import { checkoutLink, cn, errorMessage, formatDate, formatDateTime, formatMoney } from "../lib/utils";
-import { Badge, Button, Card, Field, Input, PageHeader, Tabs } from "../components/ui";
+import { Badge, Button, Card, Field, Input, Odometer, PageHeader, Tabs } from "../components/ui";
 
 type Tab = "perfil" | "plano" | "api" | "aparencia";
 
@@ -54,9 +54,19 @@ function PlanTab() {
     <div className="space-y-6">
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="p-5">
-          <p className="text-xs font-semibold tracking-wider text-muted uppercase">Plano atual</p>
+          <p className="text-xs text-muted font-mono">Plano atual</p>
           <p className="mt-1 font-display text-2xl font-bold">{plan?.name ?? "Teste"}</p>
           <p className="mt-1 text-sm text-muted">{plan?.description}</p>
+          {profile?.plan_paid_until && (
+            <p className="mt-2 font-mono text-xs text-muted">Pago até {formatDate(profile.plan_paid_until)} · os créditos são repostos a cada 30 dias</p>
+          )}
+          {profile?.stripe_customer_id && (
+            <Button size="sm" variant="outline" className="mt-3" onClick={async () => {
+              try { window.location.href = await backend.openBillingPortal(window.location.href); } catch (e) { toast.error(errorMessage(e)); }
+            }}>
+              Cartão, faturas e cancelamento
+            </Button>
+          )}
           {ownTools.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-muted">Ferramentas avulsas:</span>
@@ -65,7 +75,7 @@ function PlanTab() {
           )}
         </Card>
         <Card className="p-5">
-          <p className="text-xs font-semibold tracking-wider text-muted uppercase">Créditos</p>
+          <p className="text-xs text-muted font-mono">Créditos</p>
           {plan?.byok ? (
             <>
               <p className="mt-1 font-display text-2xl font-bold">Ilimitado</p>
@@ -73,7 +83,7 @@ function PlanTab() {
             </>
           ) : (
             <>
-              <p className="mt-1 flex items-center gap-2 font-display text-2xl font-bold"><Coins className="size-5 text-warning" /> {profile?.credits.toLocaleString("pt-BR")}</p>
+              <p className="mt-1 font-mono text-3xl tabular"><Odometer value={profile?.credits ?? 0} /></p>
               <p className="mt-1 text-sm text-muted">Cada uso de IA consome créditos (o custo aparece na tela de cada ferramenta). Os créditos do mês são repostos na renovação.</p>
               {packs.length > 0 && (
                 <Button size="sm" variant="soft" className="mt-3" onClick={() => document.getElementById("recarga")?.scrollIntoView({ behavior: "smooth" })}>
@@ -90,10 +100,10 @@ function PlanTab() {
           <h2 className="mb-3 font-display text-lg font-bold">Recarregar créditos</h2>
           <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
             {packs.map((c) => (
-              <Card key={c.id} className={cn("relative flex flex-col p-5", c.highlight && "border-primary shadow-lg shadow-primary/10")}>
+              <Card key={c.id} className={cn("relative flex flex-col p-5", c.highlight && "border-primary")}>
                 {c.highlight && <Badge tone="brand" className="absolute top-4 right-4">Mais vendido</Badge>}
                 <p className="font-display font-semibold">{c.name}</p>
-                <p className="mt-2 flex items-center gap-2 font-display text-2xl font-bold"><Coins className="size-5 text-warning" /> {c.credits.toLocaleString("pt-BR")}</p>
+                <p className="mt-2 font-mono text-2xl tabular">{c.credits.toLocaleString("pt-BR")} <span className="text-base text-muted">créditos</span></p>
                 <p className="mt-1 flex-1 text-sm text-muted">{formatMoney(c.price_cents)} · pagamento único, os créditos não expiram</p>
                 <a href={checkoutLink(c.checkout_url!, profile, "recarga")} target="_blank" rel="noreferrer" className="mt-4">
                   <Button variant={c.highlight ? "brand" : "outline"} className="w-full">Comprar <ExternalLink className="size-4" /></Button>
@@ -111,17 +121,20 @@ function PlanTab() {
             {sellable.map((p) => {
               const current = p.id === plan?.id;
               return (
-                <Card key={p.id} className={cn("relative flex flex-col p-6", p.highlight && "border-primary shadow-lg shadow-primary/10")}>
+                <Card key={p.id} className={cn("relative flex flex-col p-6", p.highlight && "border-primary")}>
                   {p.highlight && <Badge tone="brand" className="absolute top-4 right-4">Mais popular</Badge>}
                   <p className="font-display text-lg font-bold">{p.name}</p>
                   <p className="mt-1 text-sm text-muted">{p.description}</p>
-                  <p className="mt-4 font-display text-3xl font-bold">{formatMoney(p.price_cents)}<span className="text-sm font-normal text-muted">/mês</span></p>
+                  <p className="mt-4 font-mono text-3xl tabular">{formatMoney(p.price_cents)}<span className="text-base text-muted">/mês</span></p>
                   <ul className="mt-4 flex-1 space-y-2 text-sm">
-                    <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> {p.tools.length >= live.length ? `Todas as ${live.length} ferramentas` : `${p.tools.length} ferramentas`} liberadas</li>
+                    {(() => { const n = live.filter((t) => p.tools.includes(t.id)).length; return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> {n >= live.length ? `As ${live.length} ferramentas` : `${n} ${n === 1 ? "ferramenta" : "ferramentas"}`}</li>; })()}
+                    {(p.tools as string[]).includes("analise") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Fluxo da oferta com análise e modelagem por IA</li>}
+                    {(p.tools as string[]).includes("consultor") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Consultor (continuar, matar ou escalar) e aprendizados</li>}
+                    {p.radar && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Radar de ofertas inteiro, atualizado 2x por semana</li>}
                     {p.byok ? (
-                      <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> Uso ilimitado com sua chave de API</li>
+                      <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Uso ilimitado com sua chave de API</li>
                     ) : (
-                      <li className="flex gap-2"><Check className="size-4 shrink-0 text-success" /> Sem precisar de API: {p.monthly_credits.toLocaleString("pt-BR")} créditos/mês</li>
+                      <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Sem precisar de API: {p.monthly_credits.toLocaleString("pt-BR")} créditos/mês</li>
                     )}
                   </ul>
                   {current ? (
@@ -152,14 +165,14 @@ function PlanTab() {
               return (
                 <Card key={t.id} className="flex flex-col p-5">
                   <div className="flex items-center gap-3">
-                    <span className="flex size-9 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: meta.color }}><Icon className="size-4" /></span>
+                    <Icon className="size-6 shrink-0" />
                     <div className="min-w-0">
                       <p className="font-display font-semibold">{t.name}</p>
                       <p className="text-xs text-muted">{toolPrice(t)}</p>
                     </div>
                   </div>
                   <p className="mt-3 flex-1 text-sm text-muted">{t.pitch || t.description}</p>
-                  {credits && <p className="mt-2 flex items-center gap-1.5 text-xs"><Coins className="size-3.5 text-warning" /> {credits}</p>}
+                  {credits && <p className="mt-2 flex items-center gap-1.5 text-xs"><Coins className="size-3.5 text-muted" /> {credits}</p>}
                   <div className="mt-4 flex gap-2">
                     <a href={checkoutLink(t.checkout_url!, profile, "loja")} target="_blank" rel="noreferrer" className="flex-1">
                       <Button size="sm" className="w-full">Liberar <ExternalLink className="size-3.5" /></Button>

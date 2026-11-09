@@ -25,7 +25,7 @@ const QUICK_FIXES = ["Mais agressivo", "Mais curta", "Mais emocional", "CTA mais
 function StepBar({ step, maxStep, onGo }: { step: number; maxStep: number; onGo: (n: number) => void }) {
   return (
     <div className="mb-6">
-      <div className="mb-2 flex items-center justify-between text-[11px] font-semibold tracking-wider uppercase">
+      <div className="mb-2 flex items-center justify-between text-xs font-mono">
         <span className="text-primary">Configuração — Passo {step} de 6</span>
         <span className="text-muted">{STEP_TITLES[step - 1]}</span>
       </div>
@@ -50,7 +50,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className={cn("rounded-full border px-3.5 py-1.5 text-sm transition", active ? "border-primary bg-primary text-white" : "border-line bg-surface text-muted hover:text-fg")}
+      className={cn("rounded-[2px] border px-3.5 py-1.5 text-sm transition", active ? "border-primary bg-primary text-white" : "border-line bg-surface text-muted hover:text-fg")}
     >
       {children}
     </button>
@@ -60,7 +60,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
 function Heading({ title, text }: { title: string; text?: string }) {
   return (
     <div className="mb-5">
-      <h2 className="font-display text-2xl font-bold tracking-tight">{title}</h2>
+      <h2 className="font-display text-2xl font-bold">{title}</h2>
       {text && <p className="mt-1 text-sm text-muted">{text}</p>}
     </div>
   );
@@ -206,8 +206,7 @@ export default function CopiesCreate() {
               <button
                 key={t.id}
                 onClick={() => { setBrief((b) => ({ ...b, type: t.id, media: t.media?.[0]?.id ?? "" })); go(2); }}
-                className={cn(
-                  "flex items-start gap-3 rounded-2xl border p-4 text-left transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-lg hover:shadow-primary/5",
+                className={cn("flex items-start gap-3 rounded-2xl border p-4 text-left transition hover:border-primary/40",
                   brief.type === t.id ? "border-primary bg-primary/5" : "border-line bg-surface",
                 )}
               >
@@ -233,22 +232,22 @@ export default function CopiesCreate() {
         <Heading title="Como você quer essa copy?" text={`${type?.label ?? ""}: escolha o jeito de falar com o seu público.`} />
         <Card className="space-y-6 p-6">
           <div>
-            <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Tom da escrita</p>
+            <p className="mb-2 text-xs text-muted font-mono">Tom da escrita</p>
             <div className="flex flex-wrap gap-2">{TONES.map((t) => <Chip key={t.id} active={brief.tone === t.id} onClick={() => set("tone", t.id)}>{t.label}</Chip>)}</div>
           </div>
           <div>
-            <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Tamanho</p>
+            <p className="mb-2 text-xs text-muted font-mono">Tamanho</p>
             <div className="flex flex-wrap gap-2">{SIZES.map((s) => <Chip key={s.id} active={brief.size === s.id} onClick={() => set("size", s.id)}>{s.label}</Chip>)}</div>
             <p className="mt-2 text-xs text-muted">O tamanho se adapta ao tipo de peça escolhido: Curta = versão enxuta, Média = equilibrada, Longa = completa.</p>
           </div>
           {type?.media && (
             <div>
-              <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Mídia</p>
+              <p className="mb-2 text-xs text-muted font-mono">Mídia</p>
               <div className="flex flex-wrap gap-2">{type.media.map((m) => <Chip key={m.id} active={brief.media === m.id} onClick={() => set("media", m.id)}>{m.label}</Chip>)}</div>
             </div>
           )}
           <div>
-            <p className="mb-2 text-[11px] font-semibold tracking-wider text-muted uppercase">Tipo de abordagem</p>
+            <p className="mb-2 text-xs text-muted font-mono">Tipo de abordagem</p>
             <div className="grid gap-3 sm:grid-cols-2">
               {APPROACHES.map((a) => {
                 const Icon = a.icon;
@@ -362,7 +361,7 @@ export default function CopiesCreate() {
             <p className="mt-4 font-display text-xl font-bold">A Matriz está trabalhando.</p>
             <p className="mt-1 text-sm text-muted">Sua estratégia está sendo montada antes de virar copy.</p>
             <p className="mt-6 flex items-center gap-2 text-sm"><Spinner className="size-4 text-primary" /> Encontrando os melhores ângulos para essa copy...</p>
-            <p className="mt-1 text-[11px] font-semibold tracking-wider text-primary uppercase">No estilo de {writer?.name}</p>
+            <p className="mt-1 text-xs text-primary font-mono">No estilo de {writer?.name}</p>
           </Card>
         ) : writing ? (
           <Card className="flex flex-col items-center px-6 py-16 text-center">
@@ -370,7 +369,7 @@ export default function CopiesCreate() {
             <p className="mt-4 font-display text-xl font-bold">Escrevendo sua copy...</p>
             <p className="mt-1 text-sm text-muted">Versão principal, variações A/B e checklist de qualidade.</p>
             <p className="mt-6 flex items-center gap-2 text-sm"><Spinner className="size-4 text-primary" /> Ângulo: {selected !== null ? angles[selected]?.title : ""}</p>
-            <p className="mt-1 text-[11px] font-semibold tracking-wider text-primary uppercase">No estilo de {writer?.name}</p>
+            <p className="mt-1 text-xs text-primary font-mono">No estilo de {writer?.name}</p>
           </Card>
         ) : angles.length === 0 ? (
           <Card className="flex flex-col items-center px-6 py-14 text-center">
@@ -410,7 +409,7 @@ export default function CopiesCreate() {
             <Badge>{result.copywriter ?? writer?.name}</Badge>
             {result.angle && <Badge tone="success">{result.angle.title}</Badge>}
           </div>
-          <h2 className="font-display text-2xl font-bold tracking-tight">{gen.title || "Sua copy"}</h2>
+          <h2 className="font-display text-2xl font-bold">{gen.title || "Sua copy"}</h2>
           {versions.length > 1 && (
             <div className="mt-2 flex items-center gap-1 text-xs text-muted">
               <button className="rounded p-0.5 hover:bg-surface-2 disabled:opacity-40" disabled={current === 0} onClick={() => setCurrent(current - 1)} aria-label="Versão anterior"><ChevronLeft className="size-4" /></button>
@@ -439,7 +438,7 @@ export default function CopiesCreate() {
             <Textarea className="min-h-20" placeholder="Ex.: mais agressivo, troque o CTA para WhatsApp, abra com uma pergunta..." value={feedback} onChange={(e) => setFeedback(e.target.value)} />
             <div className="flex flex-wrap gap-1.5">
               {QUICK_FIXES.map((q) => (
-                <button key={q} onClick={() => setFeedback(q)} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted hover:bg-primary/10 hover:text-primary">{q}</button>
+                <button key={q} onClick={() => setFeedback(q)} className="rounded-[2px] bg-surface-2 px-2.5 py-1 text-xs text-muted hover:bg-primary/10 hover:text-primary">{q}</button>
               ))}
             </div>
             <Button

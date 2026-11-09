@@ -30,7 +30,7 @@ export function MarginTable({ credits, priceCents, only, title }: { credits: num
       <div className="overflow-x-auto">
         <table className="w-full min-w-[480px] text-xs">
           <thead>
-            <tr className="text-left text-[10px] tracking-wider text-muted uppercase">
+            <tr className="text-left text-xs text-muted font-mono">
               <th className="px-3 py-2 font-semibold">Se usar tudo em</th>
               <th className="px-3 py-2 font-semibold">Dá para gerar</th>
               <th className="px-3 py-2 font-semibold">Custo de API</th>
@@ -82,7 +82,7 @@ export function CostOverview() {
       <div className="mt-4 overflow-x-auto">
         <table className="w-full min-w-[560px] text-xs">
           <thead>
-            <tr className="text-left text-[10px] tracking-wider text-muted uppercase">
+            <tr className="text-left text-xs text-muted font-mono">
               <th className="px-2 py-2 font-semibold">Ferramenta</th>
               <th className="px-2 py-2 font-semibold">Cada uso</th>
               <th className="px-2 py-2 font-semibold">Custo de API</th>
