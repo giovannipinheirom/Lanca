@@ -79,9 +79,11 @@ export interface RadarBoardProps {
   onToggle: (key: string) => void;
   onFocus: (key: string | null) => void;
   onBase: (o: RadarOffer) => void;
+  /** Mostra Modelar e Biblioteca sem precisar de foco ou mouse (vídeo da landing). */
+  revealActions?: boolean;
 }
 
-export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase }: RadarBoardProps) {
+export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase, revealActions }: RadarBoardProps) {
   const max = Math.max(1, ...offers.map((o) => o.anuncios_ativos));
   const byKey = new Map(series.lines.map((l) => [l.key, l.points]));
 
@@ -157,8 +159,8 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                       {facts.map((f, k) => <span key={k} className="whitespace-nowrap">{k > 0 && <span aria-hidden="true" className="mr-1.5 text-line-strong">·</span>}{f}</span>)}
                     </p>
                   )}
-                  <div className="flex items-center gap-3 transition-opacity duration-150 lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100">
-                    <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => onBase(o)}>Modelar</Button>
+                  <div className={cn("flex items-center gap-3 transition-opacity duration-150", !revealActions && "lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100")}>
+                    <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => onBase(o)} data-film-target={i === 0 ? "modelar" : undefined}>Modelar</Button>
                     <a href={o.link_ad_library} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-muted hover:text-fg">
                       Biblioteca <ArrowUpRight className="size-3.5" /><span className="sr-only">(abre em nova aba)</span>
                     </a>

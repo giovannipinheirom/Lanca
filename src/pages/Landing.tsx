@@ -10,6 +10,8 @@ import { cn, embedUrl, formatMoney } from "../lib/utils";
 import { useReducedMotion } from "../styles/motion";
 import { Spinner } from "../components/ui";
 import { BrandMark } from "../components/Logo";
+import { ProductFilm } from "../components/landing/ProductFilm";
+import { OfferCalculator } from "../components/landing/OfferCalculator";
 
 // Landing de vendas (/oferta, plano seção 12.3 e 13.1). Abre sem login, sempre no tema grafite.
 // O 3D (a lança que se abre nas 9 ferramentas) vem num pedaço separado e só depois da primeira pintura: o maior
@@ -190,6 +192,8 @@ export default function Landing() {
             <span className="font-display text-lg font-bold">{branding.app_name}</span>
           </div>
           <nav className="flex items-center gap-1 text-sm">
+            <a href="#demo" className="hidden px-3 py-2 text-[#9b978d] hover:text-[#f1efe9] sm:block">Ver funcionando</a>
+            <a href="#calculadora" className="hidden px-3 py-2 text-[#9b978d] hover:text-[#f1efe9] md:block">Calculadora</a>
             <a href="#metodo" className="hidden px-3 py-2 text-[#9b978d] hover:text-[#f1efe9] sm:block">Método</a>
             <a href="#planos" className="hidden px-3 py-2 text-[#9b978d] hover:text-[#f1efe9] sm:block">Planos</a>
             <Link to="/login" className="px-3 py-2 text-[#9b978d] hover:text-[#f1efe9]">Entrar</Link>
@@ -223,6 +227,15 @@ export default function Landing() {
         </section>
       </div>
 
+      {/* O sistema funcionando: vídeo feito em código com os componentes reais do app (não é MP4) */}
+      <section id="demo" aria-label="O Lança funcionando" className="scroll-mt-14 border-t border-[#2a2a26]">
+        <div className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+          <p className="font-mono text-xs text-[#9b978d] uppercase">O sistema funcionando</p>
+          <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-4xl">Do radar à decisão, na tela de verdade</h2>
+          <div className="mt-10"><ProductFilm reduced={reduced} /></div>
+        </div>
+      </section>
+
       {c.vsl || isAdmin ? (
         <section className="mx-auto max-w-6xl px-4 py-16 sm:px-6">
           <VslPlayer vsl={c.vsl} vertical={c.vsl_vertical} isAdmin={isAdmin} />
@@ -231,6 +244,16 @@ export default function Landing() {
 
       {show && (
         <>
+          {/* Calculadora aberta: a promessa da headline virando número, sem cadastro */}
+          <section id="calculadora" className="scroll-mt-14 border-t border-[#2a2a26]">
+            <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <p className="font-mono text-xs text-[#9b978d] uppercase">Calculadora aberta · sem cadastro</p>
+              <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">Quanto você pode pagar por venda antes de perder dinheiro</h2>
+              <p className="mt-4 max-w-2xl text-lg text-[#9b978d]">O ROAS do Gerenciador é bruto. Coloque o preço, o bump e a plataforma e veja o CPA que empata depois das taxas.</p>
+              <div className="mt-10"><OfferCalculator ctaHref={ctaHref(c.cta_url)} ctaLabel={c.cta_label} /></div>
+            </div>
+          </section>
+
           {/* Dor: lista numerada, sem ícones decorativos */}
           <section className="border-t border-[#2a2a26]">
             <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">

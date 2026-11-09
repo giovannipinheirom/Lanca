@@ -1043,3 +1043,11 @@ novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Rote
   nova, sumiu, em teste, 1ª leitura), histórico, medidor de marcas (`meterFill`) e fatos só quando existem; o
   laranja acende só em "subindo" e "nova"; ações (Modelar, Biblioteca) aparecem no foco ou ao passar o mouse; o
   gráfico só aparece a partir da 2ª mineração; próxima leitura prevista (`nextMiningDate`, segunda e quinta).
+- Branch `fase-d4-landing-video`: landing com (1) **vídeo em código** logo abaixo da hero (`components/landing/
+  ProductFilm.tsx`): a tela do app montada com os componentes reais (RadarBoard, PhaseRail, Button) e o mesmo
+  cálculo de economia, animada com Motion numa linha do tempo de 23 s em 4 capítulos (radar → modelagem → economia
+  → decisão), cursor que clica, legenda sincronizada, pausa fora da tela, sem autoplay com "menos movimento"; radar
+  com dados reais de 08/11, oferta e vendas de exemplo (avisado na tela); (2) **calculadora aberta** sem cadastro
+  (`OfferCalculator`, `landingCalc.ts` com testes): preço, bump, upsell, plataforma e imposto → CPA máximo, ROAS de
+  empate e quanto bump e upsell somam. Taxas Hotmart 9,9% + R$ 2,49 e Kiwify 8,99% + R$ 2,49 (out/2026, terceiros).
+  Pendência: `ECON_DEFAULTS.taxa_fixa` ainda é R$ 1,00 (tabela antiga da Hotmart) no app e no consultor.
