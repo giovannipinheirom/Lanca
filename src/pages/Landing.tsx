@@ -225,10 +225,10 @@ export default function Landing() {
 
       {show && (
         <>
-          {/* Dois blocos lado a lado: Criativos e Páginas, com peças reais da plataforma */}
+          {/* Blocos estilo Notion: Criativos e Páginas lado a lado, Edição de vídeo embaixo, com peças reais da plataforma */}
           <section className="border-t border-line">
             <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-              <h2 className="max-w-3xl font-display text-[2.1rem] leading-tight font-bold sm:text-4xl md:text-6xl">Do criativo à página, sem sair do {branding.app_name}.</h2>
+              <h2 className="max-w-3xl font-display text-[2.1rem] leading-tight font-bold sm:text-4xl md:text-6xl">Do criativo ao vídeo e à página, sem sair do {branding.app_name}.</h2>
               <div className="mt-12"><FeatureDuo reduced={reduced} appName={branding.app_name} /></div>
             </Reveal>
           </section>
