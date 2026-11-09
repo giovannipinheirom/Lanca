@@ -28,12 +28,14 @@ export const TOOL_META: Record<ToolId, ToolMeta> = {
   influencer: { id: "influencer", menuLabel: "Influencer IA", path: "/influencer", icon: TOOL_ICONS.influencer, color: NEUTRAL, modelKind: "image", phase: 7, onDashboard: true },
   fotos: { id: "fotos", menuLabel: "Fotos Pro", path: "/fotos", icon: TOOL_ICONS.fotos, color: NEUTRAL, modelKind: "image", phase: 3, onDashboard: false },
   slides: { id: "slides", menuLabel: "Slides", path: "/slides", icon: TOOL_ICONS.slides, color: NEUTRAL, modelKind: "text", phase: 8, onDashboard: true },
+  // Editor de Vídeo (09/11/2026): roda no navegador, sem IA e sem créditos
+  editor: { id: "editor", menuLabel: "Editor de Vídeo", path: "/editor", icon: TOOL_ICONS.editor, color: NEUTRAL, modelKind: "video", phase: 9, onDashboard: true, badge: "NOVO" },
 };
 
 // Ordem do menu "Estúdio IA" (igual ao original)
-export const MENU_ORDER: ToolId[] = ["criativos", "carrosseis", "videos", "thumbnails", "paginas", "copies", "influencer", "fotos", "slides"];
+export const MENU_ORDER: ToolId[] = ["criativos", "carrosseis", "videos", "editor", "thumbnails", "paginas", "copies", "influencer", "fotos", "slides"];
 // Ordem da grade "O que você quer criar hoje?"
-export const DASHBOARD_ORDER: ToolId[] = ["criativos", "carrosseis", "videos", "thumbnails", "influencer", "copies", "paginas", "slides"];
+export const DASHBOARD_ORDER: ToolId[] = ["criativos", "carrosseis", "videos", "editor", "thumbnails", "influencer", "copies", "paginas", "slides"];
 
 // Provedor que atende o modelo (mesma regra do servidor: gpt-* é OpenAI, o resto é Google)
 export const modelProvider = (id: string): "openai" | "google" => (id.startsWith("gpt") ? "openai" : "google");

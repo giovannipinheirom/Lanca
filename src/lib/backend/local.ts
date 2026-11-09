@@ -111,7 +111,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 12,
+    seedVersion: 13,
   };
 }
 
@@ -221,6 +221,13 @@ function load(): DemoDb {
         return { ...p, tools: [...new Set([...p.tools, ...extra])] as Plan["tools"] };
       });
       db.seedVersion = 12;
+    }
+    // Editor de Vídeo (migração 0022): a ferramenta nova e o acesso nos planos pagos
+    if ((db.seedVersion ?? 0) < 13) {
+      const editor = seedTools.find((t) => t.id === "editor")!;
+      if (!db.tools.some((t) => t.id === "editor")) db.tools.push(editor);
+      db.plans = db.plans.map((p) => (p.id !== "free" && p.tools.includes("criativos") && !p.tools.includes("editor") ? { ...p, tools: [...p.tools, "editor"] as Plan["tools"] } : p));
+      db.seedVersion = 13;
     }
     return db;
   } catch {

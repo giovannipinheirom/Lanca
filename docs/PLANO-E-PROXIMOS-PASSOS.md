@@ -1068,3 +1068,18 @@ novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Rote
   (`FeatureDuo`: criativo real + o modelo real de página Jardinagem rolando); **carrossel infinito** com 7 criativos
   reais gerados na plataforma (`public/landing/criativos`). Duas imagens enviadas (Einstein e o menino de "Esqueceram
   de Mim") ficaram de fora por direito de imagem.
+
+### 09/11/2026 — Editor de Vídeo (10ª ferramenta), branch `fase-f8-editor`
+- Editor no estilo CapCut, enxuto, para os criativos (`src/tools/editor/`): roda inteiro no navegador, sem IA e sem
+  créditos. Linha do tempo com faixas de texto (linhas automáticas quando se sobrepõem), vídeo (trechos em sequência)
+  e áudio; arrastar, aparar pelas bordas, dividir (S), excluir, encaixe nos vizinhos e no cursor, zoom; desfazer e
+  refazer; velocidade 0,5–2x, volume, preencher/caber, zoom, 6 filtros, entrada (corte, fade, zoom) e Ken Burns em
+  imagem; textos em 4 estilos de anúncio (Título, Legenda, Destaque, Chamada) com 4 animações, arrastáveis na prévia;
+  música com entrada e saída suaves; formatos 9:16, 4:5, 1:1 e 16:9; mídia do computador (arrastar e soltar) ou da
+  Biblioteca (vídeos e criativos gerados). Exporta em tempo real (canvas + WebAudio + MediaRecorder): MP4 quando o
+  navegador grava MP4, senão WebM, com lado maior de 1280 px.
+- Modelo da linha do tempo em funções puras com 12 testes (`model.test.ts`).
+- Migração **0022_editor.sql** (ferramenta `editor`, custo 0, nos planos pagos, fora do Teste) e testes SQL. **Ainda
+  não aplicada em produção.** Demonstração: seedVersion 13.
+- Pendências: salvar o vídeo exportado na Biblioteca (hoje só baixa), legenda automática pela fala (precisa de IA no
+  servidor), transição cruzada entre trechos, guardar o projeto para continuar depois.

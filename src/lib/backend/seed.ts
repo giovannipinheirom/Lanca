@@ -4,7 +4,7 @@ import type { Branding, CreditPack, Plan, Tool, ToolId } from "../types";
 // funil por ferramenta da 0009; 1 crédito por uso, R$ 29 e plano Teste da 0011;
 // vídeo a 8 créditos da 0013)
 
-const ALL_TOOLS: ToolId[] = ["criativos", "carrosseis", "videos", "thumbnails", "paginas", "copies", "influencer", "fotos", "slides"];
+const ALL_TOOLS: ToolId[] = ["criativos", "carrosseis", "videos", "thumbnails", "paginas", "copies", "influencer", "fotos", "slides", "editor"];
 
 const tool = (id: ToolId, name: string, description: string, credit_cost: number, free_trials: number, sort: number, pitch: string): Tool => ({
   id, name, description, credit_cost, free_trials, sort, pitch, extra_credit_cost: 1,
@@ -22,6 +22,8 @@ export const seedTools: Tool[] = [
   tool("influencer", "Influencer IA", "Avatares que geram conteúdo realista", 1, 1, 7, "Um influencer virtual consistente, que posa com o seu produto em qualquer cenário."),
   tool("fotos", "Fotos Pro", "Fotos profissionais mantendo sua identidade", 1, 1, 8, "Fotos profissionais suas em dezenas de estilos, sem estúdio e sem fotógrafo."),
   tool("slides", "Slides", "Apresentações que impressionam", 1, 1, 9, "Apresentações bonitas a partir de um tema, com exportação em PDF."),
+  // Migração 0022: roda no navegador, sem IA, não custa crédito
+  { ...tool("editor", "Editor de Vídeo", "Corte, textos e música nos seus criativos", 0, 0, 10, "Edite seus criativos em vídeo no navegador: corte, junte, coloque textos e música e exporte pronto para anunciar."), extra_credit_cost: 0, price_cents: null, included_credits: 0 },
 ];
 
 export const seedPlans: Plan[] = [

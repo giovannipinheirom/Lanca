@@ -284,9 +284,57 @@ function Fotos({ t }: { t: number }) {
   );
 }
 
+// Editor de Vídeo: prévia com um criativo real, o texto entrando, e a linha do tempo com o cursor andando e um corte
+function Editor({ t }: { t: number }) {
+  const Icon = TOOL_META.editor.icon;
+  const head = (t / PERIOD) * 100; // posição do cursor em %
+  const cut = t > 3.6; // o trecho é dividido no meio do ciclo
+  const textOn = t > 1.2;
+  return (
+    <div className="flex h-full flex-col bg-bg text-fg">
+      <div className="flex h-10 items-center gap-2 border-b border-line px-4">
+        <Icon className="size-4" />
+        <span className="text-sm font-semibold">{TOOL_META.editor.menuLabel}</span>
+        <span className="ml-3 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px]">9:16</span>
+        <span className="ml-auto rounded-full bg-fg px-3 py-1 text-[11px] font-semibold text-bg">Exportar vídeo</span>
+      </div>
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-[#0e0e0c] py-2.5">
+        <div className="relative aspect-[9/16] h-full overflow-hidden rounded-[8px]">
+          <img src={`${IMG}${t < 4.3 ? "vida-saudavel" : "protetor-solar"}.jpg`} alt="" className="h-full w-full object-cover" />
+          {textOn && (
+            <motion.span key={t < 4.3 ? "a" : "b"} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.35 }}
+              className="absolute inset-x-2 top-[18%] text-center font-display text-[15px] leading-tight font-extrabold text-white [text-shadow:0_0_3px_#000,0_0_3px_#000]">
+              {t < 4.3 ? "SEU 2027 PRONTO" : "TOQUE EM SAIBA MAIS"}
+            </motion.span>
+          )}
+        </div>
+      </div>
+      <div className="relative space-y-1 border-t border-line px-3 py-2">
+        {[
+          { label: "Texto", items: [[18, 38, "SEU 2027 PRONTO"], [52, 40, "TOQUE EM SAIBA MAIS"]] },
+          { label: "Vídeo", items: cut ? [[0, 49, ""], [49.5, 49.5, ""]] : [[0, 99, ""]] },
+          { label: "Áudio", items: [[0, 99, "trilha.mp3"]] },
+        ].map((row) => (
+          <div key={row.label} className="flex h-6 items-center gap-2">
+            <span className="w-9 shrink-0 text-[9px] text-muted">{row.label}</span>
+            <div className="relative h-full flex-1">
+              {row.items.map(([l, w, name], i) => (
+                <span key={i} className={cn("absolute inset-y-0.5 truncate rounded-[5px] border px-1.5 text-[8px] leading-[18px]", row.label === "Vídeo" ? "border-fg/20 bg-fg/80" : "border-line-strong bg-surface")}
+                  style={{ left: `${l}%`, width: `${w}%` }}>{name}</span>
+              ))}
+            </div>
+          </div>
+        ))}
+        <span className="pointer-events-none absolute top-1 bottom-1 w-[1.5px] bg-fg" style={{ left: `calc(2.75rem + 0.75rem + (100% - 4.25rem) * ${head / 100})` }} />
+        {t > 3.5 && t < 4.1 && <span className="absolute top-1 right-3 rounded-full bg-fg px-1.5 py-0.5 font-mono text-[9px] text-bg">S · dividir</span>}
+      </div>
+    </div>
+  );
+}
+
 const REELS: Record<ToolId, (p: { t: number }) => ReactNode> = {
   criativos: Criativos, carrosseis: (p) => <Carrosseis {...p} />, videos: Videos, thumbnails: Thumbnails, paginas: Paginas,
-  copies: Copies, influencer: Influencer, fotos: Fotos, slides: (p) => <Carrosseis {...p} kind="slides" />,
+  copies: Copies, influencer: Influencer, fotos: Fotos, slides: (p) => <Carrosseis {...p} kind="slides" />, editor: Editor,
 };
 
 function Reel({ id, name, description, reduced }: { id: ToolId; name: string; description: string; reduced: boolean }) {

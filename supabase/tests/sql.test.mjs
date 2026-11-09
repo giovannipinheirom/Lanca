@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -95,7 +95,11 @@ ok(bas.price_cents === 3700 && !bas.byok && bas.monthly_credits === 30, "Básico
 ok(pre.price_cents === 11900 && pre.monthly_credits === 100, "Premium: R$ 119 com 100 créditos/mês");
 ok((await db.query("select name from plans where id = 'free'")).rows[0].name === "Teste", "plano Free virou Teste");
 const costs = (await db.query("select id, credit_cost, extra_credit_cost from tools")).rows;
-ok(costs.every((t) => (t.id === "videos" ? t.credit_cost === 8 : t.credit_cost === 1) && t.extra_credit_cost === 1), "uso de IA custa 1 crédito, vídeo custa 8 (0013)");
+ok(costs.filter((t) => t.id !== "editor").every((t) => (t.id === "videos" ? t.credit_cost === 8 : t.credit_cost === 1) && t.extra_credit_cost === 1), "uso de IA custa 1 crédito, vídeo custa 8 (0013)");
+const editor = costs.find((t) => t.id === "editor");
+ok(editor && editor.credit_cost === 0 && editor.extra_credit_cost === 0, "Editor de Vídeo roda no navegador e não custa crédito (0022)");
+const editorPlans = (await db.query("select id from plans where 'editor' = any(tools) order by id")).rows.map((r) => r.id);
+ok(!editorPlans.includes("free") && editorPlans.includes("basico") && editorPlans.includes("premium"), "Editor entra nos planos pagos, não no Teste (0022)");
 
 await db.query("select admin_set_plan($1, 'premium')", [USER]);
 let credits = (await db.query("select credits from profiles where id = $1", [USER])).rows[0].credits;

@@ -10,7 +10,8 @@ export type ToolId =
   | "copies"
   | "influencer"
   | "fotos"
-  | "slides";
+  | "slides"
+  | "editor";
 
 export interface Tool {
   id: ToolId;

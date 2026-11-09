@@ -13,6 +13,7 @@ import VideosCreate from "./videos/VideosCreate";
 import { CarouselTemplateGallery } from "./carrosseis/CarouselTemplateGallery";
 import type { ToolViewProps } from "./types";
 import { FotosGated, InfluencerGated } from "./gated";
+import EditorCreate from "./editor/EditorCreate";
 
 // Telas próprias de cada ferramenta. Ferramentas sem entrada aqui
 // mostram o aviso "em construção" da fase delas.
@@ -58,6 +59,12 @@ export const TOOL_VIEWS: Partial<Record<ToolId, {
     Create: CarrosseisCreate,
     Models: CarouselTemplateGallery,
     labels: { criar: "Meus carrosséis", modelos: "Templates" },
+    noLibrary: true,
+  },
+  // Editor de vídeo no navegador: uma tela só, sem modelos nem biblioteca própria
+  editor: {
+    Create: EditorCreate,
+    labels: { criar: "Editar" },
     noLibrary: true,
   },
   // Slides usam o mesmo motor dos carrosséis, em 16:9

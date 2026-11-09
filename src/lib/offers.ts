@@ -59,6 +59,7 @@ export const API_COST_USD: Record<ToolId, { use: number; unit: Unit; extra?: num
   carrosseis: { use: 0.02, unit: ["roteiro", "roteiros"], extra: 0.067, extraUnit: ["imagem no slide", "imagens nos slides"], note: "roteiro no Gemini Flash; imagem no Nano Banana 2" },
   slides: { use: 0.045, unit: ["roteiro", "roteiros"], extra: 0.067, extraUnit: ["imagem no slide", "imagens nos slides"], note: "roteiro no Gemini Flash; imagem no Nano Banana 2" },
   videos: { use: 0.8, unit: ["vídeo de 8 s", "vídeos de 8 s"], note: "Omni Flash 720p (1080p custa mais)" },
+  editor: { use: 0, unit: ["edição", "edições"], note: "roda no navegador, sem custo de API" },
 };
 
 export function apiCostBRL(id: ToolId, kind: "use" | "extra", a: CostAssumptions) {

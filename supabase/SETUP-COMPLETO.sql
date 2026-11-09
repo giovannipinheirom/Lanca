@@ -1,6 +1,6 @@
 -- SETUP COMPLETO DO BANCO (Fases 1 a 8)
 -- Cole tudo no SQL Editor do Supabase e clique em Run. Rode uma vez só, num projeto novo.
--- Gerado a partir de supabase/migrations/0001 a 0021. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
+-- Gerado a partir de supabase/migrations/0001 a 0022. Quem já rodou uma versão anterior: rode só os arquivos novos de supabase/migrations (0004, 0005...).
 
 -- ========== supabase/migrations/0001_base.sql ==========
 -- Fase 1: base da plataforma
@@ -1490,3 +1490,19 @@ end;
 $$;
 revoke execute on function public.renew_prepaid_plans() from public, anon, authenticated;
 grant execute on function public.renew_prepaid_plans() to service_role;
+
+-- ========== supabase/migrations/0022_editor.sql ==========
+-- Editor de Vídeo (09/11/2026): a 10ª ferramenta, um editor no estilo CapCut para os criativos.
+-- Roda inteiro no navegador (corta, junta, textos, música, exporta MP4/WebM): não chama IA nem servidor, então não
+-- custa crédito (credit_cost 0) e não passa por start_generation.
+insert into public.tools (id, name, description, credit_cost, extra_credit_cost, free_trials, price_cents, sort, included_credits, recurring, pitch)
+values (
+  'editor', 'Editor de Vídeo', 'Corte, textos e música nos seus criativos', 0, 0, 0, null, 10, 0, true,
+  'Edite seus criativos em vídeo no navegador: corte, junte, coloque textos e música e exporte pronto para anunciar.'
+)
+on conflict (id) do nothing;
+
+-- Entra em todos os planos pagos que já têm as ferramentas; o plano Teste fica de fora
+update public.plans
+set tools = array_append(tools, 'editor')
+where id <> 'free' and 'criativos' = any(tools) and not ('editor' = any(tools));

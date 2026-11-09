@@ -108,6 +108,15 @@ const Slides = (p: P) => (
   </Base>
 );
 
+// Editor de Vídeo: película com o cursor da linha do tempo
+const Editor = (p: P) => (
+  <Base {...p}>
+    <rect x="3" y="5" width="18" height="14" />
+    <path d="M3 9h18M3 15h18M7 5v4M11 5v4M15 5v4M19 5v4M7 15v4M11 15v4M15 15v4M19 15v4" />
+    <path d="M13 3v18" />
+  </Base>
+);
+
 export const TOOL_ICONS: Record<ToolId, (p: P) => React.JSX.Element> = {
   criativos: Criativos,
   carrosseis: Carrosseis,
@@ -118,4 +127,5 @@ export const TOOL_ICONS: Record<ToolId, (p: P) => React.JSX.Element> = {
   influencer: Influencer,
   fotos: Fotos,
   slides: Slides,
+  editor: Editor,
 };
