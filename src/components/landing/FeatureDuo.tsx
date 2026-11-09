@@ -13,14 +13,14 @@ const PAGE_H = 2600;
 function Card({ eyebrow, title, href, children }: { eyebrow: string; title: string; href: string; children: ReactNode }) {
   return (
     <article className="flex flex-col overflow-hidden rounded-3xl bg-surface-2/60 ring-1 ring-line">
-      <div className="flex items-start justify-between gap-4 px-6 pt-6 md:px-8 md:pt-8">
+      <div className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6 md:px-8 md:pt-8">
         <div>
           <p className="text-sm text-muted">{eyebrow}</p>
           <h3 className="mt-1.5 font-display text-xl font-bold md:text-2xl">{title}</h3>
         </div>
         <a href={href} aria-label={`Ver ${eyebrow}`} className="press inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-fg text-bg"><ArrowRight className="size-4" /></a>
       </div>
-      <div className="relative mt-8 flex-1 px-6 md:px-8">{children}</div>
+      <div className="relative mt-6 flex-1 px-4 sm:mt-8 sm:px-6 md:px-8">{children}</div>
     </article>
   );
 }
@@ -50,7 +50,7 @@ export function FeatureDuo({ reduced, appName }: { reduced: boolean; appName: st
   return (
     <div ref={ref} className="grid gap-6 lg:grid-cols-2">
       <Card eyebrow="Criativos" title="Anúncios prontos, com o DNA da oferta." href="#ferramentas">
-        <div className="relative h-[420px] overflow-hidden rounded-t-2xl bg-bg shadow-[0_24px_60px_-36px_rgba(14,14,12,0.45)] ring-1 ring-line md:h-[460px]">
+        <div className="relative h-[360px] overflow-hidden rounded-t-2xl sm:h-[420px] bg-bg shadow-[0_24px_60px_-36px_rgba(14,14,12,0.45)] ring-1 ring-line md:h-[460px]">
           <div className="flex items-center gap-2 px-5 pt-5">
             <CIcon className="size-5" />
             <p className="font-display text-xl font-bold">Criativos</p>
@@ -76,7 +76,7 @@ export function FeatureDuo({ reduced, appName }: { reduced: boolean; appName: st
       </Card>
 
       <Card eyebrow="Páginas" title="A página de vendas, pronta para publicar." href="#ferramentas">
-        <div className="relative h-[420px] overflow-hidden rounded-t-2xl bg-bg shadow-[0_24px_60px_-36px_rgba(14,14,12,0.45)] ring-1 ring-line md:h-[460px]">
+        <div className="relative h-[360px] overflow-hidden rounded-t-2xl sm:h-[420px] bg-bg shadow-[0_24px_60px_-36px_rgba(14,14,12,0.45)] ring-1 ring-line md:h-[460px]">
           <div className="flex h-10 items-center gap-2 border-b border-line px-4">
             <PIcon className="size-4" />
             <span className="truncate font-mono text-xs text-muted">{appName.toLowerCase()}.app/p/jardinagem</span>

@@ -18,6 +18,7 @@ import { DUR, EASE } from "../../styles/motion";
 // O radar usa as ofertas reais da mineração de 08/11/2026; a oferta modelada e as vendas são de exemplo (avisado).
 
 const W = 1280;
+const SIDEBAR = 224; // largura da barra lateral do app na tela virtual (some no celular)
 const H = 760;
 
 const SCENES = [
@@ -103,10 +104,10 @@ const CHART_TOP = 214;
 const mineReveal = (p: number) => seg(p, 0.06, 0.78);
 
 /** Câmera da abertura: aproxima na ponta da linha que lidera enquanto ela sobe, depois abre de novo. */
-function mineCamera(p: number) {
+function mineCamera(p: number, shift = 0) {
   const h = headAt(M_SERIES[0].pts, mineReveal(p));
   const z = 1 + 0.95 * seg(p, 0.08, 0.42) - 0.95 * seg(p, 0.8, 0.97);
-  return { transformOrigin: `${CHART_LEFT + h.x}px ${CHART_TOP + h.y}px`, transform: `scale(${z.toFixed(4)})` };
+  return { transformOrigin: `${CHART_LEFT - shift + h.x}px ${CHART_TOP + h.y}px`, transform: `scale(${z.toFixed(4)})` };
 }
 
 function MineracaoScene({ p }: { p: number }) {
@@ -423,12 +424,12 @@ const CURSOR: Partial<Record<SceneId, { target: string; from: [number, number]; 
   decisao: { target: "registrar", from: [700, 720], move: [0.78, 0.92], click: 0.96 },
 };
 
-function Shell({ scene, children }: { scene: SceneId; children: ReactNode }) {
+function Shell({ scene, compact, children }: { scene: SceneId; compact: boolean; children: ReactNode }) {
   const nav = [["Painel", false], ["Radar de ofertas", scene === "radar" || scene === "mineracao"], ["Ofertas", scene !== "radar" && scene !== "mineracao" && scene !== "criacao"], ["Aprendizados", false]] as const;
   const tools = ["Criativos", "Carrosséis", "Vídeos", "Thumbnails", "Páginas", "Copies", "Influencer IA", "Fotos Pro", "Slides"];
   return (
     <div className="flex h-full bg-bg text-fg">
-      <aside className="flex w-56 shrink-0 flex-col border-r border-line px-3 py-4">
+      <aside className={cn("w-56 shrink-0 flex-col border-r border-line px-3 py-4", compact ? "hidden" : "flex")}>
         <div className="flex items-center gap-2 px-2"><BrandMark /><span className="font-display text-lg font-bold">Lança</span></div>
         <nav className="mt-6 space-y-0.5 text-sm">
           {nav.map(([l, on]) => <p key={l} className={cn("rounded-full px-3 py-1.5", on ? "bg-surface-2 text-fg" : "text-muted")}>{l}</p>)}
@@ -446,6 +447,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
   const screen = useRef<HTMLDivElement>(null);
   const inView = useInView(box, { amount: 0.35 });
   const [scale, setScale] = useState(0.5);
+  const [compact, setCompact] = useState(false);
   const [t, setT] = useState(reduced ? SCENES[0].dur - 0.01 : 0);
   const [playing, setPlaying] = useState(!reduced);
   const [target, setTarget] = useState<[number, number] | null>(null);
@@ -454,9 +456,10 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
   useLayoutEffect(() => {
     const el = box.current;
     if (!el) return;
-    const ro = new ResizeObserver(() => setScale(el.clientWidth / W));
+    const fit = () => { const c = el.clientWidth < 640; setCompact(c); setScale(el.clientWidth / (c ? W - SIDEBAR : W)); };
+    const ro = new ResizeObserver(fit);
     ro.observe(el);
-    setScale(el.clientWidth / W);
+    fit();
     return () => ro.disconnect();
   }, []);
 
@@ -512,9 +515,9 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
           <span className="ml-auto hidden shrink-0 font-mono text-xs text-muted sm:inline">radar real de 08/11 · gráfico, oferta e vendas de exemplo</span>
         </div>
         <div ref={box} className="relative w-full overflow-hidden" style={{ height: H * scale }}>
-          <div ref={screen} aria-hidden="true" inert className="absolute top-0 left-0 origin-top-left select-none" style={{ width: W, height: H, transform: `scale(${scale})`, ["--radius-control" as string]: "999px" }}>
-            <div className="h-full w-full" style={scene.id === "mineracao" ? mineCamera(p) : undefined}>
-            <Shell scene={scene.id}>
+          <div ref={screen} aria-hidden="true" inert className="absolute top-0 left-0 origin-top-left select-none" style={{ width: compact ? W - SIDEBAR : W, height: H, transform: `scale(${scale})`, ["--radius-control" as string]: "999px" }}>
+            <div className="h-full w-full" style={scene.id === "mineracao" ? mineCamera(p, compact ? SIDEBAR : 0) : undefined}>
+            <Shell scene={scene.id} compact={compact}>
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div
                   key={scene.id}
@@ -559,7 +562,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
       {/* Legenda sincronizada (lida em qualquer tamanho de tela) e capítulos */}
       <figcaption className="mt-5 grid gap-5 md:grid-cols-[minmax(0,1fr)_auto] md:items-start">
         <div>
-          <p className="min-h-14 max-w-3xl text-lg text-fg md:text-xl" aria-live="polite">{scene.caption}</p>
+          <p className="min-h-14 max-w-3xl text-base text-fg sm:text-lg md:text-xl" aria-live="polite">{scene.caption}</p>
           <p className="mt-1 font-mono text-xs text-muted sm:hidden">radar real de 08/11 · gráfico, oferta e vendas de exemplo</p>
         </div>
         <button
@@ -570,11 +573,11 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
           {playing ? <><Pause className="size-4" /> Pausar</> : <><Play className="size-4" /> {reduced ? "Tocar" : "Continuar"}</>}
         </button>
       </figcaption>
-      <ol className="mt-4 grid grid-cols-2 gap-x-3 gap-y-4 sm:grid-cols-3 md:grid-cols-6" aria-label="Capítulos do vídeo">
+      <ol className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-y-4 sm:overflow-visible sm:px-0 md:grid-cols-6" aria-label="Capítulos do vídeo">
         {SCENES.map((s, k) => {
           const fill = k < i ? 1 : k === i ? clamp01((t - start) / s.dur) : 0;
           return (
-            <li key={s.id}>
+            <li key={s.id} className="min-w-[124px] sm:min-w-0">
               <button type="button" onClick={() => jump(k)} aria-current={k === i ? "step" : undefined} className="block w-full text-left">
                 <span className="block h-[2px] w-full bg-line">
                   <span className="block h-full bg-fg" style={{ width: `${fill * 100}%` }} />

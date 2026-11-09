@@ -49,13 +49,15 @@ function Spear({ progress, names }: { progress: MutableRefObject<number>; names:
       g.scale.setScalar(0.74 + 0.26 * e);
     });
 
+    // Em tela estreita a lança (≈ 10 unidades) não cabe inteira: encolhe junto com a largura visível
+    const fit = Math.min(1, state.viewport.width / 10.5);
     if (group.current) {
       // Entrada: vem de cima e da direita, como um arremesso, e assenta
       const fly = 1 - intro;
-      group.current.position.set(9 * fly - 1.3 * (1 - e), 3.2 * fly + Math.sin(t * 0.9) * 0.06 * intro * (1 - e), -2 * fly);
+      group.current.position.set(9 * fly - 1.3 * fit * (1 - e), 3.2 * fly + Math.sin(t * 0.9) * 0.06 * intro * (1 - e), -2 * fly);
       group.current.rotation.z = (0.16 + 0.35 * fly) * (1 - e);
       group.current.rotation.y = (-0.3 + Math.sin(t * 0.35) * 0.06) * (1 - e);
-      group.current.scale.setScalar(1.2 - 0.2 * e);
+      group.current.scale.setScalar((1.2 - 0.2 * e) * fit);
     }
     // Giro no próprio eixo: rápido na chegada, depois devagar; parado quando aberta
     if (spin.current) spin.current.rotation.x = (14 * (1 - intro) + t * 0.45) * (1 - e);

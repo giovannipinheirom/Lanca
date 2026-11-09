@@ -96,10 +96,10 @@ function MethodRail() {
         const gate = i === PHASES.length - 1 ? GATE_G5 : GATE_ON_EXIT[p.id as OfferPhase];
         const on = i <= lit;
         return (
-          <li key={p.id} data-phase={i} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-4 pb-10 last:pb-0 md:grid-cols-[28px_200px_minmax(0,1fr)_120px]">
+          <li key={p.id} data-phase={i} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 gap-y-1 pb-7 last:pb-0 md:grid-cols-[28px_200px_minmax(0,1fr)_120px] md:gap-4 md:pb-10">
             {i < PHASES.length - 1 && <span className={cn("absolute top-4 left-[13px] h-full w-px transition-colors duration-500", on && i < lit ? "bg-fg" : "bg-line-strong")} aria-hidden="true" />}
             <span key={on ? "on" : "off"} className={cn("relative mt-1 size-[14px] border", on ? "gate-lit border-primary bg-primary" : "border-muted bg-bg")} aria-hidden="true" />
-            <p className="font-display text-2xl font-bold">{p.label}</p>
+            <p className="font-display text-xl font-bold md:text-2xl">{p.label}</p>
             <p className="col-start-2 text-base text-muted md:col-start-auto">{p.what}</p>
             {gate && <p className="col-start-2 font-mono text-xs text-muted md:col-start-auto md:text-right">{gate.name}</p>}
           </li>
@@ -171,7 +171,7 @@ export default function Landing() {
       {/* Topo no estilo da referência (09/11/2026): marca à esquerda, menu numa pílula flutuante no centro, entrar e
           botão em pílula à direita. No celular, o menu do meio some. */}
       <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto grid h-20 max-w-7xl grid-cols-[1fr_auto] items-center gap-4 px-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:h-20 sm:gap-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
           <a href="#" className="flex items-center gap-2.5 justify-self-start">
             {branding.logo_url ? <img src={branding.logo_url} alt={branding.app_name} className="h-9 w-auto" /> : <span className="overflow-hidden rounded-xl"><BrandMark /></span>}
             <span className="font-display text-xl font-bold">{branding.app_name}</span>
@@ -186,7 +186,7 @@ export default function Landing() {
               <span className="inline-flex size-8 items-center justify-center rounded-full bg-surface ring-1 ring-line"><LogIn className="size-4" /></span>
               <span className="hidden sm:inline">Entrar</span>
             </Link>
-            <a href={ctaHref(c.cta_url)} className="press inline-flex h-11 items-center rounded-full bg-fg px-5 text-[15px] font-semibold text-bg shadow-[0_10px_24px_-10px_rgba(14,14,12,0.55)] hover:brightness-110 sm:px-6">{c.cta_label}</a>
+            <a href={ctaHref(c.cta_url)} className="press inline-flex h-10 items-center rounded-full bg-fg px-4 text-sm font-semibold text-bg shadow-[0_10px_24px_-10px_rgba(14,14,12,0.55)] hover:brightness-110 sm:h-11 sm:px-6 sm:text-[15px]">{c.cta_label}</a>
           </div>
         </div>
       </header>
@@ -194,15 +194,15 @@ export default function Landing() {
       {/* Herói: a seção fica fixa enquanto o scroll abre a lança nas 9 ferramentas */}
       <div ref={heroTrack} className={cn("relative", show3d ? "h-[220vh]" : "")}>
         {/* Vertical (referência: hero da Notion, 09/11/2026): só o título centrado, os botões e a lança bem grande embaixo */}
-        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-4 pt-14 text-center sm:px-6 md:pt-20", show3d && "sticky top-20 min-h-[calc(100vh-5rem)]")}>
+        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-5 pt-10 text-center sm:px-6 sm:pt-14 md:pt-20", show3d && "sticky top-20 min-h-[calc(100vh-5rem)]")}>
           <h1 className="reveal-mask max-w-5xl font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance md:text-6xl lg:text-[4.6rem]">{c.headline}</h1>
           {show && (
-            <div className="mt-8 flex flex-wrap justify-center gap-3">
+            <div className="mt-7 flex w-full flex-col items-stretch gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
               <Cta c={c} />
-              <a href="#demo" className="press inline-flex h-12 items-center rounded-full bg-surface-2 px-6 text-base font-medium text-fg hover:bg-line">Ver funcionando</a>
+              <a href="#demo" className="press inline-flex h-12 items-center justify-center rounded-full bg-surface-2 px-6 text-base font-medium text-fg hover:bg-line">Ver funcionando</a>
             </div>
           )}
-          <div className="relative -mt-4 h-[300px] w-full sm:h-[420px] md:h-[520px] lg:h-[600px]">
+          <div className="relative mt-2 h-[260px] w-full sm:-mt-4 sm:h-[420px] md:h-[520px] lg:h-[600px]">
             {show3d ? (
               <Suspense fallback={<SpearStatic />}>
                 <SpearHero progress={progress} names={names} />
@@ -217,7 +217,7 @@ export default function Landing() {
 
       {/* O sistema funcionando: vídeo feito em código com os componentes reais do app (não é MP4) */}
       <section id="demo" aria-label="O Lança funcionando" className="scroll-mt-20 border-t border-line">
-        <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 md:py-20">
+        <Reveal className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 md:py-20">
           <p className="font-mono text-xs text-muted uppercase">O sistema funcionando</p>
           <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-4xl">Do radar à decisão, na tela de verdade</h2>
           <div className="mt-10"><ProductFilm reduced={reduced} /></div>
@@ -228,18 +228,18 @@ export default function Landing() {
         <>
           {/* Dois blocos lado a lado: Criativos e Páginas, com peças reais da plataforma */}
           <section className="border-t border-line">
-            <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
-              <h2 className="max-w-3xl font-display text-4xl font-bold md:text-6xl">Do criativo à página, sem sair do {branding.app_name}.</h2>
+            <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+              <h2 className="max-w-3xl font-display text-[2.1rem] leading-tight font-bold sm:text-4xl md:text-6xl">Do criativo à página, sem sair do {branding.app_name}.</h2>
               <div className="mt-12"><FeatureDuo reduced={reduced} appName={branding.app_name} /></div>
             </Reveal>
           </section>
 
           {/* Criativos de verdade, gerados na plataforma, num carrossel infinito */}
           <section id="criativos" className="scroll-mt-20 border-t border-line">
-            <Reveal className="py-20">
+            <Reveal className="py-14 sm:py-20">
               <div className="mx-auto max-w-6xl px-4 sm:px-6">
                 <p className="font-mono text-xs text-muted uppercase">Feitos na plataforma</p>
-                <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">Criativos que saíram daqui</h2>
+                <h2 className="mt-3 max-w-3xl font-display text-[1.9rem] leading-tight font-bold sm:text-3xl md:text-5xl">Criativos que saíram daqui</h2>
                 <p className="mt-4 max-w-2xl text-lg text-muted">Peças geradas nas ferramentas do {branding.app_name}, prontas para anunciar.</p>
               </div>
               <div className="mt-12"><CreativeMarquee reduced={reduced} /></div>
@@ -248,9 +248,9 @@ export default function Landing() {
 
           {c.show_tools && (
             <section id="ferramentas" className="scroll-mt-20 border-t border-line">
-              <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
                 <p className="font-mono text-xs text-muted uppercase">Ferramentas de IA</p>
-                <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
+                <h2 className="mt-3 max-w-3xl font-display text-[1.9rem] leading-tight font-bold sm:text-3xl md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
                 <p className="mt-4 max-w-2xl text-lg text-muted">Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar.</p>
                 <div className="mt-12">
                   <ToolReels reduced={reduced} items={live.map((id) => { const t = tools.find((x) => x.id === id)!; return { id, name: t.name, description: t.description }; })} />
@@ -274,7 +274,7 @@ export default function Landing() {
 
           {sellable.length > 0 && (
             <section id="planos" className="scroll-mt-20 border-t border-line">
-              <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+              <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
                 <h2 className="font-display text-3xl font-bold md:text-4xl">Planos</h2>
                 <p className="mt-3 text-muted">Mensal no cartão. Recargas de créditos e o plano anual também no Pix.</p>
                 <div className={cn("mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
@@ -305,7 +305,7 @@ export default function Landing() {
 
           {/* Dor e método ficam no fim (pedido de 09/11/2026): antes vêm o produto funcionando, os criativos e as ferramentas */}
           <section className="border-t border-line">
-            <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+            <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
               <h2 className="font-display text-3xl font-bold md:text-4xl">{c.pain_title}</h2>
               <ol className="divide-y divide-line border-y border-line">
                 {c.pains.map((p, i) => (
@@ -320,17 +320,17 @@ export default function Landing() {
 
           {/* Método: o trilho com os portões (o diferencial do produto) */}
           <section id="metodo" className="scroll-mt-20 border-t border-line">
-            <Reveal className="mx-auto max-w-6xl px-4 py-20 sm:px-6">
+            <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
               <p className="font-mono text-xs text-muted">{c.mechanism_name}</p>
-              <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-5xl">{c.mechanism_title}</h2>
+              <h2 className="mt-3 max-w-3xl font-display text-[1.9rem] leading-tight font-bold sm:text-3xl md:text-5xl">{c.mechanism_title}</h2>
               <p className="mt-5 max-w-3xl text-lg text-muted">{c.mechanism_text}</p>
-              <div className="mt-14"><MethodRail /></div>
+              <div className="mt-10 md:mt-14"><MethodRail /></div>
             </Reveal>
           </section>
 
           <section className="border-t border-line">
-            <Reveal className="mx-auto max-w-6xl px-4 py-24 sm:px-6">
-              <h2 className="max-w-3xl font-display text-4xl font-bold md:text-6xl">{c.final_title}</h2>
+            <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+              <h2 className="max-w-3xl font-display text-[2.1rem] leading-tight font-bold sm:text-4xl md:text-6xl">{c.final_title}</h2>
               <div className="mt-8 flex flex-wrap items-center gap-6">
                 <Cta c={c} />
                 <p className="flex max-w-md items-start gap-2 text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" /> {c.guarantee}</p>

@@ -22,7 +22,7 @@ export function CreativeMarquee({ reduced }: { reduced: boolean }) {
           <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 right-0 z-10 w-16 bg-gradient-to-l from-bg to-transparent" />
         </>
       )}
-      <ul className={cn("flex w-max gap-5 py-2", !reduced && "animate-[lanca-marquee_60s_linear_infinite] group-hover:[animation-play-state:paused]")}>
+      <ul className={cn("flex w-max gap-3 py-2 sm:gap-5", !reduced && "animate-[lanca-marquee_60s_linear_infinite] group-hover:[animation-play-state:paused]")}>
         {list.map((c, i) => (
           <li key={i} aria-hidden={i >= CREATIVES.length ? true : undefined} className="shrink-0">
             <img
@@ -30,7 +30,7 @@ export function CreativeMarquee({ reduced }: { reduced: boolean }) {
               alt={i >= CREATIVES.length ? "" : c.alt}
               loading="lazy"
               decoding="async"
-              className="h-[320px] w-auto rounded-2xl border border-line object-cover shadow-[0_20px_50px_-30px_rgba(14,14,12,0.45)] md:h-[420px]"
+              className="h-[260px] w-auto rounded-2xl sm:h-[320px] border border-line object-cover shadow-[0_20px_50px_-30px_rgba(14,14,12,0.45)] md:h-[420px]"
             />
           </li>
         ))}

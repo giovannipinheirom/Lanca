@@ -304,7 +304,7 @@ function Reel({ id, name, description, reduced }: { id: ToolId; name: string; de
   }, []);
   const Draw = REELS[id];
   return (
-    <article className="flex flex-col">
+    <article className="flex w-[84%] shrink-0 snap-center flex-col sm:w-auto">
       <div ref={ref} aria-hidden="true" inert className="relative overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_20px_50px_-35px_rgba(14,14,12,0.4)]" style={{ height: VH * scale }}>
         <div className="absolute top-0 left-0 origin-top-left select-none" style={{ width: VW, height: VH, transform: `scale(${scale})` }}>
           <Draw t={t} />
@@ -318,7 +318,7 @@ function Reel({ id, name, description, reduced }: { id: ToolId; name: string; de
 
 export function ToolReels({ items, reduced }: { items: { id: ToolId; name: string; description: string }[]; reduced: boolean }) {
   return (
-    <div className="grid gap-x-6 gap-y-10 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="-mx-4 flex snap-x snap-mandatory gap-4 overflow-x-auto px-4 pb-4 [scrollbar-width:none] sm:mx-0 sm:grid sm:snap-none sm:grid-cols-2 sm:gap-x-6 sm:gap-y-10 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
       {items.map((t) => <Reel key={t.id} id={t.id} name={t.name} description={t.description} reduced={reduced} />)}
     </div>
   );
