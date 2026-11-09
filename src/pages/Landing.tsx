@@ -3,7 +3,7 @@ import { Link } from "react-router-dom";
 import { ArrowRight, Check, LogIn, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
-import { MENU_ORDER, TOOL_META } from "../lib/catalog";
+import { MENU_ORDER } from "../lib/catalog";
 import { fillVars, landingPlans, withDefaults, type LandingContent } from "../lib/landing";
 import { GATE_G5, GATE_ON_EXIT, PHASES, type OfferPhase } from "../lib/offerMethod";
 import { cn, formatMoney } from "../lib/utils";
@@ -135,7 +135,7 @@ export default function Landing() {
     return () => window.clearTimeout(id);
   }, [reduced, webgl]);
 
-  // Progresso da vista explodida: 0 no topo, 1 quando a seção fixa do herói termina
+  // Progresso do arremesso: 0 no topo, 1 quando a seção fixa do herói termina
   function onScroll() {
     const t = heroTrack.current;
     const s = scroller.current;
@@ -163,11 +163,10 @@ export default function Landing() {
   if (!saved) return <div className="flex h-screen items-center justify-center bg-bg"><Spinner /></div>;
 
   const live = MENU_ORDER.filter((id) => tools.find((t) => t.id === id && t.enabled && !t.coming_soon));
-  const names = live.map((id) => tools.find((t) => t.id === id)?.name ?? TOOL_META[id].menuLabel);
   const sellable = landingPlans(plans, c);
 
   return (
-    <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-y-auto bg-bg text-fg" style={MONO_ROUND} data-scroll-root>
+    <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-x-hidden overflow-y-auto bg-bg text-fg" style={MONO_ROUND} data-scroll-root>
       {/* Topo no estilo da referência (09/11/2026): marca à esquerda, menu numa pílula flutuante no centro, entrar e
           botão em pílula à direita. No celular, o menu do meio some. */}
       <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur-md">
@@ -191,8 +190,8 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Herói: a seção fica fixa enquanto o scroll abre a lança nas 9 ferramentas */}
-      <div ref={heroTrack} className={cn("relative", show3d ? "h-[220vh]" : "")}>
+      {/* Herói: a seção fica fixa enquanto o scroll lança a lança para fora da tela */}
+      <div ref={heroTrack} className={cn("relative", show3d ? "h-[190vh]" : "")}>
         {/* Vertical (referência: hero da Notion, 09/11/2026): só o título centrado, os botões e a lança bem grande embaixo */}
         <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-5 pt-10 text-center sm:px-6 sm:pt-14 md:pt-20", show3d && "sticky top-20 min-h-[calc(100vh-5rem)]")}>
           <h1 className="reveal-mask max-w-5xl font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance md:text-6xl lg:text-[4.6rem]">{c.headline}</h1>
@@ -202,15 +201,15 @@ export default function Landing() {
               <a href="#demo" className="press inline-flex h-12 items-center justify-center rounded-full bg-surface-2 px-6 text-base font-medium text-fg hover:bg-line">Ver funcionando</a>
             </div>
           )}
-          <div className="relative mt-2 h-[260px] w-full sm:-mt-4 sm:h-[420px] md:h-[520px] lg:h-[600px]">
+          {/* O canvas ocupa a largura da tela inteira: lançada, ela sai pela borda da tela, não pela borda do bloco */}
+          <div className="relative mt-2 h-[260px] w-screen max-w-none sm:-mt-4 sm:h-[420px] md:h-[520px] lg:h-[600px]">
             {show3d ? (
               <Suspense fallback={<SpearStatic />}>
-                <SpearHero progress={progress} names={names} />
+                <SpearHero progress={progress} />
               </Suspense>
             ) : (
               <SpearStatic />
             )}
-            <p className="pointer-events-none absolute right-0 bottom-2 left-0 text-center font-mono text-xs text-muted">{live.length} ferramentas · uma oferta</p>
           </div>
         </section>
       </div>
