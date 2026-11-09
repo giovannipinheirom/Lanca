@@ -30,17 +30,38 @@ function readTheme(): Theme {
     const saved = localStorage.getItem("hubia-theme");
     if (saved === "light" || saved === "dark") return saved;
   } catch { /* sem armazenamento */ }
-  return "light";
+  // Sem escolha salva: segue o tema do sistema
+  return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+}
+
+// Fontes que já vêm com o app (src/index.css); as outras são buscadas no Google Fonts
+const SELF_HOSTED_FONTS = ["Cabinet Grotesk"];
+
+// Texto sobre a cor de destaque: grafite ou papel, o que der mais contraste (WCAG)
+function onColor(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
+  if (!m) return "#0e0e0c";
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
+  const [r, g, b] = [0, 2, 4].map((i) => lin(parseInt(m[1].slice(i, i + 2), 16) / 255));
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  const ink = (L + 0.05) / (0.0045 + 0.05); // contraste contra #0e0e0c
+  const paper = (0.857 + 0.05) / (L + 0.05); // contraste contra #f1efe9
+  return ink >= paper ? "#0e0e0c" : "#f1efe9";
 }
 
 // Aplica a marca (white label): cores, fonte de títulos e nome na aba
 function applyBranding(b: Branding) {
   const root = document.documentElement;
   root.style.setProperty("--primary", b.primary_color);
+  root.style.setProperty("--on-primary", onColor(b.primary_color));
   root.style.setProperty("--accent", b.accent_color);
   root.style.setProperty("--font-brand", `"${b.font_display}"`);
   document.title = b.app_name;
   const id = "brand-font";
+  if (SELF_HOSTED_FONTS.includes(b.font_display)) {
+    document.getElementById(id)?.remove();
+    return;
+  }
   const href = `https://fonts.googleapis.com/css2?family=${encodeURIComponent(b.font_display)}:wght@400;600;700;800&display=swap`;
   let link = document.getElementById(id) as HTMLLinkElement | null;
   if (!link) {

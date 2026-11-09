@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -289,6 +289,10 @@ await asUser(USER, async () => {
 await asUser(ADMIN, async () => {
   ok((await db.query("select count(*)::int as n from storage.objects where bucket_id = 'generations'")).rows[0].n === 4, "admin lê os arquivos de todos");
 });
+
+// --- Fase D (0014): marca nova nos padrões de fábrica ---
+const brand = (await db.query("select primary_color, accent_color, font_display from branding")).rows[0];
+ok(brand.primary_color === "#ff4d1a" && brand.accent_color === "#ff4d1a" && brand.font_display === "Cabinet Grotesk", "marca nova: laranja de sinal e Cabinet Grotesk");
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");
 process.exit(failures ? 1 : 0);

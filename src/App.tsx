@@ -1,17 +1,23 @@
+import { lazy, Suspense } from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Toaster } from "sonner";
 import { AppProvider, useApp } from "./state/app";
 import { AppLayout, RequireAdmin } from "./components/layout/AppLayout";
 import { MENU_ORDER, TOOL_META } from "./lib/catalog";
-import Login from "./pages/Login";
-import Dashboard from "./pages/Dashboard";
-import Library from "./pages/Library";
-import ToolPage from "./pages/ToolPage";
-import Trainings from "./pages/Trainings";
-import Settings from "./pages/Settings";
-import Admin from "./pages/admin/Admin";
-import PublicPage from "./pages/PublicPage";
-import Landing from "./pages/Landing";
+import { Spinner } from "./components/ui";
+
+// Cada tela é carregada sob demanda: o pacote inicial fica só com o layout e o estado
+const Login = lazy(() => import("./pages/Login"));
+const Dashboard = lazy(() => import("./pages/Dashboard"));
+const Library = lazy(() => import("./pages/Library"));
+const ToolPage = lazy(() => import("./pages/ToolPage"));
+const Trainings = lazy(() => import("./pages/Trainings"));
+const Settings = lazy(() => import("./pages/Settings"));
+const Admin = lazy(() => import("./pages/admin/Admin"));
+const PublicPage = lazy(() => import("./pages/PublicPage"));
+const Landing = lazy(() => import("./pages/Landing"));
+
+const Loading = () => <div className="flex h-full min-h-60 items-center justify-center"><Spinner /></div>;
 
 function ThemedToaster() {
   const { theme } = useApp();
@@ -22,6 +28,7 @@ export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
+        <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/login" element={<Login />} />
           <Route path="/p/:slug" element={<PublicPage />} />
@@ -38,6 +45,7 @@ export default function App() {
           </Route>
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
+        </Suspense>
       </BrowserRouter>
       <ThemedToaster />
     </AppProvider>

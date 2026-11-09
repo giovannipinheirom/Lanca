@@ -7,7 +7,7 @@ import type { Branding } from "../../lib/types";
 import { errorMessage } from "../../lib/utils";
 import { Button, Card, Field, Input, Select } from "../../components/ui";
 
-const FONTS = ["Sora", "Inter", "Poppins", "Montserrat", "Outfit", "Space Grotesk", "Manrope", "Plus Jakarta Sans", "Unbounded", "Syne"];
+const FONTS = ["Cabinet Grotesk", "Sora", "Inter", "Poppins", "Montserrat", "Outfit", "Space Grotesk", "Manrope", "Plus Jakarta Sans", "Unbounded", "Syne"];
 
 export default function BrandingAdmin() {
   const { branding, refreshBranding } = useApp();

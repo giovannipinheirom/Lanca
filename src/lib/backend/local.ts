@@ -90,7 +90,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 9,
+    seedVersion: 10,
   };
 }
 
@@ -165,6 +165,18 @@ function load(): DemoDb {
     if ((db.seedVersion ?? 0) < 9) {
       db.tools = db.tools.map((t) => (t.id === "videos" && t.credit_cost === 1 ? { ...t, credit_cost: 8 } : t));
       db.seedVersion = 9;
+    }
+    // Identidade nova do Lança (migração 0014): só troca o que ainda está no padrão de fábrica
+    if ((db.seedVersion ?? 0) < 10) {
+      const b = db.branding;
+      db.branding = {
+        ...b,
+        primary_color: b.primary_color.toLowerCase() === "#3b5bfd" ? seedBranding.primary_color : b.primary_color,
+        accent_color: b.accent_color.toLowerCase() === "#7c3aed" ? seedBranding.accent_color : b.accent_color,
+        font_display: b.font_display === "Sora" ? seedBranding.font_display : b.font_display,
+        tagline: b.tagline === "Seu hub de geração com IA" ? seedBranding.tagline : b.tagline,
+      };
+      db.seedVersion = 10;
     }
     return db;
   } catch {

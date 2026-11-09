@@ -1,144 +1,153 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { Crown, Image as ImageIcon, LayoutGrid, List, Lock, Play, Sparkles, TrendingUp } from "lucide-react";
+import { ArrowUpRight } from "lucide-react";
 import { useApp } from "../state/app";
 import { backend } from "../lib/backend";
-import { DASHBOARD_ORDER, TOOL_META } from "../lib/catalog";
+import { MENU_ORDER, TOOL_META } from "../lib/catalog";
 import type { Generation } from "../lib/types";
 import { nextPlan } from "../lib/offers";
 import { checkoutLink, cn, formatMoney } from "../lib/utils";
-import { Badge, Card } from "../components/ui";
+import { Button, Card, Metric, Odometer, TiltCard } from "../components/ui";
 import { GenerationCard } from "../components/GenerationCard";
 import { AssistantChat } from "../components/AssistantChat";
 
-function Stat({ icon, value, label, sub, color }: { icon: React.ReactNode; value: string; label: string; sub: string; color: string }) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl p-2">
-      <div className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: color }}>{icon}</div>
-      <div className="min-w-0">
-        <p className="font-display text-xl font-bold">{value}</p>
-        <p className="text-xs leading-tight text-muted">{label}</p>
-        <p className="mt-0.5 text-[11px] leading-tight text-muted/70">{sub}</p>
-      </div>
-    </div>
-  );
+const DAY = 86400000;
+
+function greeting(d: Date) {
+  const h = d.getHours();
+  return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
 }
 
-function ProgressRing({ value }: { value: number }) {
-  const r = 34;
-  const c = 2 * Math.PI * r;
+// Régua de 9 marcas: quantas ferramentas foram usadas no período (leitura de instrumento, não anel decorativo)
+function ToolGauge({ used, total }: { used: number; total: number }) {
   return (
-    <svg viewBox="0 0 80 80" className="size-20 -rotate-90">
-      <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" className="stroke-surface-2" />
-      <circle cx="40" cy="40" r={r} fill="none" strokeWidth="8" strokeLinecap="round" stroke="var(--primary)" strokeDasharray={c} strokeDashoffset={c - (c * value) / 100} />
-    </svg>
+    <div className="mt-2 flex gap-[3px]" role="img" aria-label={`${used} de ${total} ferramentas usadas`}>
+      {Array.from({ length: total }, (_, i) => (
+        <span key={i} className={cn("h-1.5 flex-1", i < used ? "bg-fg" : "bg-line")} />
+      ))}
+    </div>
   );
 }
 
 export default function Dashboard() {
   const { profile, plan, plans, branding, access, tools, toolById } = useApp();
   const navigate = useNavigate();
-  const [gens, setGens] = useState<Generation[]>([]);
-  const [view, setView] = useState<"grid" | "list">("grid");
+  const [gens, setGens] = useState<Generation[] | null>(null);
+  const now = useMemo(() => new Date(), []);
 
   useEffect(() => {
-    backend.listMyGenerations().then(setGens).catch(() => setGens([]));
+    backend.listMyGenerations({ limit: 200 }).then(setGens).catch(() => setGens([]));
   }, []);
 
-  const stats = useMemo(() => {
-    const monthAgo = Date.now() - 30 * 86400000;
-    const recent = gens.filter((g) => new Date(g.created_at).getTime() > monthAgo);
-    const toolsUsed = new Set(recent.map((g) => g.tool_id)).size;
-    return {
-      creatives: gens.filter((g) => g.kind === "image").length,
-      videos: gens.filter((g) => g.kind === "video").length,
-      recent: recent.length,
-      // Produtividade: quantas ferramentas diferentes foram usadas nos últimos 30 dias
-      productivity: Math.round((toolsUsed / DASHBOARD_ORDER.length) * 100),
-    };
-  }, [gens]);
-
-  const firstName = (profile?.full_name || profile?.email || "").split(" ")[0];
-  // Próximo degrau da escada (Free/ferramenta avulsa → Básico → Premium)
-  const upgradePlan = profile?.role === "admin" ? undefined : nextPlan(plans, plan);
   const live = tools.filter((t) => t.enabled && !t.coming_soon);
+  const stats = useMemo(() => {
+    const list = gens ?? [];
+    const recent = list.filter((g) => new Date(g.created_at).getTime() > now.getTime() - 30 * DAY);
+    const week = list.filter((g) => new Date(g.created_at).getTime() > now.getTime() - 7 * DAY).length;
+    return { recent: recent.length, week, toolsUsed: new Set(recent.map((g) => g.tool_id)).size };
+  }, [gens, now]);
+
+  const firstName = (profile?.full_name || profile?.email || "").split(/[\s@]/)[0];
+  const upgradePlan = profile?.role === "admin" ? undefined : nextPlan(plans, plan);
   const owned = live.filter((t) => access[t.id]?.status === "full").length;
   // Quanto o cliente já paga em ferramentas avulsas (para mostrar a diferença até o plano)
   const avulsas = live.filter((t) => access[t.id]?.status === "full" && !plan?.tools.includes(t.id) && t.price_cents && t.recurring)
     .reduce((sum, t) => sum + (t.price_cents ?? 0), 0);
+  const dateLabel = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
+
+  const summary = gens === null
+    ? " "
+    : stats.recent === 0
+      ? "Nenhuma geração nos últimos 30 dias. Escolha uma ferramenta abaixo para começar."
+      : `${stats.recent} ${stats.recent === 1 ? "geração" : "gerações"} nos últimos 30 dias, ${stats.week} nesta semana, em ${stats.toolsUsed} de ${live.length || 9} ferramentas.`;
 
   return (
-    <div className="grid gap-6 xl:grid-cols-[1fr_320px]">
-      <div className="min-w-0 space-y-6">
-        <Card className="p-6">
-          <h1 className="font-display text-2xl font-bold tracking-tight">Bem-vindo de volta, {firstName}! 👋</h1>
-          <p className="mt-1 text-sm text-muted">Seu ecossistema de criação com IA está pronto para transformar ideias em resultados.</p>
-          <div className="mt-5 grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <Stat icon={<Sparkles className="size-4" />} value={String(stats.creatives)} label="Criativos gerados" sub={stats.creatives ? "Total" : "Sem dados ainda"} color="#6d5efc" />
-            <Stat icon={<Play className="size-4" />} value={String(stats.videos)} label="Vídeos renderizados" sub={stats.videos ? "Total" : "Sem dados ainda"} color="#3b82f6" />
-            <Stat icon={<TrendingUp className="size-4" />} value={`${stats.productivity}%`} label="Produtividade" sub="Ferramentas usadas (30 dias)" color="#10b981" />
-            <Stat icon={<Crown className="size-4" />} value={plan?.name ?? "Teste"} label={plan?.byok ? "Plano com sua API" : "Plano atual"} sub={plan?.byok ? "Uso ilimitado" : `${profile?.credits ?? 0} créditos`} color="#f59e0b" />
-          </div>
-        </Card>
+    <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
+      <div className="min-w-0 space-y-10">
+        <header>
+          <p className="font-mono text-xs text-muted first-letter:uppercase">{dateLabel}</p>
+          <h1 className="reveal-mask mt-2 font-display text-4xl font-bold md:text-5xl">
+            {greeting(now)}, {firstName}.
+          </h1>
+          <p className="reveal-mask-2 mt-3 max-w-2xl text-base text-muted">{summary}</p>
+        </header>
 
-        <section>
-          <div className="mb-3 flex items-end justify-between">
-            <div>
-              <h2 className="font-display text-lg font-bold">O que você quer criar hoje?</h2>
-              <p className="text-sm text-muted">Escolha uma ferramenta e comece a criar conteúdos incríveis em segundos.</p>
+        {/* Painel de leituras: uma faixa só, dividida por fios de 1 px */}
+        <section aria-label="Resumo da conta">
+          <Card className="grid grid-cols-2 gap-px overflow-hidden bg-line md:grid-cols-4">
+            <div className="bg-surface p-4 md:p-5">
+              <Metric
+                label="Créditos"
+                value={plan?.byok ? "—" : <Odometer value={profile?.credits ?? 0} />}
+                detail={plan?.byok ? "Plano com a sua chave de API" : plan ? `${plan.monthly_credits.toLocaleString("pt-BR")} por mês no ${plan.name}` : "Sem plano"}
+              />
             </div>
-            <div className="flex gap-1 rounded-lg bg-surface p-1">
-              <button onClick={() => setView("grid")} className={cn("rounded-md p-1.5", view === "grid" ? "bg-surface-2 text-fg" : "text-muted")} aria-label="Grade"><LayoutGrid className="size-4" /></button>
-              <button onClick={() => setView("list")} className={cn("rounded-md p-1.5", view === "list" ? "bg-surface-2 text-fg" : "text-muted")} aria-label="Lista"><List className="size-4" /></button>
+            <div className="bg-surface p-4 md:p-5">
+              <Metric label="Gerações · 30 dias" value={gens === null ? "…" : stats.recent.toLocaleString("pt-BR")} detail={gens === null ? " " : `${stats.week} nos últimos 7 dias`} />
             </div>
+            <div className="bg-surface p-4 md:p-5">
+              <Metric label="Ferramentas em uso" value={<>{stats.toolsUsed}<span className="text-muted">/{live.length || 9}</span></>} />
+              <ToolGauge used={stats.toolsUsed} total={live.length || 9} />
+            </div>
+            <div className="bg-surface p-4 md:p-5">
+              <Metric
+                label="Plano"
+                value={<span className="font-display text-2xl font-bold">{plan?.name ?? "Teste"}</span>}
+                detail={plan?.price_cents ? `${formatMoney(plan.price_cents)}/mês` : `${owned} de ${live.length} ferramentas liberadas`}
+              />
+            </div>
+          </Card>
+        </section>
+
+        <section aria-labelledby="ferramentas">
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 id="ferramentas" className="font-display text-2xl font-bold">Ferramentas</h2>
+            <p className="font-mono text-xs text-muted">{owned} liberadas · {live.length - owned} com teste ou bloqueadas</p>
           </div>
-          <div className={cn("grid gap-3", view === "grid" ? "grid-cols-2 md:grid-cols-4" : "grid-cols-1")}>
-            {DASHBOARD_ORDER.map((id) => {
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {MENU_ORDER.map((id) => {
               const meta = TOOL_META[id];
               const tool = toolById(id);
               const Icon = meta.icon;
               const a = access[id];
               const soon = !tool?.enabled || tool?.coming_soon;
+              const status = soon ? "em breve"
+                : a?.status === "locked" ? "bloqueada"
+                  : a?.status === "trial" ? `${a.trials_left} ${a.trials_left === 1 ? "geração grátis" : "gerações grátis"}`
+                    : plan?.byok ? "sua chave de API"
+                      : `${tool?.credit_cost ?? 1} ${(tool?.credit_cost ?? 1) === 1 ? "crédito" : "créditos"} por uso`;
               return (
-                <Link
-                  key={id}
-                  to={meta.path}
-                  className={cn(
-                    "group flex rounded-2xl border border-line bg-surface p-4 transition hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-lg hover:shadow-primary/5",
-                    view === "grid" ? "flex-col" : "items-center gap-4",
-                  )}
-                >
-                  <div className={cn("flex items-start justify-between gap-2", view === "list" && "contents")}>
-                    <div className="flex size-10 shrink-0 items-center justify-center rounded-xl text-white" style={{ background: meta.color }}>
-                      <Icon className="size-5" />
+                <TiltCard key={id} className={cn("rounded-[var(--radius-panel)] border border-line bg-surface hover:border-line-strong", soon && "opacity-60")}>
+                  <Link to={meta.path} className="flex h-full flex-col p-5" aria-disabled={soon || undefined}>
+                    <div className="flex items-start justify-between">
+                      <Icon className="size-7 text-fg" />
+                      <ArrowUpRight className="size-4 text-muted" />
                     </div>
-                    <div className={cn("flex flex-wrap items-center justify-end gap-1", view === "list" && "order-last")}>
-                      {meta.badge && <Badge tone="brand">{meta.badge}</Badge>}
-                      {soon && <Badge>Em breve</Badge>}
-                      {!soon && a?.status === "locked" && <Lock className="size-3.5 text-muted" />}
-                      {!soon && a?.status === "trial" && <Badge tone="success">{a.trials_left} grátis</Badge>}
-                    </div>
-                  </div>
-                  <div className={cn("min-w-0 flex-1", view === "grid" && "mt-3")}>
-                    <p className="font-display font-semibold">{tool?.name ?? meta.menuLabel}</p>
-                    <p className="mt-0.5 text-xs text-muted">{tool?.description}</p>
-                  </div>
-                </Link>
+                    <p className="mt-6 font-display text-lg font-bold">{tool?.name ?? meta.menuLabel}</p>
+                    <p className="mt-1 text-sm text-muted">{tool?.description}</p>
+                    <p className={cn("mt-4 border-t border-line pt-3 font-mono text-xs", a?.status === "locked" ? "text-muted" : a?.status === "trial" ? "text-primary-ink" : "text-muted")}>
+                      {status}
+                    </p>
+                  </Link>
+                </TiltCard>
               );
             })}
           </div>
         </section>
 
-        <section>
-          <div className="mb-3 flex items-center justify-between">
-            <h2 className="font-display text-lg font-bold">Projetos recentes</h2>
-            <Link to="/biblioteca" className="text-sm text-primary hover:underline">Ver todos →</Link>
+        <section aria-labelledby="recentes">
+          <div className="mb-4 flex items-baseline justify-between gap-4">
+            <h2 id="recentes" className="font-display text-2xl font-bold">Recentes</h2>
+            <Link to="/biblioteca" className="text-sm text-primary-ink underline-offset-4 hover:underline">Abrir a biblioteca</Link>
           </div>
-          {gens.length === 0 ? (
-            <div className="flex items-center gap-3 rounded-2xl border border-dashed border-line p-6 text-sm text-muted">
-              <ImageIcon className="size-5 shrink-0" />
-              Ainda não há projetos. O que você criar nas ferramentas aparece aqui.
+          {gens === null ? (
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5" aria-hidden="true">
+              {Array.from({ length: 5 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-[var(--radius-panel)] bg-surface-2" />)}
             </div>
+          ) : gens.length === 0 ? (
+            <p className="rounded-[var(--radius-panel)] border border-dashed border-line-strong p-6 text-sm text-muted">
+              O que você gerar nas ferramentas aparece aqui, com o mais novo primeiro.
+            </p>
           ) : (
             <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
               {gens.slice(0, 5).map((g) => <GenerationCard key={g.id} g={g} compact />)}
@@ -148,45 +157,34 @@ export default function Dashboard() {
       </div>
 
       <aside className="space-y-4">
-        <Card className="p-5">
-          <div className="flex items-center justify-between">
-            <p className="font-display text-sm font-semibold">Seu desempenho</p>
-            <span className="text-xs text-muted">30 dias</span>
-          </div>
-          <div className="mt-3 flex items-center gap-4">
-            <div className="relative">
-              <ProgressRing value={stats.productivity} />
-              <span className="absolute inset-0 flex items-center justify-center font-display text-sm font-bold">{stats.productivity}%</span>
-            </div>
-            <p className="text-xs text-muted">
-              {stats.recent ? `${stats.recent} ${stats.recent === 1 ? "geração" : "gerações"} nos últimos 30 dias.` : "Nenhuma geração nos últimos 30 dias."}
-            </p>
-          </div>
-        </Card>
-
         {upgradePlan && (
-          <div className="rounded-2xl border border-primary/20 bg-gradient-to-br from-primary/10 to-accent/10 p-5">
-            <p className="flex items-center gap-2 font-display text-sm font-semibold">
-              <span className="bg-brand flex size-7 items-center justify-center rounded-lg text-white"><Crown className="size-3.5" /></span>
-              {branding.app_name} {upgradePlan.name}
-            </p>
-            <p className="mt-2 text-xs text-muted">
-              {owned < live.length && upgradePlan.tools.length >= live.length
-                ? `Você tem ${owned} de ${live.length} ferramentas. Libere todas`
-                : "Mais créditos para criar"}
-              {upgradePlan.byok ? "" : `, com ${upgradePlan.monthly_credits.toLocaleString("pt-BR")} créditos por mês`}, por {formatMoney(upgradePlan.price_cents)}/mês
-              {avulsas > 0 && upgradePlan.price_cents > avulsas ? ` (só ${formatMoney(upgradePlan.price_cents - avulsas)} a mais do que você já paga)` : ""}.
-            </p>
+          <Card className="relative overflow-hidden p-5">
+            <span className="absolute inset-x-0 top-0 h-[2px] bg-primary" />
+            <p className="font-mono text-xs text-muted">Próximo degrau</p>
+            <p className="mt-1 font-display text-2xl font-bold">{branding.app_name} {upgradePlan.name}</p>
+            <p className="mt-1 font-mono text-base tabular">{formatMoney(upgradePlan.price_cents)}<span className="text-muted">/mês</span></p>
+            <ul className="mt-4 space-y-1.5 border-t border-line pt-4 text-sm">
+              {owned < live.length && upgradePlan.tools.length >= live.length && (
+                <li>Libera as {live.length} ferramentas (hoje você tem {owned})</li>
+              )}
+              {!upgradePlan.byok && <li>{upgradePlan.monthly_credits.toLocaleString("pt-BR")} créditos por mês</li>}
+              {avulsas > 0 && upgradePlan.price_cents > avulsas && (
+                <li className="text-muted">{formatMoney(upgradePlan.price_cents - avulsas)} a mais do que você já paga em ferramentas avulsas</li>
+              )}
+            </ul>
             {upgradePlan.checkout_url ? (
-              <a href={checkoutLink(upgradePlan.checkout_url, profile, "inicio")} target="_blank" rel="noreferrer" className="bg-brand mt-4 flex h-10 w-full items-center justify-center rounded-xl text-sm font-medium text-white shadow-md shadow-primary/25">
+              <a
+                href={checkoutLink(upgradePlan.checkout_url, profile, "inicio")}
+                target="_blank"
+                rel="noreferrer"
+                className="press mt-5 flex h-9 w-full items-center justify-center rounded-[var(--radius-control)] bg-primary text-sm font-medium text-on-primary hover:brightness-[1.06]"
+              >
                 Assinar o {upgradePlan.name}
               </a>
             ) : (
-              <button onClick={() => navigate("/configuracoes?aba=plano")} className="bg-brand mt-4 h-10 w-full rounded-xl text-sm font-medium text-white shadow-md shadow-primary/25">
-                Upgrade agora
-              </button>
+              <Button className="mt-5 w-full" onClick={() => navigate("/configuracoes?aba=plano")}>Ver planos</Button>
             )}
-          </div>
+          </Card>
         )}
 
         <AssistantChat firstName={firstName} />

@@ -1,47 +1,164 @@
 @import "tailwindcss";
 
+/* Fontes hospedadas no próprio app (seção 12.2 do plano):
+   título = Cabinet Grotesk (Fontshare, ITF Free Font License, uso comercial liberado)
+   corpo  = IBM Plex Sans (OFL) · números = JetBrains Mono (OFL), sempre com algarismos tabulares */
+@import "@fontsource/ibm-plex-sans/latin-400.css";
+@import "@fontsource/ibm-plex-sans/latin-500.css";
+@import "@fontsource/ibm-plex-sans/latin-600.css";
+@import "@fontsource-variable/jetbrains-mono/wght.css";
+
+@font-face {
+  font-family: "Cabinet Grotesk";
+  src: url("/fonts/cabinet-grotesk-500.woff2") format("woff2");
+  font-weight: 500;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cabinet Grotesk";
+  src: url("/fonts/cabinet-grotesk-700.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Cabinet Grotesk";
+  src: url("/fonts/cabinet-grotesk-800.woff2") format("woff2");
+  font-weight: 800;
+  font-display: swap;
+}
+/* Fonte reserva com métricas ajustadas: o título não "pula" quando a Cabinet carrega */
+@font-face {
+  font-family: "Cabinet Fallback";
+  src: local("Arial");
+  size-adjust: 96%;
+  ascent-override: 98%;
+  descent-override: 26%;
+}
+
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* -------------------------------------------------------------------------
+   Tokens do Lança — direção "instrumento de precisão" (seção 12.2)
+   A escala do Tailwind é substituída pela escala modular 1,25 sobre 16 px:
+   13 · 16 · 20 · 25 · 31 · 39 · 49 · 61. Só existem esses tamanhos.
+   ------------------------------------------------------------------------- */
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-brand), "Sora", "Inter", sans-serif;
+  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-brand), "Cabinet Fallback", ui-sans-serif, sans-serif;
+  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+
+  --text-xs: 0.8125rem;
+  --text-xs--line-height: 1.125rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.25rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5625rem;
+  --text-2xl--line-height: 1.95rem;
+  --text-3xl: 1.9375rem;
+  --text-3xl--line-height: 2.25rem;
+  --text-4xl: 2.4375rem;
+  --text-4xl--line-height: 2.6rem;
+  --text-5xl: 3.0625rem;
+  --text-5xl--line-height: 1.05;
+  --text-6xl: 3.8125rem;
+  --text-6xl--line-height: 1;
+
+  /* Raio por função: 4 px em controles, 10 px em painéis, 0 em tabelas e gráficos */
+  --radius-sm: 2px;
+  --radius-md: var(--radius-control);
+  --radius-lg: var(--radius-control);
+  --radius-xl: var(--radius-control);
+  --radius-2xl: var(--radius-panel);
+  --radius-3xl: var(--radius-panel);
+  --radius-control: 4px;
+  --radius-panel: 10px;
+
+  /* Sombra só para o que flutua (menus, modais, objetos), sempre em camadas */
+  --shadow-sm: var(--shadow-hairline);
+  --shadow-md: var(--shadow-float);
+  --shadow-lg: var(--shadow-float);
+  --shadow-xl: var(--shadow-float);
+  --shadow-2xl: var(--shadow-float);
+
+  /* Movimento: interface 120–200 ms com curva própria; narrativa 400–900 ms */
+  --default-transition-duration: var(--dur-ui);
+  --default-transition-timing-function: var(--ease-out-lanca);
+  --ease-out: var(--ease-out-lanca);
+  --ease-in-out: var(--ease-in-out-lanca);
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);
   --color-surface-2: var(--surface-2);
   --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
   --color-fg: var(--fg);
   --color-muted: var(--muted);
   --color-primary: var(--primary);
-  --color-accent: var(--accent);
+  --color-primary-ink: var(--primary-ink);
+  --color-on-primary: var(--on-primary);
+  --color-accent: var(--primary);
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
 }
 
 :root {
-  --font-brand: "Sora";
-  --primary: #3b5bfd;
-  --accent: #7c3aed;
-  --bg: #f6f7fb;
-  --surface: #ffffff;
-  --surface-2: #f1f3f9;
-  --line: #e5e8f0;
-  --fg: #111827;
-  --muted: #6b7280;
-  --success: #16a34a;
-  --danger: #dc2626;
-  --warning: #d97706;
+  /* Marca (white label): vem da tabela branding; estes são os padrões de fábrica */
+  --font-brand: "Cabinet Grotesk";
+  --primary: #ff4d1a;
+  --on-primary: #0e0e0c;
+  /* Versão do destaque para texto sobre o fundo (contraste AA) */
+  --primary-ink: color-mix(in oklab, var(--primary) 70%, #000);
+
+  /* Papel */
+  --bg: #f1efe9;
+  --surface: #f8f7f3;
+  --surface-2: #e8e5dd;
+  --line: #dbd7cd;
+  --line-strong: #c4bfb3;
+  --fg: #0e0e0c;
+  --muted: #5d5950;
+  --success: #2c7a47;
+  --danger: #b42318;
+  --warning: #8f5a00;
+
+  --shadow-hairline: 0 1px 0 rgb(14 14 12 / 0.04);
+  --shadow-float: 0 1px 1px rgb(14 14 12 / 0.05), 0 4px 10px -4px rgb(14 14 12 / 0.1), 0 18px 36px -12px rgb(14 14 12 / 0.18);
+  --shadow-press: 0 1px 0 rgb(14 14 12 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.28);
+
+  --dur-fast: 120ms;
+  --dur-ui: 160ms;
+  --dur-slow: 200ms;
+  --dur-story: 600ms;
+  --ease-out-lanca: cubic-bezier(0.2, 0.8, 0.1, 1);
+  --ease-in-out-lanca: cubic-bezier(0.6, 0, 0.15, 1);
+
   color-scheme: light;
 }
 
+/* Grafite */
 .dark {
-  --bg: #0b0d16;
-  --surface: #12152a;
-  --surface-2: #1a1e36;
-  --line: #262b47;
-  --fg: #e8eaf4;
-  --muted: #8d94b0;
+  --primary-ink: color-mix(in oklab, var(--primary) 82%, #fff);
+  --bg: #0e0e0c;
+  --surface: #151513;
+  --surface-2: #1e1e1b;
+  --line: #2a2a26;
+  --line-strong: #3b3a35;
+  --fg: #f1efe9;
+  --muted: #9b978d;
+  --success: #5cbf80;
+  --danger: #ff6b5e;
+  --warning: #e3a63c;
+
+  --shadow-hairline: 0 1px 0 rgb(0 0 0 / 0.3);
+  --shadow-float: 0 1px 1px rgb(0 0 0 / 0.3), 0 6px 14px -6px rgb(0 0 0 / 0.5), 0 24px 48px -16px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.04);
+  --shadow-press: 0 1px 0 rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.22);
+
   color-scheme: dark;
 }
 
@@ -55,20 +172,156 @@ body {
   background: var(--bg);
   color: var(--fg);
   font-family: var(--font-sans);
+  font-size: var(--text-base);
   -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-.bg-brand {
-  background-image: linear-gradient(90deg, var(--primary), var(--accent));
+::selection {
+  background: color-mix(in oklab, var(--primary) 32%, transparent);
+  color: var(--fg);
 }
-.text-brand {
-  background-image: linear-gradient(90deg, var(--primary), var(--accent));
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+/* Ícones utilitários (Lucide) com traço ajustado ao peso da fonte */
+.lucide {
+  stroke-width: 1.75;
+}
+
+/* Números de negócio (créditos, métricas, preços): mono e tabulares, para nada "dançar" */
+.font-mono,
+.tabular {
+  font-variant-numeric: tabular-nums slashed-zero;
+  font-feature-settings: "tnum" 1, "zero" 1;
+}
+
+.font-display {
+  font-feature-settings: "ss01" 1;
+  letter-spacing: -0.01em;
 }
 
 .scroll-thin {
   scrollbar-width: thin;
-  scrollbar-color: var(--line) transparent;
+  scrollbar-color: var(--line-strong) transparent;
+}
+html {
+  scrollbar-color: var(--line-strong) var(--bg);
+}
+
+/* Texto entra por máscara, linha a linha (seção 12.5) */
+@keyframes lanca-mask-in {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translateY(0.35em);
+  }
+  to {
+    clip-path: inset(0 0 -10% 0);
+    transform: none;
+  }
+}
+.reveal-mask {
+  animation: lanca-mask-in 520ms var(--ease-out-lanca) both;
+}
+.reveal-mask-2 {
+  animation: lanca-mask-in 520ms var(--ease-out-lanca) 70ms both;
+}
+
+@keyframes lanca-pop-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.pop-in {
+  animation: lanca-pop-in var(--dur-slow) var(--ease-out-lanca) both;
+}
+
+/* Botão com peso: desce 1 px e a sombra encurta ao pressionar */
+.press {
+  box-shadow: var(--shadow-press);
+  transition-property: transform, box-shadow, background-color, color, border-color, filter;
+}
+.press:active:not(:disabled) {
+  transform: translateY(1px);
+  box-shadow: 0 0 0 rgb(0 0 0 / 0);
+}
+
+/* Inclinação 3D leve em CSS com reflexo que segue o cursor (sem WebGL) — seção 12.3 */
+.tilt {
+  --rx: 0deg;
+  --ry: 0deg;
+  --mx: 50%;
+  --my: 50%;
+  transform: perspective(900px) rotateX(var(--rx)) rotateY(var(--ry));
+  transform-style: preserve-3d;
+  transition: transform var(--dur-slow) var(--ease-out-lanca), border-color var(--dur-ui) var(--ease-out-lanca);
+}
+.tilt::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(255 255 255 / 0.22), transparent 45%);
+  transition: opacity var(--dur-ui) var(--ease-out-lanca);
+  mix-blend-mode: soft-light;
+}
+.tilt:hover::after {
+  opacity: 1;
+}
+
+/* Odômetro: dígitos giram como um contador mecânico, sem quicar */
+.odo-digit {
+  display: inline-block;
+  height: 1lh;
+  overflow: hidden;
+  vertical-align: top;
+}
+.odo-reel {
+  display: flex;
+  flex-direction: column;
+  transition: transform 420ms var(--ease-in-out-lanca);
+}
+
+/* -------------------------------------------------------------------------
+   Ponte para as telas antigas, até cada uma ser refeita no padrão novo:
+   nenhum gradiente de marca e texto de destaque sempre com contraste AA.
+   ------------------------------------------------------------------------- */
+.bg-brand {
+  background: var(--primary);
+  color: var(--on-primary);
+}
+.text-brand {
+  color: var(--primary-ink);
+}
+.text-primary {
+  color: var(--primary-ink);
+}
+.bg-primary.text-white,
+.bg-brand.text-white {
+  color: var(--on-primary);
+}
+
+/* Menos movimento: desliga animações e transições, mas mantém indicadores de progresso */
+@media (prefers-reduced-motion: reduce) {
+  *:not(.animate-spin):not([data-keep-motion]),
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .tilt {
+    transform: none !important;
+  }
 }

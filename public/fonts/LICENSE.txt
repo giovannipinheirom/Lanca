@@ -1,0 +1,5 @@
+Cabinet Grotesk — Indian Type Foundry, distribuída pelo Fontshare (https://www.fontshare.com/fonts/cabinet-grotesk)
+sob a ITF Free Font License (FFL), que permite uso comercial gratuito em sites e aplicativos.
+Os arquivos .woff2 desta pasta foram baixados do Fontshare em 08/11/2026, sem alterações.
+
+IBM Plex Sans e JetBrains Mono vêm dos pacotes @fontsource (SIL Open Font License 1.1).

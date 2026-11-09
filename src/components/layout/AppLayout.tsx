@@ -1,6 +1,5 @@
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { FlaskConical } from "lucide-react";
 import { useApp } from "../../state/app";
 import { backend } from "../../lib/backend";
 import { Sidebar } from "./Sidebar";
@@ -10,6 +9,8 @@ import { Spinner } from "../ui";
 function readCollapsed() {
   try { return localStorage.getItem("hubia-sidebar") === "collapsed"; } catch { return false; }
 }
+
+const Loading = () => <div className="flex min-h-60 items-center justify-center"><Spinner /></div>;
 
 export function AppLayout() {
   const { ready, user, profile } = useApp();
@@ -21,6 +22,12 @@ export function AppLayout() {
   useEffect(() => {
     try { localStorage.setItem("hubia-sidebar", collapsed ? "collapsed" : "open"); } catch { /* sem armazenamento */ }
   }, [collapsed]);
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMobileOpen(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [mobileOpen]);
 
   if (!ready) {
     return <div className="flex h-full items-center justify-center"><Spinner /></div>;
@@ -36,28 +43,30 @@ export function AppLayout() {
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-black/40" onClick={() => setMobileOpen(false)} />
-          <div className="absolute inset-y-0 left-0 shadow-2xl">
-            <Sidebar collapsed={false} onNavigate={() => setMobileOpen(false)} />
+          <div className="absolute inset-0 bg-[#0e0e0c]/45" onClick={() => setMobileOpen(false)} />
+          <div className="pop-in absolute inset-y-0 left-0 shadow-[var(--shadow-float)]">
+            <Sidebar collapsed={false} onNavigate={() => setMobileOpen(false)} layoutGroup="mobile" />
           </div>
         </div>
       )}
 
       <div data-scroll-root className="flex min-w-0 flex-1 flex-col overflow-y-auto">
         {backend.mode === "demo" && (
-          <div className="flex items-center justify-center gap-2 bg-warning/10 px-4 py-1.5 text-center text-xs text-warning">
-            <FlaskConical className="size-3.5 shrink-0" />
-            Modo demonstração: os dados ficam só neste navegador. Conecte o Supabase no arquivo .env para usar de verdade.
+          <div className="flex items-center justify-center gap-2 border-b border-line bg-surface-2 px-4 py-1.5 text-center text-sm text-muted">
+            <span className="font-mono text-xs text-warning">DEMO</span>
+            Os dados ficam só neste navegador. Conecte o Supabase no arquivo .env para usar de verdade.
           </div>
         )}
         <Topbar onMenu={() => setMobileOpen(true)} />
-        <main className="mx-auto w-full max-w-[1400px] flex-1 px-4 py-6 md:px-8 md:py-8">
+        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 md:px-8 md:py-10">
           {profile.status === "blocked" ? (
-            <div className="rounded-2xl border border-danger/30 bg-danger/5 p-6 text-sm text-danger">
+            <div className="rounded-[var(--radius-panel)] border border-danger/30 bg-danger/5 p-6 text-sm text-danger">
               Sua conta está bloqueada. Fale com o suporte para reativar.
             </div>
           ) : (
-            <Outlet />
+            <Suspense fallback={<Loading />}>
+              <Outlet />
+            </Suspense>
           )}
         </main>
       </div>

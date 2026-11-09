@@ -1,6 +1,5 @@
-import {
-  Bot, Camera, Film, Globe, Palette, PenLine, Play, Presentation, RectangleVertical, type LucideIcon,
-} from "lucide-react";
+import type { ComponentType } from "react";
+import { TOOL_ICONS } from "../components/ToolIcon";
 import type { ToolId } from "./types";
 
 // Aparência e rota de cada ferramenta. Nome, preço e regras vêm do banco (tabela tools).
@@ -8,24 +7,27 @@ export interface ToolMeta {
   id: ToolId;
   menuLabel: string;
   path: string;
-  icon: LucideIcon;
-  color: string; // cor do ícone nos cards
+  icon: ComponentType<{ className?: string; style?: React.CSSProperties }>; // ícone próprio (components/ToolIcon.tsx)
+  color: string; // fundo neutro do ícone nas telas antigas (o padrão novo não usa uma cor por ferramenta)
   modelKind: "image" | "text" | "video";
   phase: number; // fase do plano de construção em que a ferramenta fica pronta
   onDashboard: boolean;
   badge?: string;
 }
 
+// Um destaque só (seção 12.2): nada de uma cor por ferramenta
+const NEUTRAL = "#2a2a26";
+
 export const TOOL_META: Record<ToolId, ToolMeta> = {
-  criativos: { id: "criativos", menuLabel: "Criativos", path: "/criativos", icon: Palette, color: "#6d5efc", modelKind: "image", phase: 2, onDashboard: true, badge: "MAIS USADO" },
-  carrosseis: { id: "carrosseis", menuLabel: "Carrosséis", path: "/carrosseis", icon: RectangleVertical, color: "#10b981", modelKind: "text", phase: 6, onDashboard: true },
-  videos: { id: "videos", menuLabel: "Vídeos", path: "/videos", icon: Film, color: "#ef4444", modelKind: "video", phase: 7, onDashboard: true },
-  thumbnails: { id: "thumbnails", menuLabel: "Thumbnails", path: "/thumbnails", icon: Play, color: "#f97316", modelKind: "image", phase: 3, onDashboard: true },
-  paginas: { id: "paginas", menuLabel: "Páginas", path: "/paginas", icon: Globe, color: "#8b5cf6", modelKind: "text", phase: 5, onDashboard: true },
-  copies: { id: "copies", menuLabel: "Copies", path: "/copies", icon: PenLine, color: "#0ea5e9", modelKind: "text", phase: 4, onDashboard: true },
-  influencer: { id: "influencer", menuLabel: "Influencer IA", path: "/influencer", icon: Bot, color: "#ec4899", modelKind: "image", phase: 7, onDashboard: true },
-  fotos: { id: "fotos", menuLabel: "Fotos Pro", path: "/fotos", icon: Camera, color: "#14b8a6", modelKind: "image", phase: 3, onDashboard: false },
-  slides: { id: "slides", menuLabel: "Slides", path: "/slides", icon: Presentation, color: "#6366f1", modelKind: "text", phase: 8, onDashboard: true },
+  criativos: { id: "criativos", menuLabel: "Criativos", path: "/criativos", icon: TOOL_ICONS.criativos, color: NEUTRAL, modelKind: "image", phase: 2, onDashboard: true, badge: "MAIS USADO" },
+  carrosseis: { id: "carrosseis", menuLabel: "Carrosséis", path: "/carrosseis", icon: TOOL_ICONS.carrosseis, color: NEUTRAL, modelKind: "text", phase: 6, onDashboard: true },
+  videos: { id: "videos", menuLabel: "Vídeos", path: "/videos", icon: TOOL_ICONS.videos, color: NEUTRAL, modelKind: "video", phase: 7, onDashboard: true },
+  thumbnails: { id: "thumbnails", menuLabel: "Thumbnails", path: "/thumbnails", icon: TOOL_ICONS.thumbnails, color: NEUTRAL, modelKind: "image", phase: 3, onDashboard: true },
+  paginas: { id: "paginas", menuLabel: "Páginas", path: "/paginas", icon: TOOL_ICONS.paginas, color: NEUTRAL, modelKind: "text", phase: 5, onDashboard: true },
+  copies: { id: "copies", menuLabel: "Copies", path: "/copies", icon: TOOL_ICONS.copies, color: NEUTRAL, modelKind: "text", phase: 4, onDashboard: true },
+  influencer: { id: "influencer", menuLabel: "Influencer IA", path: "/influencer", icon: TOOL_ICONS.influencer, color: NEUTRAL, modelKind: "image", phase: 7, onDashboard: true },
+  fotos: { id: "fotos", menuLabel: "Fotos Pro", path: "/fotos", icon: TOOL_ICONS.fotos, color: NEUTRAL, modelKind: "image", phase: 3, onDashboard: false },
+  slides: { id: "slides", menuLabel: "Slides", path: "/slides", icon: TOOL_ICONS.slides, color: NEUTRAL, modelKind: "text", phase: 8, onDashboard: true },
 };
 
 // Ordem do menu "Estúdio IA" (igual ao original)

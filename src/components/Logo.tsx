@@ -2,11 +2,12 @@ import { useApp } from "../state/app";
 import { cn } from "../lib/utils";
 import { BoltIcon } from "./BoltIcon";
 
-// Marca sem logo enviado: o raio branco no quadrado preto (o mesmo ícone do site)
+// Marca sem logo enviado: o raio no quadrado grafite (o mesmo ícone do site), com o fio de sinal embaixo
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <div className={cn("flex size-8 items-center justify-center rounded-lg bg-neutral-950 text-white ring-1 ring-white/10", className)}>
-      <BoltIcon className="h-[55%] w-auto" />
+    <div className={cn("relative flex size-8 items-center justify-center overflow-hidden rounded-[var(--radius-control)] bg-[#0e0e0c] text-[#f1efe9] ring-1 ring-line", className)}>
+      <BoltIcon className="h-[52%] w-auto" />
+      <span className="absolute inset-x-0 bottom-0 h-[2px] bg-primary" />
     </div>
   );
 }
@@ -14,13 +15,13 @@ export function BrandMark({ className }: { className?: string }) {
 export function Logo({ collapsed, className }: { collapsed?: boolean; className?: string }) {
   const { branding } = useApp();
   return (
-    <div className={cn("flex items-center gap-2.5", className)}>
+    <div className={cn("flex min-w-0 items-center gap-2.5", className)}>
       {branding.logo_url ? (
-        <img src={branding.logo_url} alt={branding.app_name} className="size-8 rounded-lg object-contain" />
+        <img src={branding.logo_url} alt={branding.app_name} className="size-8 rounded-[var(--radius-control)] object-contain" />
       ) : (
         <BrandMark />
       )}
-      {!collapsed && <span className="font-display truncate text-lg font-bold tracking-tight">{branding.app_name}</span>}
+      {!collapsed && <span className="truncate font-display text-lg font-bold">{branding.app_name}</span>}
     </div>
   );
 }
