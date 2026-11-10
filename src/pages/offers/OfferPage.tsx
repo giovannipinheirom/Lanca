@@ -253,7 +253,7 @@ export default function OfferPage() {
       <header className="mb-8">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0">
-            <p className="mb-2 font-mono text-xs text-muted uppercase">Oferta · {offer.origem === "radar" ? "a partir do radar" : "do zero"}</p>
+            <p className="mb-2 font-mono text-xs text-muted">Oferta · {offer.origem === "radar" ? "a partir do radar" : "do zero"}</p>
             <h1 className="font-display text-3xl font-bold md:text-4xl" style={offerVt(offer.id)}>{offer.nome}</h1>
             {offer.archived_at && <Badge className="mt-2">arquivada</Badge>}
           </div>

@@ -14,19 +14,22 @@ function readTheme(): Theme {
   return window.matchMedia?.("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-// Fontes que já vêm com o app (src/index.css); as outras são buscadas no Google Fonts
-const SELF_HOSTED_FONTS = ["Cabinet Grotesk"];
+// Fonte padrão de fábrica: a do sistema nos aparelhos Apple (San Francisco) e Inter, que já vem com o app,
+// nos outros. As demais fontes de título são buscadas no Google Fonts.
+const SYSTEM_FONT = "Inter";
+const SELF_HOSTED_FONTS = ["Cabinet Grotesk"]; // @font-face em src/index.css
+const SYSTEM_STACK = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable"';
 
-// Texto sobre a cor de destaque: grafite ou papel, o que der mais contraste (WCAG)
+// Texto sobre a cor de destaque: quase preto ou branco, o que der mais contraste (WCAG)
 function onColor(hex: string) {
   const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return "#0e0e0c";
+  if (!m) return "#ffffff";
   const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
   const [r, g, b] = [0, 2, 4].map((i) => lin(parseInt(m[1].slice(i, i + 2), 16) / 255));
   const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const ink = (L + 0.05) / (0.0045 + 0.05); // contraste contra #0e0e0c
-  const paper = (0.857 + 0.05) / (L + 0.05); // contraste contra #f1efe9
-  return ink >= paper ? "#0e0e0c" : "#f1efe9";
+  const ink = (L + 0.05) / (0.0122 + 0.05); // contraste contra #1d1d1f
+  const paper = (1 + 0.05) / (L + 0.05); // contraste contra #ffffff
+  return ink > paper ? "#1d1d1f" : "#ffffff";
 }
 
 // Aplica a marca (white label): cores, fonte de títulos e nome na aba
@@ -35,10 +38,11 @@ function applyBranding(b: Branding) {
   root.style.setProperty("--primary", b.primary_color);
   root.style.setProperty("--on-primary", onColor(b.primary_color));
   root.style.setProperty("--accent", b.accent_color);
-  root.style.setProperty("--font-brand", `"${b.font_display}"`);
+  const system = b.font_display === SYSTEM_FONT;
+  root.style.setProperty("--font-brand", system ? SYSTEM_STACK : `"${b.font_display}"`);
   document.title = b.app_name;
   const id = "brand-font";
-  if (SELF_HOSTED_FONTS.includes(b.font_display)) {
+  if (system || SELF_HOSTED_FONTS.includes(b.font_display)) {
     document.getElementById(id)?.remove();
     return;
   }

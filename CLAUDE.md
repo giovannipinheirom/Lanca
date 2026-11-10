@@ -9,14 +9,30 @@ SaaS para quem vende low ticket com Meta Ads: radar de ofertas (CSV subido pelo 
 quinta), a oferta do cliente no centro (fases e portões G1–G5), as 9 ferramentas de IA com o DNA da oferta,
 resultados com métricas calculadas em código, consultor (continuar / matar / escalar) e aprendizados.
 
-## Interface: só o plano novo
-A interface antiga (roxo/azul, Inter/Sora, cards iguais, gradiente no texto) **não é referência para nada**.
-Toda tela, componente, token e animação segue as seções 12 e 13 do plano: direção "instrumento de precisão",
-grafite `#0E0E0C`, papel `#F1EFE9`, um destaque laranja de sinal `#FF4D1A` usado com significado,
-títulos em Cabinet Grotesk, corpo em IBM Plex Sans, números em JetBrains Mono (algarismos tabulares),
-escala 13 · 16 · 20 · 25 · 31 · 39 · 49 · 61, raios por função, movimento de 120–200 ms na interface.
-Critérios de aceite: orçamento de performance (12.6), acessibilidade (12.7) e checklist anti "cara de IA" (12.9).
-Tudo continua white label: cores e fontes vêm da tabela `branding` (padrões de fábrica = identidade nova).
+## Interface: padrão Apple (decisão do Giovanni em 10/11/2026)
+A direção de arte das seções 12.2 e 13 do plano ("instrumento de precisão", grafite/papel, laranja `#FF4D1A`,
+Cabinet Grotesk, IBM Plex, JetBrains Mono) **foi substituída**: a interface inteira segue a linguagem visual da
+Apple (apple.com, iOS, macOS), o mais perto possível. As interfaces anteriores não são referência para nada.
+- Cores: fundo `#F5F5F7`, superfícies brancas, texto `#1D1D1F`, secundário `#6E6E73`, linhas `#D2D2D7`; no escuro,
+  preto, `#1C1C1E` e `#F5F5F7`. Uma só cor de ação: azul `#0071E3` (links `#0066CC` / `#2997FF`). Verde, vermelho e
+  laranja do sistema só para estado.
+- Tipografia: fonte do sistema (San Francisco) nos aparelhos Apple e Inter (hospedada no app) nos outros; títulos
+  em peso 600 com entrelinha e espaçamento apertados; números na mesma família, com algarismos tabulares
+  (`font-mono`/`tabular`). Monoespaçada (`font-code`) só em código. Escala 12 · 14 · 17 · 19 · 21 · 24 · 28 · 40 ·
+  48 · 64 · 80. Sem rótulos em maiúsculas.
+- Forma: botões e etiquetas em cápsula, controles de 10 px, painéis de 18 px, blocos da landing de 28 px; painéis
+  sem moldura pesada (superfície branca sobre o cinza, sombra mínima).
+- Materiais: barras, menus e a paleta de comandos translúcidos com desfoque (`.glass`, `.glass-bar`), opacos com
+  `prefers-reduced-transparency`.
+- Componentes (`src/components/ui.tsx`): seletor segmentado no lugar de abas, interruptor do iOS, folha que sobe de
+  baixo no celular, menu lateral no estilo do macOS, campo de busca cinza.
+- Movimento: curva `cubic-bezier(0.28, 0.11, 0.32, 1)`, 200–300 ms; o botão encolhe ao toque.
+- Landing: formato de página de produto (barra fina translúcida, títulos grandes centrados, seções alternando
+  branco e cinza, botão azul + link azul com seta).
+- Limite: nada de logo, ícones, imagens ou nomes de produtos da Apple, e a fonte San Francisco não é distribuída
+  (só é usada quando já está no aparelho).
+Continuam valendo do plano: orçamento de performance (12.6), acessibilidade (12.7) e o que não é visual. Tudo
+continua white label: cores e fontes vêm da tabela `branding` (padrões de fábrica = identidade acima, migração 0023).
 
 ## Comandos
 ```

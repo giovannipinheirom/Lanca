@@ -286,7 +286,7 @@ export interface Signal {
   kind: SignalKind;
   label: string;
   hint: string;
-  hot: boolean; // pinta de laranja (o destaque só aparece quando significa algo)
+  hot: boolean; // pinta com a cor de destaque (ela só aparece quando significa algo)
 }
 
 /** Limite de variação, em %, para chamar de subindo ou caindo desde a mineração anterior. */

@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -296,7 +296,13 @@ await asUser(ADMIN, async () => {
 
 // --- Fase D (0014): marca nova nos padrões de fábrica ---
 const brand = (await db.query("select primary_color, accent_color, font_display from branding")).rows[0];
-ok(brand.primary_color === "#ff4d1a" && brand.accent_color === "#ff4d1a" && brand.font_display === "Cabinet Grotesk", "marca nova: laranja de sinal e Cabinet Grotesk");
+ok(brand.primary_color === "#0071e3" && brand.accent_color === "#0071e3" && brand.font_display === "Inter", "marca de fábrica (0023): azul de ação e fonte do sistema");
+// Só o que estava no padrão de fábrica muda: uma marca personalizada pelo admin não é tocada
+await db.exec("update branding set primary_color = '#123456', font_display = 'Sora'");
+await db.exec(readFileSync(`${root}/supabase/migrations/0023_marca_apple.sql`, "utf8"));
+const custom = (await db.query("select primary_color, font_display from branding")).rows[0];
+ok(custom.primary_color === "#123456" && custom.font_display === "Sora", "0023 não apaga a marca personalizada pelo admin");
+await db.exec("update branding set primary_color = '#0071e3', font_display = 'Inter'");
 
 // --- F1 (0015): radar de ofertas ---
 const pro = (await db.query("select price_cents, radar, monthly_credits from plans where id = 'pro'")).rows[0];

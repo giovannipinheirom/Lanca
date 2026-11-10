@@ -42,7 +42,7 @@ const short = (d: string) => fmtDay(d, { weekday: "short", day: "2-digit", month
 function Cell({ k, children }: { k: string; children: ReactNode }) {
   return (
     <div className="min-w-0 py-3 sm:pr-6">
-      <dt className="font-mono text-xs tracking-wide text-muted uppercase">{k}</dt>
+      <dt className="font-mono text-xs text-muted">{k}</dt>
       <dd className="mt-1 truncate font-mono text-sm tabular">{children}</dd>
     </div>
   );
@@ -242,7 +242,7 @@ export default function Radar() {
                   <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Vista do gráfico">
                     {(["2d", "3d"] as const).map((v) => (
                       <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v === "3d" && !webgl} title={v === "3d" && !webgl ? "Este aparelho não tem WebGL" : undefined}
-                        className={cn("h-7 rounded-[3px] px-2.5 font-mono text-xs uppercase disabled:opacity-40", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{v}</button>
+                        className={cn("h-7 rounded-full px-2.5 font-mono text-xs disabled:opacity-40", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{v}</button>
                     ))}
                   </div>
                 </div>

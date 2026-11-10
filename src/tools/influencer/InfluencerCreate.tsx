@@ -219,7 +219,7 @@ export default function InfluencerCreate() {
               </div>
               <Field label="Nicho" className="md:col-span-2">
                 <div className="flex flex-wrap gap-1.5">
-                  {NICHES.map((n) => <button key={n} type="button" onClick={() => setNiche(n)} className={cn("rounded-[2px] border px-3 py-1 text-sm", niche === n ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>{n}</button>)}
+                  {NICHES.map((n) => <button key={n} type="button" onClick={() => setNiche(n)} className={cn("rounded-full border px-3 py-1 text-sm", niche === n ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>{n}</button>)}
                 </div>
               </Field>
               <Field label="Bio curta" className="md:col-span-2">
@@ -273,7 +273,7 @@ export default function InfluencerCreate() {
               </div>
               <Field label="Estilo da sessão">
                 <div className="flex flex-wrap gap-1.5">
-                  {PHOTO_STYLES.map((s) => <button key={s.id} type="button" onClick={() => setStyle(s.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
+                  {PHOTO_STYLES.map((s) => <button key={s.id} type="button" onClick={() => setStyle(s.id)} className={cn("rounded-full border px-3 py-1 text-sm", style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
                 </div>
               </Field>
               <Field label="Fotos iniciais">
@@ -309,7 +309,7 @@ export default function InfluencerCreate() {
         </div>
         {!list ? <div className="flex justify-center py-12"><Spinner /></div>
           : list.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line p-10 text-center text-sm text-muted">
+            <div className="rounded-2xl bg-fill/50 p-10 text-center text-sm text-muted">
               {view === "mine" ? "Você ainda não criou nenhum influencer." : "A plataforma ainda não publicou influencers prontos."}
             </div>
           ) : view === "mine" ? (

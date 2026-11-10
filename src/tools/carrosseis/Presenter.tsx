@@ -61,7 +61,7 @@ export function Presenter({ slides, data, format, start, onClose }: {
       </div>
       {notes && (
         <div className="scroll-thin overflow-y-auto border-t border-white/10 bg-zinc-950 px-6 py-4 text-base leading-relaxed" style={{ height: notesH }}>
-          <p className="mb-1 text-xs font-semibold tracking-wider text-white/50 uppercase">Notas · slide {i + 1}</p>
+          <p className="mb-1 text-xs font-semibold text-white/50">Notas · slide {i + 1}</p>
           {slide?.notes?.trim() || <span className="text-white/40">Sem notas neste slide.</span>}
         </div>
       )}

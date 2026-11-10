@@ -50,7 +50,7 @@ function Chip({ active, onClick, children }: { active: boolean; onClick: () => v
     <button
       type="button"
       onClick={onClick}
-      className={cn("rounded-[2px] border px-3.5 py-1.5 text-sm transition", active ? "border-primary bg-primary text-white" : "border-line bg-surface text-muted hover:text-fg")}
+      className={cn("rounded-full border px-3.5 py-1.5 text-sm transition", active ? "border-primary bg-primary text-white" : "border-line bg-surface text-muted hover:text-fg")}
     >
       {children}
     </button>
@@ -438,7 +438,7 @@ export default function CopiesCreate() {
             <Textarea className="min-h-20" placeholder="Ex.: mais agressivo, troque o CTA para WhatsApp, abra com uma pergunta..." value={feedback} onChange={(e) => setFeedback(e.target.value)} />
             <div className="flex flex-wrap gap-1.5">
               {QUICK_FIXES.map((q) => (
-                <button key={q} onClick={() => setFeedback(q)} className="rounded-[2px] bg-surface-2 px-2.5 py-1 text-xs text-muted hover:bg-primary/10 hover:text-primary">{q}</button>
+                <button key={q} onClick={() => setFeedback(q)} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs text-muted hover:bg-primary/10 hover:text-primary">{q}</button>
               ))}
             </div>
             <Button

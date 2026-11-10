@@ -116,7 +116,7 @@ export function AssistantChat({ firstName }: { firstName: string }) {
           </button>
         </form>
       ) : (
-        <Link to="/configuracoes?aba=plano" className="mt-3 flex items-center gap-2 rounded-[var(--radius-control)] border border-dashed border-line-strong px-3 py-2 text-sm text-muted hover:text-fg">
+        <Link to="/configuracoes?aba=plano" className="mt-3 flex items-center gap-2 rounded-[var(--radius-control)] bg-fill/50 px-3 py-2 text-sm text-muted hover:text-fg">
           <Lock className="size-3.5 shrink-0" /> O chat com IA vem com o Robô de Copy. Ver planos
         </Link>
       )}

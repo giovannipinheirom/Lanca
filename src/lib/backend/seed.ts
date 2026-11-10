@@ -49,8 +49,8 @@ export const seedBranding: Branding = {
   app_name: "Lança",
   tagline: "Ofertas low ticket do radar à decisão de escalar",
   logo_url: null,
-  primary_color: "#ff4d1a",
-  accent_color: "#ff4d1a",
-  font_display: "Cabinet Grotesk",
+  primary_color: "#0071e3",
+  accent_color: "#0071e3",
+  font_display: "Inter",
   support_url: null,
 };

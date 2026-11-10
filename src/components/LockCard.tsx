@@ -21,7 +21,7 @@ export function LockCard({ id }: { id: ToolId }) {
       <div className="flex items-start gap-4 border-b border-line p-6">
         <div className="relative">
           <Icon className="size-8" />
-          <Lock className="absolute -right-2 -bottom-1 size-4 rounded-[2px] bg-surface p-0.5 text-muted" />
+          <Lock className="absolute -right-2 -bottom-1 size-4 rounded-full bg-surface p-0.5 text-muted" />
         </div>
         <div>
           <h2 className="font-display text-2xl font-bold">{tool?.name} está bloqueada</h2>

@@ -80,7 +80,7 @@ export function TemplateGallery({ tool, goTo, setPick }: ToolViewProps & { tool:
           <button
             key={c}
             onClick={() => setCat(c)}
-            className={cn("rounded-[2px] px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}
+            className={cn("rounded-full px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}
           >
             {c}
           </button>

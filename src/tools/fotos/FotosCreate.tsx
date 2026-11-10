@@ -32,7 +32,7 @@ function Group({ title, children, defaultOpen = false, count }: { title: string;
     <div className="border-t border-line pt-3">
       <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center gap-2 text-xs text-muted font-mono">
         {title}
-        {!!count && <span className="rounded-[2px] bg-primary/10 px-1.5 text-primary">{count}</span>}
+        {!!count && <span className="rounded-full bg-primary/10 px-1.5 text-primary">{count}</span>}
         <ChevronDown className={cn("ml-auto size-3.5 transition", open && "rotate-180")} />
       </button>
       {open && <div className="mt-2">{children}</div>}
@@ -144,7 +144,7 @@ export default function FotosCreate({ goTo, pick, setPick }: ToolViewProps) {
             <button
               onClick={() => generate()}
               disabled={runs.busy}
-              className="mt-6 flex w-full items-center gap-3 rounded-2xl border border-dashed border-line p-4 text-left hover:border-primary/40 hover:bg-surface-2 disabled:opacity-60"
+              className="mt-6 flex w-full items-center gap-3 rounded-2xl bg-fill/50 p-4 text-left hover:border-primary/40 hover:bg-surface-2 disabled:opacity-60"
             >
               <span className="flex size-9 items-center justify-center rounded-xl bg-primary/10 text-primary"><Plus className="size-4" /></span>
               <span>
@@ -212,7 +212,7 @@ export default function FotosCreate({ goTo, pick, setPick }: ToolViewProps) {
                     <button
                       key={opt}
                       onClick={() => setChoices((c) => ({ ...c, [key]: on ? undefined : opt }))}
-                      className={cn("rounded-[2px] border px-2.5 py-1 text-xs", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
+                      className={cn("rounded-full border px-2.5 py-1 text-xs", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
                     >
                       {opt}
                     </button>

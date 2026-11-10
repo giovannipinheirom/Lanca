@@ -137,13 +137,13 @@ export function InfluencerProfile({ influencer: initial, onBack, onDeleted, auto
         <section>
           <div className="mb-3 flex flex-wrap gap-1.5">
             {[{ id: "todas", label: "Todas" }, ...SHOTS].map((s) => (
-              <button key={s.id} onClick={() => setFilter(s.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", filter === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>
+              <button key={s.id} onClick={() => setFilter(s.id)} className={cn("rounded-full border px-3 py-1 text-sm", filter === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}>
                 {s.label} {s.id !== "todas" && <span className="opacity-60">({inf.photos.filter((p) => p.tag === s.id).length})</span>}
               </button>
             ))}
           </div>
           {photos.length === 0 ? (
-            <div className="rounded-2xl border border-dashed border-line p-10 text-center text-sm text-muted">
+            <div className="rounded-2xl bg-fill/50 p-10 text-center text-sm text-muted">
               <Images className="mx-auto mb-2 size-6" />
               {inf.photos.length ? "Nenhuma foto deste tipo." : "As fotos aparecem aqui conforme ficam prontas."}
             </div>
@@ -209,7 +209,7 @@ export function InfluencerProfile({ influencer: initial, onBack, onDeleted, auto
         <div className="space-y-4">
           <Field label="Tipo de foto">
             <div className="flex flex-wrap gap-1.5">
-              {SHOTS.map((s) => <button key={s.id} type="button" onClick={() => setTag(s.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", tag === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
+              {SHOTS.map((s) => <button key={s.id} type="button" onClick={() => setTag(s.id)} className={cn("rounded-full border px-3 py-1 text-sm", tag === s.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{s.label}</button>)}
             </div>
           </Field>
           <div className="grid grid-cols-2 gap-3">

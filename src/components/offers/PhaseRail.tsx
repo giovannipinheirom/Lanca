@@ -16,9 +16,9 @@ export function PhaseRail({ fase, compact, className }: { fase: OfferPhase; comp
           <Fragment key={p.id}>
             {i > 0 && (
               <li aria-hidden="true" className="relative flex flex-1 items-center">
-                <span className={cn("h-px w-full", i <= cur ? "bg-fg" : "bg-line-strong")} />
+                <span className={cn("h-0.5 w-full rounded-full", i <= cur ? "bg-primary" : "bg-line-strong")} />
                 {gate && !compact && (
-                  <span className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-[calc(50%+9px)] font-mono text-xs", i <= cur ? "text-fg" : "text-muted")}>
+                  <span className={cn("absolute left-1/2 -translate-x-1/2 -translate-y-[calc(50%+10px)] text-xs", i <= cur ? "font-medium text-primary-ink" : "text-muted")}>
                     {gate.id}
                   </span>
                 )}
@@ -29,10 +29,10 @@ export function PhaseRail({ fase, compact, className }: { fase: OfferPhase; comp
                 key={on ? `on-${fase}` : p.id}
                 title={p.label}
                 className={cn(
-                  "block shrink-0 border",
-                  compact ? "size-2" : "size-3",
-                  on && "gate-lit border-primary bg-primary",
-                  done && "border-fg bg-fg",
+                  "block shrink-0 rounded-full border-2",
+                  compact ? "size-2.5" : "size-3.5",
+                  on && "gate-lit border-primary bg-primary ring-4 ring-primary/20",
+                  done && "border-primary bg-primary",
                   !on && !done && "border-line-strong bg-surface",
                 )}
               />

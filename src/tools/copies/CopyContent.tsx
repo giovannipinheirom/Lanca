@@ -12,7 +12,7 @@ export function RichText({ text, className }: { text: string; className?: string
       {text.split("\n").map((line, i) => {
         if (!line.trim()) return <div key={i} className="h-2" />;
         const heading = line.length > 3 && line.length < 80 && /[A-ZÀ-Ú]/.test(line) && line === line.toUpperCase() && !line.includes("**");
-        if (heading) return <p key={i} className="pt-2 text-xs font-semibold tracking-wider text-primary">{line}</p>;
+        if (heading) return <p key={i} className="pt-2 text-xs font-semibold text-primary">{line}</p>;
         const parts = line.split(/(\*\*.+?\*\*)/g);
         return (
           <p key={i}>

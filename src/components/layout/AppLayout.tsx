@@ -45,7 +45,7 @@ export function AppLayout() {
 
       {mobileOpen && (
         <div className="fixed inset-0 z-40 lg:hidden">
-          <div className="absolute inset-0 bg-[#0e0e0c]/45" onClick={() => setMobileOpen(false)} />
+          <div className="absolute inset-0 bg-scrim backdrop-blur-[6px]" onClick={() => setMobileOpen(false)} />
           <div className="pop-in absolute inset-y-0 left-0 shadow-[var(--shadow-float)]">
             <Sidebar collapsed={false} onNavigate={() => setMobileOpen(false)} layoutGroup="mobile" />
           </div>
@@ -54,15 +54,15 @@ export function AppLayout() {
 
       <div data-scroll-root className="relative flex min-w-0 flex-1 flex-col overflow-y-auto">
         {backend.mode === "demo" && (
-          <div className="flex items-center justify-center gap-2 border-b border-line bg-surface-2 px-4 py-1.5 text-center text-sm text-muted">
-            <span className="font-mono text-xs text-warning">DEMO</span>
+          <div className="flex items-center justify-center gap-2 bg-surface-2 px-4 py-2 text-center text-xs text-muted">
+            <span className="rounded-full bg-warning/14 px-2 py-0.5 font-medium text-warning">Demonstração</span>
             Os dados ficam só neste navegador. Conecte o Supabase no arquivo .env para usar de verdade.
           </div>
         )}
         <Topbar onMenu={() => setMobileOpen(true)} />
-        <main className="mx-auto w-full max-w-[1320px] flex-1 px-4 py-6 md:px-8 md:py-10">
+        <main className="mx-auto w-full max-w-[1280px] flex-1 px-4 py-6 md:px-10 md:py-10">
           {profile.status === "blocked" ? (
-            <div className="rounded-[var(--radius-panel)] border border-danger/30 bg-danger/5 p-6 text-sm text-danger">
+            <div className="rounded-[var(--radius-panel)] bg-danger/10 p-6 text-sm text-danger">
               Sua conta está bloqueada. Fale com o suporte para reativar.
             </div>
           ) : (

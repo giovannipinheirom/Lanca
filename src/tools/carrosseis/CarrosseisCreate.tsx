@@ -306,7 +306,7 @@ export default function CarrosseisCreate({ pick, setPick, kind = "carrossel" }: 
         {!list ? (
           <div className="flex justify-center py-10"><Spinner /></div>
         ) : list.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-muted">{cfg.empty}</div>
+          <div className="rounded-2xl bg-fill/50 p-8 text-center text-sm text-muted">{cfg.empty}</div>
         ) : (
           <div className={cn("grid gap-4", isSlides ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3" : "grid-cols-2 sm:grid-cols-3 lg:grid-cols-5")}>
             {list.map((c) => (

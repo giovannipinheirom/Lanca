@@ -195,19 +195,19 @@ function drawText(ctx: CanvasRenderingContext2D, item: TextItem, t: number, W: n
   ctx.translate(cx, cy);
   ctx.scale(scale, scale);
 
-  if (item.style === "legenda") { ctx.fillStyle = "rgba(14,14,12,0.86)"; roundRect(ctx, -blockW / 2, -blockH / 2, blockW, blockH, size * 0.5); ctx.fill(); }
-  if (item.style === "destaque") { ctx.fillStyle = "#f8f7f3"; roundRect(ctx, -blockW / 2, -blockH / 2, blockW, blockH, size * 0.25); ctx.fill(); }
-  if (item.style === "cta") { ctx.fillStyle = "#f8f7f3"; roundRect(ctx, -blockW / 2, -blockH / 2, blockW, blockH, blockH / 2); ctx.fill(); }
+  if (item.style === "legenda") { ctx.fillStyle = "rgba(0,0,0,0.86)"; roundRect(ctx, -blockW / 2, -blockH / 2, blockW, blockH, size * 0.5); ctx.fill(); }
+  if (item.style === "destaque") { ctx.fillStyle = "#ffffff"; roundRect(ctx, -blockW / 2, -blockH / 2, blockW, blockH, size * 0.25); ctx.fill(); }
+  if (item.style === "cta") { ctx.fillStyle = "#ffffff"; roundRect(ctx, -blockW / 2, -blockH / 2, blockW, blockH, blockH / 2); ctx.fill(); }
 
   shownLines.forEach((l, i) => {
     const y = (i - (lines.length - 1) / 2) * lh;
     if (item.style === "titulo") {
       ctx.lineJoin = "round";
       ctx.lineWidth = size * 0.16;
-      ctx.strokeStyle = "rgba(14,14,12,0.95)";
+      ctx.strokeStyle = "rgba(0,0,0,0.95)";
       ctx.strokeText(l, 0, y);
       ctx.fillStyle = "#ffffff";
-    } else ctx.fillStyle = item.style === "legenda" ? "#ffffff" : "#0e0e0c";
+    } else ctx.fillStyle = item.style === "legenda" ? "#ffffff" : "#1d1d1f";
     ctx.fillText(l, 0, y);
   });
   ctx.restore();
@@ -219,7 +219,7 @@ export function drawFrame(ctx: CanvasRenderingContext2D, p: Project, media: Map<
   const W = ctx.canvas.width;
   const H = ctx.canvas.height;
   ctx.save();
-  ctx.fillStyle = "#0e0e0c";
+  ctx.fillStyle = "#1d1d1f";
   ctx.fillRect(0, 0, W, H);
   const at = locate(p, t);
   if (at) {

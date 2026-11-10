@@ -1,6 +1,6 @@
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { ArrowRight, Check, LogIn, ShieldCheck } from "lucide-react";
+import { Check, ChevronRight, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { MENU_ORDER } from "../lib/catalog";
@@ -16,19 +16,13 @@ import { Reveal } from "../components/landing/Reveal";
 import { CreativeMarquee } from "../components/landing/CreativeMarquee";
 import { FeatureDuo } from "../components/landing/FeatureDuo";
 
-// Landing de vendas (/oferta, plano seção 12.3 e 13.1). Abre sem login, sempre no tema claro (papel), escolha do Giovanni em 09/11/2026.
+// Landing de vendas (/oferta), no formato de uma página de produto da Apple: barra fina translúcida, títulos
+// grandes e centrados, seções que alternam branco e cinza claro, blocos de 28 px e um só azul para as ações.
+// Abre sem login, sempre no tema claro (escolha do Giovanni em 09/11/2026).
 // O 3D (a lança que se abre nas 9 ferramentas) vem num pedaço separado e só depois da primeira pintura: o maior
 // elemento da primeira tela é o título em HTML, nunca o canvas. Com "menos movimento" ou sem WebGL, fica o desenho
 // estático. Os textos vêm de Administração > Landing page.
 const SpearHero = lazy(() => import("../three/SpearHero"));
-
-// A landing é preto e branco, com botões arredondados (pedido do Giovanni, 09/11/2026): o destaque vira a cor do
-// texto e os botões viram pílulas (classe rounded-full aqui; no vídeo, --radius-control). Vale só aqui; dentro do app seguem a marca e os raios do tema.
-const MONO_ROUND = {
-  "--primary": "var(--fg)", "--primary-ink": "var(--fg)", "--on-primary": "var(--bg)",
-  "--color-primary": "var(--fg)", "--color-primary-ink": "var(--fg)", "--color-on-primary": "var(--bg)", "--color-accent": "var(--fg)",
-  "--radius-panel": "16px",
-} as CSSProperties;
 
 // Link do botão: leva junto os parâmetros do anúncio (utm_*, src, sck, fbclid...) para o checkout
 function ctaHref(url: string) {
@@ -42,15 +36,30 @@ function ctaHref(url: string) {
   }
 }
 
-function Cta({ c, className, variant = "solid" }: { c: LandingContent; className?: string; variant?: "solid" | "line" }) {
+function Cta({ c, className }: { c: LandingContent; className?: string }) {
   const href = ctaHref(c.cta_url);
-  const cls = cn(
-    "press group inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-base font-medium",
-    variant === "solid" ? "bg-primary text-on-primary hover:brightness-[1.06]" : "border border-line-strong text-fg hover:border-muted",
-    className,
+  const cls = cn("press inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-base text-on-primary hover:brightness-110", className);
+  return href.startsWith("/") ? <Link to={href} className={cls}>{c.cta_label}</Link> : <a href={href} className={cls}>{c.cta_label}</a>;
+}
+
+// Link de texto azul com a seta, o segundo nível de ação
+function TextLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <a href={href} className={cn("group inline-flex items-center gap-0.5 text-lg text-primary-ink hover:underline", className)}>
+      {children} <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
+    </a>
   );
-  const inner = <>{c.cta_label} <ArrowRight className="size-4 transition-transform group-hover:translate-x-0.5" /></>;
-  return href.startsWith("/") ? <Link to={href} className={cls}>{inner}</Link> : <a href={href} className={cls}>{inner}</a>;
+}
+
+// Cabeçalho de seção: sobretítulo, título grande e uma frase, tudo centrado
+function Head({ eyebrow, title, text }: { eyebrow?: string; title: ReactNode; text?: ReactNode }) {
+  return (
+    <div className="mx-auto max-w-4xl px-5 text-center sm:px-6">
+      {eyebrow && <p className="text-lg font-semibold text-muted md:text-xl">{eyebrow}</p>}
+      <h2 className={cn("font-display text-4xl font-bold text-balance md:text-5xl lg:text-6xl", eyebrow && "mt-2")}>{title}</h2>
+      {text && <p className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-muted md:text-xl">{text}</p>}
+    </div>
+  );
 }
 
 // Desenho estático da lança: primeira pintura, "menos movimento" e aparelhos sem WebGL
@@ -60,8 +69,8 @@ function SpearStatic() {
       <g transform="rotate(-12 300 130)">
         {Array.from({ length: 9 }, (_, i) => (
           <g key={i}>
-            <rect x={40 + i * 50} y={122} width={46} height={16} fill="var(--line)" stroke="var(--line-strong)" />
-            <rect x={86 + i * 50} y={119} width={4} height={22} fill="var(--primary)" />
+            <rect x={40 + i * 50} y={122} width={46} height={16} rx={3} fill="var(--line)" stroke="var(--line-strong)" />
+            <rect x={86 + i * 50} y={119} width={4} height={22} rx={2} fill="var(--fg)" />
           </g>
         ))}
         <path d="M490 130 L560 112 L585 130 L560 148 Z" fill="none" stroke="var(--fg)" strokeOpacity="0.7" />
@@ -96,12 +105,12 @@ function MethodRail() {
         const gate = i === PHASES.length - 1 ? GATE_G5 : GATE_ON_EXIT[p.id as OfferPhase];
         const on = i <= lit;
         return (
-          <li key={p.id} data-phase={i} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 gap-y-1 pb-7 last:pb-0 md:grid-cols-[28px_200px_minmax(0,1fr)_120px] md:gap-4 md:pb-10">
-            {i < PHASES.length - 1 && <span className={cn("absolute top-4 left-[13px] h-full w-px transition-colors duration-500", on && i < lit ? "bg-fg" : "bg-line-strong")} aria-hidden="true" />}
-            <span key={on ? "on" : "off"} className={cn("relative mt-1 size-[14px] border", on ? "gate-lit border-primary bg-primary" : "border-muted bg-bg")} aria-hidden="true" />
+          <li key={p.id} data-phase={i} className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-x-4 gap-y-1 pb-7 last:pb-0 md:grid-cols-[28px_220px_minmax(0,1fr)_130px] md:gap-4 md:pb-10">
+            {i < PHASES.length - 1 && <span className={cn("absolute top-5 left-[7px] h-full w-0.5 rounded-full transition-colors duration-500", on && i < lit ? "bg-primary" : "bg-line-strong")} aria-hidden="true" />}
+            <span key={on ? "on" : "off"} className={cn("relative mt-1.5 size-4 rounded-full border-2", on ? "gate-lit border-primary bg-primary" : "border-line-strong bg-surface")} aria-hidden="true" />
             <p className="font-display text-xl font-bold md:text-2xl">{p.label}</p>
             <p className="col-start-2 text-base text-muted md:col-start-auto">{p.what}</p>
-            {gate && <p className="col-start-2 font-mono text-xs text-muted md:col-start-auto md:text-right">{gate.name}</p>}
+            {gate && <p className="col-start-2 text-sm text-muted md:col-start-auto md:text-right">{gate.name}</p>}
           </li>
         );
       })}
@@ -165,44 +174,42 @@ export default function Landing() {
   const live = MENU_ORDER.filter((id) => tools.find((t) => t.id === id && t.enabled && !t.coming_soon));
   const sellable = landingPlans(plans, c);
 
+  const sections = [["#demo", "Visão geral"], ["#criativos", "Criativos"], ["#ferramentas", "Ferramentas"], ["#planos", "Planos"], ["#metodo", "Método"]];
+
   return (
-    <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-x-hidden overflow-y-auto bg-bg text-fg" style={MONO_ROUND} data-scroll-root>
-      {/* Topo no estilo da referência (09/11/2026): marca à esquerda, menu numa pílula flutuante no centro, entrar e
-          botão em pílula à direita. No celular, o menu do meio some. */}
-      <header className="sticky top-0 z-20 bg-bg/80 backdrop-blur-md">
-        <div className="mx-auto grid h-16 max-w-7xl grid-cols-[1fr_auto] items-center gap-3 px-4 sm:h-20 sm:gap-4 sm:px-6 lg:grid-cols-[1fr_auto_1fr]">
-          <a href="#" className="flex items-center gap-2.5 justify-self-start">
-            {branding.logo_url ? <img src={branding.logo_url} alt={branding.app_name} className="h-9 w-auto" /> : <span className="overflow-hidden rounded-xl"><BrandMark /></span>}
+    <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-x-hidden overflow-y-auto bg-surface text-fg" data-scroll-root>
+      {/* Barra fina e translúcida, como a navegação de uma página de produto: marca, seções em texto pequeno e o botão azul */}
+      <header className="glass hairline-b sticky top-0 z-20">
+        <div className="mx-auto flex h-12 max-w-[1024px] items-center gap-6 px-4 sm:px-6">
+          <a href="#" className="flex items-center gap-2">
+            {branding.logo_url ? <img src={branding.logo_url} alt={branding.app_name} className="h-6 w-auto" /> : <BrandMark className="size-6" />}
             <span className="font-display text-xl font-bold">{branding.app_name}</span>
           </a>
-          <nav aria-label="Seções" className="hidden items-center gap-1 rounded-full bg-surface px-2 py-1.5 text-[15px] shadow-[0_8px_30px_-12px_rgba(14,14,12,0.25)] ring-1 ring-line lg:flex">
-            {[["#demo", "Ver funcionando"], ["#criativos", "Criativos"], ["#ferramentas", "Ferramentas"], ["#planos", "Planos"], ["#metodo", "Método"]].map(([href, label]) => (
-              <a key={href} href={href} className="rounded-full px-4 py-2 text-fg/80 transition-colors hover:bg-surface-2 hover:text-fg">{label}</a>
+          <nav aria-label="Seções" className="ml-auto hidden items-center gap-7 text-xs text-fg/80 md:flex">
+            {sections.map(([href, label]) => (
+              <a key={href} href={href} className="transition-colors hover:text-fg">{label}</a>
             ))}
           </nav>
-          <div className="flex items-center gap-2 justify-self-end sm:gap-3">
-            <Link to="/login" className="inline-flex items-center gap-2 rounded-full px-2 py-2 text-[15px] text-fg/80 hover:text-fg">
-              <span className="inline-flex size-8 items-center justify-center rounded-full bg-surface ring-1 ring-line"><LogIn className="size-4" /></span>
-              <span className="hidden sm:inline">Entrar</span>
-            </Link>
-            <a href={ctaHref(c.cta_url)} className="press inline-flex h-10 items-center rounded-full bg-fg px-4 text-sm font-semibold text-bg shadow-[0_10px_24px_-10px_rgba(14,14,12,0.55)] hover:brightness-110 sm:h-11 sm:px-6 sm:text-[15px]">{c.cta_label}</a>
+          <div className="ml-auto flex items-center gap-4 md:ml-0">
+            <Link to="/login" className="text-xs text-fg/80 hover:text-fg">Entrar</Link>
+            <a href={ctaHref(c.cta_url)} className="press inline-flex h-7 items-center rounded-full bg-primary px-3 text-xs text-on-primary hover:brightness-110">{c.cta_label}</a>
           </div>
         </div>
       </header>
 
       {/* Herói: a seção fica fixa enquanto o scroll lança a lança para fora da tela */}
       <div ref={heroTrack} className={cn("relative", show3d ? "h-[190vh]" : "")}>
-        {/* Vertical (referência: hero da Notion, 09/11/2026): só o título centrado, os botões e a lança bem grande embaixo */}
-        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-5 pt-10 text-center sm:px-6 sm:pt-14 md:pt-20", show3d && "sticky top-20 min-h-[calc(100vh-5rem)]")}>
-          <h1 className="reveal-mask max-w-5xl font-display text-[2.6rem] leading-[1.02] font-bold tracking-[-0.03em] text-balance md:text-6xl lg:text-[4.6rem]">{c.headline}</h1>
+        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-5 pt-12 text-center sm:px-6 sm:pt-16 md:pt-20", show3d && "sticky top-12 min-h-[calc(100vh-3rem)]")}>
+          <h1 className="reveal-mask max-w-5xl font-display text-5xl font-bold text-balance md:text-6xl lg:text-7xl">{c.headline}</h1>
+          {c.subheadline && <p className="reveal-mask-2 mt-5 max-w-3xl text-xl text-pretty text-muted md:text-2xl">{c.subheadline}</p>}
           {show && (
-            <div className="mt-7 flex w-full flex-col items-stretch gap-3 sm:mt-8 sm:w-auto sm:flex-row sm:flex-wrap sm:justify-center">
+            <div className="reveal-mask-2 mt-8 flex flex-col items-center gap-4 sm:flex-row sm:gap-7">
               <Cta c={c} />
-              <a href="#demo" className="press inline-flex h-12 items-center justify-center rounded-full bg-surface-2 px-6 text-base font-medium text-fg hover:bg-line">Ver funcionando</a>
+              <TextLink href="#demo">Ver funcionando</TextLink>
             </div>
           )}
           {/* O canvas ocupa a largura da tela inteira: lançada, ela sai pela borda da tela, não pela borda do bloco */}
-          <div className="relative mt-2 h-[260px] w-screen max-w-none sm:-mt-4 sm:h-[420px] md:h-[520px] lg:h-[600px]">
+          <div className="relative mt-2 h-[260px] w-screen max-w-none sm:-mt-4 sm:h-[400px] md:h-[480px] lg:h-[540px]">
             {show3d ? (
               <Suspense fallback={<SpearStatic />}>
                 <SpearHero progress={progress} />
@@ -215,83 +222,79 @@ export default function Landing() {
       </div>
 
       {/* O sistema funcionando: vídeo feito em código com os componentes reais do app (não é MP4) */}
-      <section id="demo" aria-label="O Lança funcionando" className="scroll-mt-20 border-t border-line">
-        <Reveal className="mx-auto max-w-6xl px-4 py-12 sm:px-6 sm:py-16 md:py-20">
-          <p className="font-mono text-xs text-muted uppercase">O sistema funcionando</p>
-          <h2 className="mt-3 max-w-3xl font-display text-3xl font-bold md:text-4xl">Do radar à decisão, na tela de verdade</h2>
-          <div className="mt-10"><ProductFilm reduced={reduced} /></div>
+      <section id="demo" aria-label={`O ${branding.app_name} funcionando`} className="scroll-mt-12 bg-bg">
+        <Reveal className="py-20 md:py-28">
+          <Head eyebrow="Visão geral" title="Do radar à decisão, na tela de verdade." />
+          <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16"><ProductFilm reduced={reduced} /></div>
         </Reveal>
       </section>
 
       {show && (
         <>
-          {/* Blocos estilo Notion: Criativos e Páginas lado a lado, Edição de vídeo embaixo, com peças reais da plataforma */}
-          <section className="border-t border-line">
-            <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-              <h2 className="max-w-3xl font-display text-[2.1rem] leading-tight font-bold sm:text-4xl md:text-6xl">Do criativo ao vídeo e à página, sem sair do {branding.app_name}.</h2>
-              <div className="mt-12"><FeatureDuo reduced={reduced} appName={branding.app_name} /></div>
+          {/* Blocos lado a lado: Criativos e Páginas, Edição de vídeo embaixo, com peças reais da plataforma */}
+          <section>
+            <Reveal className="py-20 md:py-28">
+              <Head title={<>Do criativo ao vídeo e à página, sem sair do {branding.app_name}.</>} />
+              <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16"><FeatureDuo reduced={reduced} appName={branding.app_name} /></div>
             </Reveal>
           </section>
 
           {/* Criativos de verdade, gerados na plataforma, num carrossel infinito */}
-          <section id="criativos" className="scroll-mt-20 border-t border-line">
-            <Reveal className="py-14 sm:py-20">
-              <div className="mx-auto max-w-6xl px-4 sm:px-6">
-                <p className="font-mono text-xs text-muted uppercase">Feitos na plataforma</p>
-                <h2 className="mt-3 max-w-3xl font-display text-[1.9rem] leading-tight font-bold sm:text-3xl md:text-5xl">Criativos que saíram daqui</h2>
-                <p className="mt-4 max-w-2xl text-lg text-muted">Peças geradas nas ferramentas do {branding.app_name}, prontas para anunciar.</p>
-              </div>
-              <div className="mt-12"><CreativeMarquee reduced={reduced} /></div>
+          <section id="criativos" className="scroll-mt-12 bg-bg">
+            <Reveal className="py-20 md:py-28">
+              <Head eyebrow="Feitos na plataforma" title="Criativos que saíram daqui." text={<>Peças geradas nas ferramentas do {branding.app_name}, prontas para anunciar.</>} />
+              <div className="mt-12 md:mt-16"><CreativeMarquee reduced={reduced} /></div>
             </Reveal>
           </section>
 
           {c.show_tools && (
-            <section id="ferramentas" className="scroll-mt-20 border-t border-line">
-              <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-                <p className="font-mono text-xs text-muted uppercase">Ferramentas de IA</p>
-                <h2 className="mt-3 max-w-3xl font-display text-[1.9rem] leading-tight font-bold sm:text-3xl md:text-5xl">As {live.length} ferramentas, já com o DNA da oferta</h2>
-                <p className="mt-4 max-w-2xl text-lg text-muted">Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar.</p>
-                <div className="mt-12">
+            <section id="ferramentas" className="scroll-mt-12">
+              <Reveal className="py-20 md:py-28">
+                <Head
+                  eyebrow="Ferramentas de IA"
+                  title={<>As {live.length} ferramentas, já com o DNA da oferta.</>}
+                  text="Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar."
+                />
+                <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16">
                   <ToolReels reduced={reduced} items={live.map((id) => { const t = tools.find((x) => x.id === id)!; return { id, name: t.name, description: t.description }; })} />
                 </div>
               </Reveal>
             </section>
           )}
 
-          {/* Três passos */}
-          <section className="border-t border-line">
-            <div className="mx-auto grid max-w-6xl gap-px bg-line md:grid-cols-3">
+          {/* Três passos, em blocos */}
+          <section className="bg-bg">
+            <div className="mx-auto grid max-w-6xl gap-4 px-4 py-20 sm:px-6 md:grid-cols-3 md:py-28">
               {c.steps.map((s, i) => (
-                <Reveal key={i} delay={i * 0.12} className="bg-bg px-6 py-12">
-                  <p className="font-mono text-sm text-primary-ink tabular">{String(i + 1).padStart(2, "0")}</p>
-                  <h3 className="mt-3 font-display text-2xl font-bold">{s.title}</h3>
-                  <p className="mt-2 text-base text-muted">{s.text}</p>
+                <Reveal key={i} delay={i * 0.12} className="rounded-[28px] bg-surface p-8 md:p-10">
+                  <p className="font-display text-5xl font-bold text-primary-ink tabular">{i + 1}</p>
+                  <h3 className="mt-6 font-display text-2xl font-bold md:text-3xl">{s.title}</h3>
+                  <p className="mt-3 text-base text-muted">{s.text}</p>
                 </Reveal>
               ))}
             </div>
           </section>
 
           {sellable.length > 0 && (
-            <section id="planos" className="scroll-mt-20 border-t border-line">
-              <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-                <h2 className="font-display text-3xl font-bold md:text-4xl">Planos</h2>
-                <p className="mt-3 text-muted">Mensal no cartão. Recargas de créditos e o plano anual também no Pix.</p>
-                <div className={cn("mt-10 grid gap-px overflow-hidden rounded-2xl border border-line bg-line md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
+            <section id="planos" className="scroll-mt-12">
+              <Reveal className="py-20 md:py-28">
+                <Head title="Escolha o seu plano." text="Mensal no cartão. Recargas de créditos e o plano anual também no Pix." />
+                <div className={cn("mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:mt-16 md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
                   {sellable.map((p) => {
                     const n = live.filter((id) => p.tools.includes(id)).length;
                     return (
-                      <div key={p.id} className={cn("relative flex flex-col bg-bg p-6", p.radar && "bg-surface")}>
-                        {p.radar && <span className="absolute inset-x-0 top-0 h-[2px] bg-primary" />}
-                        <p className="font-display text-xl font-bold">{p.name}</p>
-                        <p className="mt-2 font-mono text-3xl tabular">{formatMoney(p.price_cents)}<span className="text-base text-muted">/mês</span></p>
-                        <ul className="mt-5 flex-1 space-y-2 text-sm">
-                          <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> {n >= live.length ? `As ${live.length} ferramentas` : `${n} ferramentas`}</li>
-                          {!p.byok && p.monthly_credits > 0 && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> {p.monthly_credits} créditos por mês</li>}
-                          {(p.tools as string[]).includes("analise") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Fluxo da oferta com análise e modelagem</li>}
-                          {(p.tools as string[]).includes("consultor") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Consultor e aprendizados</li>}
-                          {p.radar && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Radar de ofertas inteiro, 2x por semana</li>}
+                      <div key={p.id} className={cn("relative flex flex-col rounded-[28px] bg-bg p-8", p.radar && "shadow-[inset_0_0_0_2px_var(--primary)]")}>
+                        {p.radar && <span className="mb-4 self-start rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-medium text-primary-ink">Mais completo</span>}
+                        <p className="font-display text-2xl font-bold">{p.name}</p>
+                        <p className="mt-3 font-display text-4xl font-bold tabular">{formatMoney(p.price_cents)}<span className="text-base font-normal text-muted"> /mês</span></p>
+                        <ul className="mt-6 flex-1 space-y-3 border-t border-line-strong pt-6 text-sm">
+                          <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> {n >= live.length ? `As ${live.length} ferramentas` : `${n} ferramentas`}</li>
+                          {!p.byok && p.monthly_credits > 0 && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> {p.monthly_credits} créditos por mês</li>}
+                          {(p.tools as string[]).includes("analise") && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Fluxo da oferta com análise e modelagem</li>}
+                          {(p.tools as string[]).includes("consultor") && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Consultor e aprendizados</li>}
+                          {p.radar && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Radar de ofertas inteiro, 2x por semana</li>}
                         </ul>
-                        <Link to="/login" className={cn("press mt-6 inline-flex h-11 items-center justify-center rounded-full text-sm font-medium", p.radar ? "bg-primary text-on-primary" : "border border-line-strong hover:border-muted")}>
+                        <Link to="/login" className={cn("press mt-8 inline-flex h-11 items-center justify-center rounded-full text-base", p.radar ? "bg-primary text-on-primary hover:brightness-110" : "text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)] hover:bg-primary hover:text-on-primary")}>
                           Assinar o {p.name}
                         </Link>
                       </div>
@@ -303,13 +306,13 @@ export default function Landing() {
           )}
 
           {/* Dor e método ficam no fim (pedido de 09/11/2026): antes vêm o produto funcionando, os criativos e as ferramentas */}
-          <section className="border-t border-line">
-            <Reveal className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 sm:py-20 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
-              <h2 className="font-display text-3xl font-bold md:text-4xl">{c.pain_title}</h2>
-              <ol className="divide-y divide-line border-y border-line">
+          <section className="bg-bg">
+            <Reveal className="py-20 md:py-28">
+              <Head title={c.pain_title} />
+              <ol className="mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:grid-cols-2">
                 {c.pains.map((p, i) => (
-                  <li key={i} className="flex gap-5 py-4 text-lg">
-                    <span className="font-mono text-sm text-muted tabular">{String(i + 1).padStart(2, "0")}</span>
+                  <li key={i} className="flex gap-5 rounded-[28px] bg-surface p-7 text-lg">
+                    <span className="font-display text-2xl font-bold text-muted tabular">{i + 1}</span>
                     <span>{p}</span>
                   </li>
                 ))}
@@ -318,34 +321,32 @@ export default function Landing() {
           </section>
 
           {/* Método: o trilho com os portões (o diferencial do produto) */}
-          <section id="metodo" className="scroll-mt-20 border-t border-line">
-            <Reveal className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-              <p className="font-mono text-xs text-muted">{c.mechanism_name}</p>
-              <h2 className="mt-3 max-w-3xl font-display text-[1.9rem] leading-tight font-bold sm:text-3xl md:text-5xl">{c.mechanism_title}</h2>
-              <p className="mt-5 max-w-3xl text-lg text-muted">{c.mechanism_text}</p>
-              <div className="mt-10 md:mt-14"><MethodRail /></div>
+          <section id="metodo" className="scroll-mt-12">
+            <Reveal className="py-20 md:py-28">
+              <Head eyebrow={c.mechanism_name} title={c.mechanism_title} text={c.mechanism_text} />
+              <div className="mx-auto mt-12 max-w-5xl px-5 sm:px-6 md:mt-16"><MethodRail /></div>
             </Reveal>
           </section>
 
-          <section className="border-t border-line">
-            <Reveal className="mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-              <h2 className="max-w-3xl font-display text-[2.1rem] leading-tight font-bold sm:text-4xl md:text-6xl">{c.final_title}</h2>
-              <div className="mt-8 flex flex-wrap items-center gap-6">
+          <section className="bg-bg">
+            <Reveal className="py-24 md:py-32">
+              <Head title={c.final_title} />
+              <div className="mt-9 flex flex-col items-center gap-5 px-5">
                 <Cta c={c} />
-                <p className="flex max-w-md items-start gap-2 text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" /> {c.guarantee}</p>
+                <p className="flex max-w-md items-start gap-2 text-left text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" /> {c.guarantee}</p>
               </div>
             </Reveal>
           </section>
         </>
       )}
 
-      <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-4 px-4 py-8 text-sm text-muted sm:px-6">
-          <p className="font-mono text-xs">© {new Date().getFullYear()} {branding.app_name}</p>
-          <nav className="flex gap-5">
-            <Link to="/termos" className="hover:text-fg">Termos de Uso</Link>
-            <Link to="/privacidade" className="hover:text-fg">Privacidade</Link>
-            {branding.support_url && <a href={branding.support_url} target="_blank" rel="noreferrer" className="hover:text-fg">Suporte</a>}
+      <footer className="bg-bg">
+        <div className="mx-auto flex max-w-[1024px] flex-wrap items-center justify-between gap-4 border-t border-line-strong px-4 py-5 text-xs text-muted sm:px-6">
+          <p>Copyright © {new Date().getFullYear()} {branding.app_name}. Todos os direitos reservados.</p>
+          <nav className="flex divide-x divide-line-strong">
+            <Link to="/termos" className="px-3 first:pl-0 hover:text-fg hover:underline">Termos de Uso</Link>
+            <Link to="/privacidade" className="px-3 hover:text-fg hover:underline">Privacidade</Link>
+            {branding.support_url && <a href={branding.support_url} target="_blank" rel="noreferrer" className="px-3 hover:text-fg hover:underline">Suporte</a>}
           </nav>
         </div>
       </footer>

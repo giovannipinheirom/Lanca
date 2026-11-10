@@ -176,7 +176,7 @@ export default function ThumbnailsCreate() {
             <button
               key={id}
               onClick={() => { setSource(id); if (id === "zero") { setReference(null); setDna(null); setStep("config"); } }}
-              className={cn("rounded-[2px] px-4 py-2 text-xs transition font-mono", source === id ? "bg-primary text-white" : "text-muted hover:bg-surface-2")}
+              className={cn("rounded-full px-4 py-2 text-xs transition font-mono", source === id ? "bg-primary text-white" : "text-muted hover:bg-surface-2")}
             >
               {label}
             </button>

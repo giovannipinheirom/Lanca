@@ -2,8 +2,8 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { RadarSeries } from "../lib/radar";
 import { cn } from "../lib/utils";
 
-// Gráfico de linhas do radar (seção 6), desenhado no padrão do Lança: eixos e grade finos, linhas em grafite,
-// a oferta em foco no laranja de sinal. Nenhum texto importante fica só no desenho: a tabela ao lado é a
+// Gráfico de linhas do radar (seção 6), desenhado no padrão do Lança: eixos e grade finos, linhas neutras,
+// a oferta em foco na cor de destaque. Nenhum texto importante fica só no desenho: a tabela ao lado é a
 // alternativa acessível (seção 12.7) e o cursor mostra os números em HTML.
 
 const H = 300;

@@ -409,7 +409,7 @@ export default function VideosCreate() {
               hint="Influencers com rosto de pessoa famosa (atores, personagens) são recusados pelo Google no vídeo."
             >
               {influencers.length === 0 ? (
-                <button onClick={() => navigate("/influencer")} className="flex items-center gap-2 rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted hover:text-primary"><UserRound className="size-4" /> Crie um influencer primeiro</button>
+                <button onClick={() => navigate("/influencer")} className="flex items-center gap-2 rounded-xl bg-fill/50 px-4 py-3 text-sm text-muted hover:text-primary"><UserRound className="size-4" /> Crie um influencer primeiro</button>
               ) : (
                 <div className="flex flex-wrap gap-2">
                   {influencers.map((i) => (
@@ -500,7 +500,7 @@ export default function VideosCreate() {
           </div>
           <Field label="Emoção">
             <div className="flex flex-wrap gap-1.5">
-              {EMOTIONS.map((e) => <button key={e.id} type="button" onClick={() => set("emotion", e.id)} className={cn("rounded-[2px] border px-3 py-1 text-sm", p.emotion === e.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{e.label}</button>)}
+              {EMOTIONS.map((e) => <button key={e.id} type="button" onClick={() => set("emotion", e.id)} className={cn("rounded-full border px-3 py-1 text-sm", p.emotion === e.id ? "border-primary bg-primary text-white" : "border-line text-muted")}>{e.label}</button>)}
             </div>
           </Field>
           <Field label="Voz">

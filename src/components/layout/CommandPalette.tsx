@@ -87,23 +87,23 @@ export function CommandPalette({ open, onClose, onNewOffer }: { open: boolean; o
 
   let lastGroup = "";
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-start justify-center bg-[#0e0e0c]/45 px-4 pt-[12vh]" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-start justify-center bg-scrim px-4 pt-[14vh]" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label="Paleta de comandos"
         onMouseDown={(e) => e.stopPropagation()}
-        className="pop-in w-full max-w-xl overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface shadow-[var(--shadow-float)]"
+        className="glass pop-in w-full max-w-[640px] overflow-hidden rounded-[20px] shadow-[var(--shadow-float)]"
       >
-        <div className="flex items-center gap-2.5 border-b border-line px-4">
-          <Search className="size-4 text-muted" />
+        <div className="flex items-center gap-3 border-b border-line-strong/60 px-5">
+          <Search className="size-5 text-muted" />
           <input
             ref={inputRef}
             value={q}
             onChange={(e) => setQ(e.target.value)}
             onKeyDown={onKey}
-            placeholder="Ir para uma tela, abrir uma ferramenta ou executar uma ação"
-            className="h-12 flex-1 bg-transparent text-base outline-none placeholder:text-muted/80"
+            placeholder="Buscar telas, ferramentas e ações"
+            className="h-14 flex-1 bg-transparent text-xl outline-none placeholder:text-muted/70"
             role="combobox"
             aria-expanded="true"
             aria-controls="cmd-list"
@@ -111,14 +111,14 @@ export function CommandPalette({ open, onClose, onNewOffer }: { open: boolean; o
           />
           <Kbd>Esc</Kbd>
         </div>
-        <div ref={listRef} id="cmd-list" role="listbox" className="scroll-thin max-h-[52vh] overflow-y-auto p-1.5">
+        <div ref={listRef} id="cmd-list" role="listbox" className="scroll-thin max-h-[52vh] overflow-y-auto p-2">
           {results.length === 0 && <p className="px-3 py-6 text-sm text-muted">Nada com "{q}". Tente o nome de uma ferramenta ou tela.</p>}
           {results.map((c, i) => {
             const header = c.group !== lastGroup ? c.group : null;
             lastGroup = c.group;
             return (
               <div key={c.id}>
-                {header && <p className="px-2.5 pt-2.5 pb-1 font-mono text-xs text-muted">{header}</p>}
+                {header && <p className="px-3 pt-2.5 pb-1 text-xs font-semibold text-muted">{header}</p>}
                 <button
                   id={`cmd-${c.id}`}
                   data-index={i}
@@ -126,16 +126,16 @@ export function CommandPalette({ open, onClose, onNewOffer }: { open: boolean; o
                   aria-selected={i === index}
                   onMouseMove={() => setIndex(i)}
                   onClick={() => run(c)}
-                  className={cn("flex h-9 w-full items-center gap-2 rounded-[var(--radius-control)] px-2.5 text-left text-sm", i === index ? "bg-surface-2 text-fg" : "text-fg/85")}
+                  className={cn("flex h-10 w-full items-center gap-2 rounded-[10px] px-3 text-left text-sm", i === index ? "bg-primary text-on-primary" : "text-fg")}
                 >
                   <span className="flex-1 truncate">{c.label}</span>
-                  {i === index && <CornerDownLeft className="size-3.5 text-muted" />}
+                  {i === index && <CornerDownLeft className="size-3.5 opacity-80" />}
                 </button>
               </div>
             );
           })}
         </div>
-        <div className="flex items-center gap-3 border-t border-line px-4 py-2 text-sm text-muted">
+        <div className="flex items-center gap-3 border-t border-line-strong/60 px-5 py-2.5 text-xs text-muted">
           <span className="flex items-center gap-1"><Kbd>↑</Kbd><Kbd>↓</Kbd> navegar</span>
           <span className="flex items-center gap-1"><Kbd>Enter</Kbd> abrir</span>
           <span className="ml-auto flex items-center gap-1"><Kbd>?</Kbd> todos os atalhos</span>

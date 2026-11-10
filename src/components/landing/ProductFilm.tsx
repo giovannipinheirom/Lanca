@@ -192,7 +192,7 @@ function MineracaoScene({ p }: { p: number }) {
 function Head({ eyebrow, title, subtitle }: { eyebrow: string; title: string; subtitle?: string }) {
   return (
     <div className="mb-6">
-      <p className="mb-2 font-mono text-xs tracking-wide text-muted uppercase">{eyebrow}</p>
+      <p className="mb-2 font-mono text-xs text-muted">{eyebrow}</p>
       <h1 className="font-display text-4xl font-bold">{title}</h1>
       {subtitle && <p className="mt-2 max-w-2xl text-base text-muted">{subtitle}</p>}
     </div>
@@ -207,7 +207,7 @@ function RadarScene({ p }: { p: number }) {
       <dl className="mb-5 flex border-y border-line font-mono text-sm">
         {[["Ofertas", "6"], ["Minerações", "1"], ["Variação", "na 2ª mineração"], ["Próxima leitura", "Seg., 09/11"]].map(([k, v], i) => (
           <div key={k} className={cn("py-2.5 pr-6", i > 0 && "border-l border-line pl-6")}>
-            <dt className="text-xs tracking-wide text-muted uppercase">{k}</dt>
+            <dt className="text-xs text-muted">{k}</dt>
             <dd className="mt-0.5 tabular">{v}</dd>
           </div>
         ))}
@@ -254,7 +254,7 @@ function OrganizacaoScene({ p }: { p: number }) {
             <div className="min-w-0">
               <p className="flex items-center gap-2 font-medium">{o.name}{o.nova && <Badge tone="brand">nova</Badge>}</p>
               <p className="text-sm text-muted">{o.ref}</p>
-              <p className="mt-2 text-sm"><span className="font-mono text-xs text-muted uppercase">Falta</span> · {o.next}</p>
+              <p className="mt-2 text-sm"><span className="font-mono text-xs text-muted">Falta</span> · {o.next}</p>
             </div>
             <PhaseRail fase={o.fase} />
             <Button size="sm" variant={k === 0 ? "primary" : "outline"} data-film-target={k === 0 ? "abrir" : undefined}>Abrir</Button>
@@ -279,7 +279,7 @@ function DossieScene(
             const text = typed(v, p, a, a + 0.14);
             return (
               <div key={k} className="grid grid-cols-[140px_minmax(0,1fr)] gap-4 border-b border-line py-3">
-                <dt className="font-mono text-xs tracking-wide text-muted uppercase">{k}</dt>
+                <dt className="font-mono text-xs text-muted">{k}</dt>
                 <dd className={cn("min-h-6 text-base", v.startsWith("[INSERIR") ? "font-mono text-sm text-warning" : "text-fg")}>
                   {text}{text.length > 0 && text.length < v.length && <span className="ml-px inline-block h-4 w-[2px] translate-y-0.5 bg-primary" />}
                 </dd>
@@ -288,7 +288,7 @@ function DossieScene(
           })}
         </dl>
         <div className="space-y-3 text-sm">
-          <p className="font-mono text-xs tracking-wide text-muted uppercase">Portão G1 · Evidência</p>
+          <p className="font-mono text-xs text-muted">Portão G1 · Evidência</p>
           {["Anúncios ativos de forma contínua", "Variações novas nos últimos 14 dias", "Funil aberto: página, preço, bump", "Fatos separados de hipóteses"].map((t, i) => {
             const on = p > 0.18 + i * 0.09;
             return (
@@ -332,18 +332,18 @@ function DecisaoScene({ p }: { p: number }) {
       <Head eyebrow="Calendário 2027 da professora · Resultados" title="O que os números dizem" />
       <div className="grid grid-cols-5 gap-px border-y border-line bg-line">
         {tiles.map(([a, b]) => (
-          <div key={a} className="bg-bg py-3 pr-3"><p className="font-mono text-xs tracking-wide text-muted uppercase">{a}</p><p className="mt-1 font-mono text-2xl tabular">{b}</p></div>
+          <div key={a} className="bg-bg py-3 pr-3"><p className="font-mono text-xs text-muted">{a}</p><p className="mt-1 font-mono text-2xl tabular">{b}</p></div>
         ))}
       </div>
       <div className="mt-7 grid grid-cols-[minmax(0,1fr)_280px] gap-8" style={{ opacity: seg(p, 0.3, 0.42) }}>
         <div>
           <div className="flex items-center gap-3">
-            <p className="font-mono text-xs tracking-wide text-muted uppercase">Consultor</p>
+            <p className="font-mono text-xs text-muted">Consultor</p>
             <Badge tone="brand">continuar</Badge>
             <span className="font-mono text-xs text-muted">confiança 70%</span>
           </div>
           <p className="mt-3 text-lg leading-relaxed">{typed(reason, p, 0.42, 0.72)}</p>
-          <p className="mt-4 font-mono text-xs tracking-wide text-muted uppercase">Por que NÃO escalar ainda</p>
+          <p className="mt-4 font-mono text-xs text-muted">Por que NÃO escalar ainda</p>
           <p className="mt-1 text-base text-muted">{typed(why, p, 0.72, 0.86)}</p>
         </div>
         <div className="flex flex-col items-start gap-3 pt-6">
@@ -392,10 +392,10 @@ function CriacaoScene({ p }: { p: number }) {
           })}
         </div>
         <div style={{ opacity: seg(p, 0.44, 0.52) }}>
-          <p className="font-mono text-xs tracking-wide text-muted uppercase">Copies · DNA da oferta aplicado</p>
+          <p className="font-mono text-xs text-muted">Copies · DNA da oferta aplicado</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {chips.map(([k, v]) => (
-              <span key={k} className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs"><span className="font-mono text-muted uppercase">{k}</span> · {v}</span>
+              <span key={k} className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs"><span className="font-mono text-muted">{k}</span> · {v}</span>
             ))}
           </div>
           <ol className="mt-5 border-t border-line">
@@ -434,7 +434,7 @@ function Shell({ scene, compact, children }: { scene: SceneId; compact: boolean;
         <nav className="mt-6 space-y-0.5 text-sm">
           {nav.map(([l, on]) => <p key={l} className={cn("rounded-full px-3 py-1.5", on ? "bg-surface-2 text-fg" : "text-muted")}>{l}</p>)}
         </nav>
-        <p className="mt-6 px-2 font-mono text-xs text-muted uppercase">Ferramentas</p>
+        <p className="mt-6 px-2 font-mono text-xs text-muted">Ferramentas</p>
         <nav className="mt-2 space-y-0.5 text-sm text-muted">{tools.map((t) => <p key={t} className={cn("rounded-full px-3 py-1", scene === "criacao" && t === "Copies" && "bg-surface-2 text-fg")}>{t}</p>)}</nav>
       </aside>
       <div className="relative min-w-0 flex-1 overflow-hidden">{children}</div>
@@ -509,7 +509,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
 
   return (
     <figure className="m-0">
-      <div className="overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_30px_80px_-40px_rgba(14,14,12,0.35)]">
+      <div className="overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_30px_80px_-40px_rgba(0,0,0,0.35)]">
         <div className="flex h-9 items-center gap-3 border-b border-line px-4">
           <span className="truncate font-mono text-xs text-muted">{host}{path}</span>
           <span className="ml-auto hidden shrink-0 font-mono text-xs text-muted sm:inline">radar real de 08/11 · gráfico, oferta e vendas de exemplo</span>
@@ -550,7 +550,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
                     />
                   )}
                 </AnimatePresence>
-                <svg width="22" height="26" viewBox="0 0 22 26" className="drop-shadow-[0_2px_3px_rgba(14,14,12,0.35)]">
+                <svg width="22" height="26" viewBox="0 0 22 26" className="drop-shadow-[0_2px_3px_rgba(0,0,0,0.35)]">
                   <path d="M2 2 L2 21 L7.5 16 L11 24 L14.5 22.5 L11 14.8 L18.5 14.8 Z" fill="var(--fg)" stroke="var(--bg)" strokeWidth="1.5" strokeLinejoin="round" />
                 </svg>
               </div>
@@ -568,7 +568,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
         <button
           type="button"
           onClick={() => setPlaying((v) => !v)}
-          className="press inline-flex h-11 items-center gap-2 justify-self-start rounded-full border border-line-strong px-4 text-sm text-fg hover:border-muted"
+          className="press inline-flex h-10 items-center gap-2 justify-self-start rounded-full bg-fill px-5 text-sm text-fg hover:brightness-95"
         >
           {playing ? <><Pause className="size-4" /> Pausar</> : <><Play className="size-4" /> {reduced ? "Tocar" : "Continuar"}</>}
         </button>
@@ -579,10 +579,10 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
           return (
             <li key={s.id} className="min-w-[124px] sm:min-w-0">
               <button type="button" onClick={() => jump(k)} aria-current={k === i ? "step" : undefined} className="block w-full text-left">
-                <span className="block h-[2px] w-full bg-line">
-                  <span className="block h-full bg-fg" style={{ width: `${fill * 100}%` }} />
+                <span className="block h-[3px] w-full overflow-hidden rounded-full bg-line-strong">
+                  <span className="block h-full rounded-full bg-fg" style={{ width: `${fill * 100}%` }} />
                 </span>
-                <span className={cn("mt-2 block font-mono text-xs tracking-wide uppercase", k === i ? "text-fg" : "text-muted")}>
+                <span className={cn("mt-2 block font-mono text-xs ", k === i ? "text-fg" : "text-muted")}>
                   {String(k + 1).padStart(2, "0")} · {s.title}
                 </span>
               </button>

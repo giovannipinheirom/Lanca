@@ -30,7 +30,7 @@ export function CreativeMarquee({ reduced }: { reduced: boolean }) {
               alt={i >= CREATIVES.length ? "" : c.alt}
               loading="lazy"
               decoding="async"
-              className="h-[260px] w-auto rounded-2xl sm:h-[320px] border border-line object-cover shadow-[0_20px_50px_-30px_rgba(14,14,12,0.45)] md:h-[420px]"
+              className="h-[260px] w-auto rounded-2xl sm:h-[320px] border border-line object-cover shadow-[0_20px_50px_-30px_rgba(0,0,0,0.45)] md:h-[420px]"
             />
           </li>
         ))}

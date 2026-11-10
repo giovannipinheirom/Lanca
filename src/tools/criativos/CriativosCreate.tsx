@@ -234,7 +234,7 @@ export default function CriativosCreate({ goTo, pick, setPick }: ToolViewProps) 
                 <button
                   key={el.id}
                   onClick={() => setElements(on ? elements.filter((x) => x !== el.id) : [...elements, el.id])}
-                  className={cn("rounded-[2px] border px-3 py-1.5 text-sm transition", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
+                  className={cn("rounded-full border px-3 py-1.5 text-sm transition", on ? "border-primary bg-primary/10 text-primary" : "border-line text-muted hover:text-fg")}
                 >
                   {el.label}
                 </button>

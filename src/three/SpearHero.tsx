@@ -31,7 +31,7 @@ function Spear({ progress }: { progress: MutableRefObject<number> }) {
   const steel = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#1d1c1a", metalness: 0.95, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.2 }), []);
   const ring = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f4f2ec", metalness: 0.55, roughness: 0.25, emissive: "#ffffff", emissiveIntensity: 0.12 }), []);
   const blade = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#d9d6cf", metalness: 1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.05 }), []);
-  const streak = useMemo(() => new THREE.MeshBasicMaterial({ color: "#0e0e0c", transparent: true, opacity: 0, depthWrite: false }), []);
+  const streak = useMemo(() => new THREE.MeshBasicMaterial({ color: "#1d1d1f", transparent: true, opacity: 0, depthWrite: false }), []);
   useEffect(() => () => { steel.dispose(); ring.dispose(); blade.dispose(); streak.dispose(); }, [steel, ring, blade, streak]);
 
   useFrame((state) => {
@@ -140,7 +140,7 @@ export default function SpearHero({ progress }: { progress: MutableRefObject<num
           <Lightformer form="ring" intensity={1.5} position={[0, -3, 4]} scale={3} />
         </Environment>
         <Spear progress={progress} />
-        <ContactShadows position={[0, -1.7, 0]} opacity={0.38} scale={16} blur={2.8} far={5} resolution={512} color="#0e0e0c" />
+        <ContactShadows position={[0, -1.7, 0]} opacity={0.38} scale={16} blur={2.8} far={5} resolution={512} color="#1d1d1f" />
       </Canvas>
     </div>
   );

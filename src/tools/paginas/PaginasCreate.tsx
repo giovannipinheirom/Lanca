@@ -307,7 +307,7 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
                     key={s.id}
                     type="button"
                     onClick={() => set("style", s.id)}
-                    className={cn("rounded-[2px] border px-3.5 py-1.5 text-sm", brief.style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}
+                    className={cn("rounded-full border px-3.5 py-1.5 text-sm", brief.style === s.id ? "border-primary bg-primary text-white" : "border-line text-muted hover:text-fg")}
                   >
                     {s.label}
                   </button>
@@ -350,7 +350,7 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
         {!pages ? (
           <div className="flex justify-center py-10"><Spinner /></div>
         ) : pages.length === 0 ? (
-          <div className="rounded-2xl border border-dashed border-line p-8 text-center text-sm text-muted">Nenhuma página ainda. Crie com IA, use um template ou importe um HTML.</div>
+          <div className="rounded-2xl bg-fill/50 p-8 text-center text-sm text-muted">Nenhuma página ainda. Crie com IA, use um template ou importe um HTML.</div>
         ) : (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {pages.map((p) => (

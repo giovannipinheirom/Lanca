@@ -5,7 +5,7 @@ import { Button } from "./ui";
 
 // Painel de sinal do radar (direção "instrumento de precisão", seções 12 e 13 do plano): cada oferta é uma
 // faixa com o histórico, um medidor de marcas e a leitura em uma palavra. Colunas sem dado não aparecem,
-// o laranja só acende quando a oferta sobe ou entra, e as ações aparecem ao passar o mouse ou com o foco.
+// o destaque só acende quando a oferta sobe ou entra, e as ações aparecem ao passar o mouse ou com o foco.
 
 const TICKS = 24;
 
@@ -90,7 +90,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
   return (
     <div className="border-y border-line-strong">
       {/* Cabeçalho da régua (só em tela larga; no celular cada faixa se explica sozinha) */}
-      <div aria-hidden="true" className="hidden grid-cols-[2.25rem_minmax(0,1fr)_6.5rem_7rem_minmax(11rem,13rem)_minmax(0,14rem)] gap-x-4 border-b border-line px-1 py-2 font-mono text-xs tracking-wide text-muted uppercase lg:grid">
+      <div aria-hidden="true" className="hidden grid-cols-[2.25rem_minmax(0,1fr)_6.5rem_7rem_minmax(11rem,13rem)_minmax(0,14rem)] gap-x-4 border-b border-line px-1 py-2 font-mono text-xs text-muted lg:grid">
         <span>#</span><span>Oferta</span><span>Sinal</span><span>Histórico</span><span>Anúncios ativos</span><span>Leitura</span>
       </div>
       <ol aria-label="Ofertas do radar">
@@ -128,7 +128,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                   aria-label={`${on ? "Tirar" : "Mostrar"} ${o.oferta} no gráfico`}
                   title={on ? "No gráfico" : "Fora do gráfico"}
                   className={cn(
-                    "h-7 self-start rounded-[2px] border font-mono text-xs tabular lg:self-center",
+                    "h-7 self-start rounded-full border font-mono text-xs tabular lg:self-center",
                     on ? "border-fg bg-fg text-bg" : "border-line text-muted hover:border-line-strong hover:text-fg",
                   )}
                 >
@@ -145,7 +145,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
 
               {/* No celular, sinal + histórico + medidor viram uma linha só, abaixo do nome */}
               <div className="col-span-2 col-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 pl-[3.25rem] lg:contents">
-                <p title={sig.hint} className={cn("font-mono text-xs tracking-wide uppercase", sig.hot ? "text-primary-ink" : "text-muted")}>
+                <p title={sig.hint} className={cn("font-mono text-xs ", sig.hot ? "text-primary-ink" : "text-muted")}>
                   <span className="sr-only">Sinal: </span>{sig.label}
                 </p>
                 <div className="hidden sm:block"><Spark points={byKey.get(o.offer_key) ?? []} hot={sig.hot} /></div>

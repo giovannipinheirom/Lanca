@@ -92,13 +92,13 @@ export function PhotoStyleGallery({ goTo, setPick }: ToolViewProps) {
       </div>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {categories.map((c) => (
-          <button key={c} onClick={() => setCat(c)} className={cn("rounded-[2px] px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}>
+          <button key={c} onClick={() => setCat(c)} className={cn("rounded-full px-3 py-1 text-xs transition", cat === c ? "bg-primary text-white" : "bg-surface-2 text-muted hover:text-fg")}>
             {c}
           </button>
         ))}
         <span className="mx-1 hidden h-5 w-px bg-line sm:block" />
         {([["recentes", "Recentes"], ["usados", "Mais usados"], ["favoritos", "Favoritos"]] as const).map(([id, label]) => (
-          <button key={id} onClick={() => setSort(id)} className={cn("rounded-[2px] border px-3 py-1 text-xs", sort === id ? "border-primary text-primary" : "border-line text-muted")}>
+          <button key={id} onClick={() => setSort(id)} className={cn("rounded-full border px-3 py-1 text-xs", sort === id ? "border-primary text-primary" : "border-line text-muted")}>
             {label}
           </button>
         ))}

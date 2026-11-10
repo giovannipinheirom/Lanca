@@ -149,7 +149,7 @@ export default function Dashboard() {
               {Array.from({ length: 5 }, (_, i) => <div key={i} className="aspect-square animate-pulse rounded-[var(--radius-panel)] bg-surface-2" />)}
             </div>
           ) : gens.length === 0 ? (
-            <p className="rounded-[var(--radius-panel)] border border-dashed border-line-strong p-6 text-sm text-muted">
+            <p className="rounded-[var(--radius-panel)] bg-fill/50 p-6 text-sm text-muted">
               O que você gerar nas ferramentas aparece aqui, com o mais novo primeiro.
             </p>
           ) : (

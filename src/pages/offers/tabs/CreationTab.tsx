@@ -84,7 +84,7 @@ export function CreationTab({ offer }: { offer: Offer }) {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_380px]">
         <Section title="Hipóteses" aside={<span className="font-mono text-xs text-muted">{hyps.filter((h) => h.status === "aberta").length} abertas</span>}>
           {hyps.length === 0 ? (
-            <p className="rounded-[var(--radius-panel)] border border-dashed border-line-strong p-5 text-sm text-muted">
+            <p className="rounded-[var(--radius-panel)] bg-fill/50 p-5 text-sm text-muted">
               Cada criativo testa uma ideia. Escreva a hipótese (e quando ela cai) antes de gerar: depois, os resultados dizem se ela se confirmou.
             </p>
           ) : (
@@ -104,7 +104,7 @@ export function CreationTab({ offer }: { offer: Offer }) {
                   </div>
                   <div className="flex gap-1" role="group" aria-label="Situação da hipótese">
                     {STATUS.map((s) => (
-                      <button key={s.value} onClick={() => setStatus(h, s.value)} aria-pressed={h.status === s.value} className="rounded-[2px]">
+                      <button key={s.value} onClick={() => setStatus(h, s.value)} aria-pressed={h.status === s.value} className="rounded-full">
                         <Badge tone={h.status === s.value ? s.tone : "neutral"} className={h.status === s.value ? "" : "opacity-50 hover:opacity-100"}>{s.label}</Badge>
                       </button>
                     ))}

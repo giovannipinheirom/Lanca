@@ -298,7 +298,7 @@ function Editor({ t }: { t: number }) {
         <span className="ml-3 rounded-full bg-surface-2 px-2 py-0.5 font-mono text-[10px]">9:16</span>
         <span className="ml-auto rounded-full bg-fg px-3 py-1 text-[11px] font-semibold text-bg">Exportar vídeo</span>
       </div>
-      <div className="flex min-h-0 flex-1 items-center justify-center bg-[#0e0e0c] py-2.5">
+      <div className="flex min-h-0 flex-1 items-center justify-center bg-black py-2.5">
         <div className="relative aspect-[9/16] h-full overflow-hidden rounded-[8px]">
           <img src={`${IMG}${t < 4.3 ? "vida-saudavel" : "protetor-solar"}.jpg`} alt="" className="h-full w-full object-cover" />
           {textOn && (
@@ -353,7 +353,7 @@ function Reel({ id, name, description, reduced }: { id: ToolId; name: string; de
   const Draw = REELS[id];
   return (
     <article className="flex w-[84%] shrink-0 snap-center flex-col sm:w-auto">
-      <div ref={ref} aria-hidden="true" inert className="relative overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_20px_50px_-35px_rgba(14,14,12,0.4)]" style={{ height: VH * scale }}>
+      <div ref={ref} aria-hidden="true" inert className="relative overflow-hidden rounded-2xl border border-line bg-bg shadow-[0_20px_50px_-35px_rgba(0,0,0,0.4)]" style={{ height: VH * scale }}>
         <div className="absolute top-0 left-0 origin-top-left select-none" style={{ width: VW, height: VH, transform: `scale(${scale})` }}>
           <Draw t={t} />
         </div>

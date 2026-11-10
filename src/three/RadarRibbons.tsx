@@ -91,7 +91,7 @@ function Scene({ series, focus, onFocus }: { series: RadarSeries; focus: string 
   const grow = useGrow();
   const max = Math.max(1, ...series.lines.flatMap((l) => l.points.map((p) => p ?? 0)));
   const muted = cssVar("--muted", "#9b978d");
-  const accent = cssVar("--primary", "#ff4d1a");
+  const accent = cssVar("--primary", "#0071e3");
   const line = cssVar("--line-strong", "#3b3a35");
   const depth = (series.lines.length - 1) * GAP;
   const [hover, setHover] = useState<{ key: string; x: number; y: number; z: number } | null>(null);

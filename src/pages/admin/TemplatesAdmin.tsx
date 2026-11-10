@@ -127,7 +127,7 @@ export default function TemplatesAdmin() {
               ) : isPage ? (
                 <PageThumb html={editing.html ?? ""} className="aspect-[4/5] w-full rounded-xl border border-line" />
               ) : (
-                <div className="aspect-[4/5] w-full rounded-xl border border-dashed border-line" />
+                <div className="aspect-[4/5] w-full rounded-xl bg-fill/50" />
               )}
               <label className="mt-2 flex h-9 cursor-pointer items-center justify-center gap-2 rounded-xl border border-line text-sm hover:bg-surface-2">
                 <Upload className="size-4" /> {uploading ? "Enviando..." : isPage ? "Capa (opcional)" : "Enviar imagem"}

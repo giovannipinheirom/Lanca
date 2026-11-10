@@ -4,41 +4,13 @@ import { toast } from "sonner";
 import { backend } from "../lib/backend";
 import { useApp } from "../state/appContext";
 import { errorMessage } from "../lib/utils";
-import { PHASES } from "../lib/offerMethod";
 import { Button, Field, Input } from "../components/ui";
-import { Logo } from "../components/Logo";
+import { BrandMark } from "../components/Logo";
 
 type Mode = "login" | "signup" | "reset";
 
-// O lado esquerdo mostra o método (as fases e os portões), não promessas: é o que diferencia o produto.
-function MethodPanel() {
-  const { branding } = useApp();
-  return (
-    <div className="relative hidden flex-col justify-between overflow-hidden bg-[#0e0e0c] p-12 text-[#f1efe9] lg:flex">
-      <Logo className="[&_span]:text-[#f1efe9]" />
-      <div>
-        <p className="font-mono text-xs text-[#9b978d]">Do radar à decisão de escalar</p>
-        <h2 className="mt-3 max-w-md font-display text-4xl leading-tight font-bold">{branding.tagline}</h2>
-        <ol className="mt-10 space-y-0">
-          {PHASES.map((p, i) => (
-            <li key={p.id} className="relative flex gap-4 pb-5 last:pb-0">
-              {i < PHASES.length - 1 && <span className="absolute top-3 left-[5px] h-full w-px bg-[#3b3a35]" aria-hidden="true" />}
-              <span className={i === 0 ? "relative mt-1.5 size-[11px] shrink-0 bg-primary" : "relative mt-1.5 size-[11px] shrink-0 border border-[#5d5950] bg-[#0e0e0c]"} aria-hidden="true" />
-              <div>
-                <p className="text-sm font-medium">{p.label}</p>
-                <p className="text-sm text-[#9b978d]">{p.what}</p>
-              </div>
-            </li>
-          ))}
-        </ol>
-      </div>
-      <p className="font-mono text-xs text-[#5d5950]">© {new Date().getFullYear()} {branding.app_name}</p>
-    </div>
-  );
-}
-
 export default function Login() {
-  const { user, ready } = useApp();
+  const { user, ready, branding } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
   const [mode, setMode] = useState<Mode>("login");
@@ -83,32 +55,38 @@ export default function Login() {
     reset: "Recuperar senha",
   };
 
+  // Tela de entrada no padrão da conta Apple: uma coluna centrada, ícone da marca, título e o formulário
   return (
-    <div className="grid min-h-full bg-bg lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-      <MethodPanel />
-
-      <div className="flex items-center justify-center p-6">
-        <div className="w-full max-w-sm">
-          <Logo className="mb-10 lg:hidden" />
-          <h1 className="font-display text-3xl font-bold">{titles[mode]}</h1>
-          <p className="mt-2 text-sm text-muted">
+    <div className="flex min-h-full flex-col bg-surface">
+      <div className="flex flex-1 items-center justify-center px-6 py-12">
+        <div className="w-full max-w-[380px] text-center">
+          {branding.logo_url ? (
+            <img src={branding.logo_url} alt={branding.app_name} className="mx-auto size-16 rounded-[27%] object-contain" />
+          ) : (
+            <BrandMark className="mx-auto size-16" />
+          )}
+          <h1 className="reveal-mask mt-6 font-display text-3xl font-bold md:text-4xl">
+            {mode === "login" ? `Entrar no ${branding.app_name}` : titles[mode]}
+          </h1>
+          <p className="reveal-mask-2 mt-2.5 text-base text-muted">
             {mode === "login" && "Suas ofertas, o radar e as ferramentas estão aqui."}
             {mode === "signup" && (backend.mode === "demo" ? "Modo demonstração: a primeira conta criada vira administradora." : "Leva menos de um minuto.")}
             {mode === "reset" && "Informe seu e-mail e enviamos um link para criar uma senha nova."}
           </p>
 
-          <form onSubmit={submit} className="mt-8 space-y-4">
+          <form onSubmit={submit} className="mt-8 space-y-3 text-left">
             {mode === "signup" && (
               <Field label="Nome">
-                <Input value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" autoComplete="name" required />
+                <Input className="h-12 rounded-[12px] px-4 text-base" value={name} onChange={(e) => setName(e.target.value)} placeholder="Seu nome" autoComplete="name" required />
               </Field>
             )}
             <Field label="E-mail">
-              <Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email" required />
+              <Input className="h-12 rounded-[12px] px-4 text-base" type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="voce@email.com" autoComplete="email" required />
             </Field>
             {mode !== "reset" && (
               <Field label="Senha">
                 <Input
+                  className="h-12 rounded-[12px] px-4 text-base"
                   type="password"
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -119,34 +97,41 @@ export default function Login() {
                 />
               </Field>
             )}
-            {mode === "login" && (
-              <button type="button" onClick={() => setMode("reset")} className="text-sm text-muted hover:text-fg">
-                Esqueci minha senha
-              </button>
-            )}
             {mode === "signup" && (
-              <label className="flex items-start gap-2.5 text-sm text-muted">
+              <label className="flex items-start gap-2.5 pt-1 text-sm text-muted">
                 <input type="checkbox" checked={accepted} onChange={(e) => setAccepted(e.target.checked)} className="mt-0.5 size-4 shrink-0 accent-[var(--primary)]" required />
                 <span>
-                  Li e aceito os <Link to="/termos" target="_blank" className="text-fg underline underline-offset-2">Termos de Uso</Link> e a{" "}
-                  <Link to="/privacidade" target="_blank" className="text-fg underline underline-offset-2">Política de Privacidade</Link>.
+                  Li e aceito os <Link to="/termos" target="_blank" className="text-primary-ink hover:underline">Termos de Uso</Link> e a{" "}
+                  <Link to="/privacidade" target="_blank" className="text-primary-ink hover:underline">Política de Privacidade</Link>.
                 </span>
               </label>
             )}
-            <Button type="submit" size="lg" className="w-full" loading={loading}>
-              {mode === "login" ? "Entrar" : mode === "signup" ? "Criar conta" : "Enviar link"}
-            </Button>
+            <div className="pt-3">
+              <Button type="submit" size="lg" className="h-12 w-full" loading={loading}>
+                {mode === "login" ? "Continuar" : mode === "signup" ? "Criar conta" : "Enviar link"}
+              </Button>
+            </div>
           </form>
 
-          <p className="mt-6 border-t border-line pt-6 text-sm text-muted">
-            {mode === "login" ? (
-              <>Ainda não tem conta? <button onClick={() => setMode("signup")} className="font-medium text-fg underline-offset-4 hover:underline">Criar conta</button></>
-            ) : (
-              <>Já tem conta? <button onClick={() => setMode("login")} className="font-medium text-fg underline-offset-4 hover:underline">Entrar</button></>
+          <div className="mt-7 space-y-2 text-sm">
+            {mode === "login" && (
+              <p>
+                <button type="button" onClick={() => setMode("reset")} className="text-primary-ink hover:underline">Esqueceu a senha?</button>
+              </p>
             )}
-          </p>
+            <p className="text-muted">
+              {mode === "login" ? (
+                <>Ainda não tem conta? <button onClick={() => setMode("signup")} className="text-primary-ink hover:underline">Criar conta</button></>
+              ) : (
+                <>Já tem conta? <button onClick={() => setMode("login")} className="text-primary-ink hover:underline">Entrar</button></>
+              )}
+            </p>
+          </div>
         </div>
       </div>
+      <footer className="border-t border-line px-6 py-4 text-center text-xs text-muted">
+        {branding.tagline} · © {new Date().getFullYear()} {branding.app_name}
+      </footer>
     </div>
   );
 }

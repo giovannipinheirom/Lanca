@@ -11,7 +11,7 @@ import { Badge } from "../../../components/ui";
 export function ActionLocked({ id, what }: { id: MethodActionId; what: string }) {
   const { cheapestPlan } = useAction(id);
   return (
-    <Link to="/configuracoes?aba=plano" className="flex items-start gap-3 rounded-[var(--radius-control)] border border-dashed border-line-strong p-4 text-sm text-muted hover:text-fg">
+    <Link to="/configuracoes?aba=plano" className="flex items-start gap-3 rounded-[var(--radius-control)] bg-fill/50 p-4 text-sm text-muted hover:text-fg">
       <Lock className="mt-0.5 size-4 shrink-0" />
       <span>{what} vem {cheapestPlan ? `no plano ${cheapestPlan.name} (e acima)` : "num plano acima do seu"}. Ver planos.</span>
     </Link>

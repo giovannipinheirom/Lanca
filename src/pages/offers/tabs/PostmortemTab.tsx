@@ -77,7 +77,7 @@ export function PostmortemTab({ offer }: { offer: Offer }) {
 
       <Section title="Padrões desta oferta" aside={<Link to="/aprendizados" className="text-sm text-primary-ink hover:underline">Todos os aprendizados</Link>}>
         {patterns.length === 0 ? (
-          <p className="rounded-[var(--radius-panel)] border border-dashed border-line-strong p-5 text-sm text-muted">Os padrões aparecem aqui quando o pós-mortem é salvo.</p>
+          <p className="rounded-[var(--radius-panel)] bg-fill/50 p-5 text-sm text-muted">Os padrões aparecem aqui quando o pós-mortem é salvo.</p>
         ) : (
           <ul className="divide-y divide-line overflow-hidden rounded-[var(--radius-panel)] border border-line bg-surface">
             {patterns.map((p) => (

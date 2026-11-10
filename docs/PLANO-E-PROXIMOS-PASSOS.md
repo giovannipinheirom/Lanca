@@ -1083,3 +1083,28 @@ novas `stripe-webhook` e `stripe-portal` (**nada aplicado nem publicado**). Rote
   não aplicada em produção.** Demonstração: seedVersion 13.
 - Pendências: salvar o vídeo exportado na Biblioteca (hoje só baixa), legenda automática pela fala (precisa de IA no
   servidor), transição cruzada entre trechos, guardar o projeto para continuar depois.
+
+**Sessão de 10/11/2026 — interface reconstruída no padrão Apple (branch `claude/stoic-ramanujan-qatbn5`)**:
+pedido do Giovanni: deixar a interface o mais parecida possível com o design da Apple. **Substitui a direção de arte
+das seções 12.2 e 13 do plano** (grafite/papel, laranja, Cabinet Grotesk); o resumo novo está em `CLAUDE.md`.
+- Tokens (`src/index.css`): fundo #F5F5F7, superfícies brancas, texto #1D1D1F, azul de ação #0071E3, tema escuro em
+  preto/#1C1C1E, cores de estado do sistema, raios 10/18/28 px e cápsulas, sombras difusas, materiais translúcidos
+  (`.glass`, `.glass-bar`), curva de movimento da Apple, escala tipográfica 12–80.
+- Fontes: fonte do sistema (San Francisco) nos aparelhos Apple e Inter (`@fontsource-variable/inter`) nos outros;
+  saíram IBM Plex Sans e JetBrains Mono. Números continuam tabulares, agora na família da interface. Cabinet Grotesk
+  fica só como opção de título do white label.
+- Componentes base (`ui.tsx`): botões em cápsula, campos de 10 px com anel de foco azul, etiquetas em cápsula,
+  interruptor do iOS, seletor segmentado no lugar das abas, modal como folha (sobe de baixo no celular), estado
+  vazio centrado, menu de escolha no estilo do macOS.
+- Casca: menu lateral no estilo do macOS (seleção cinza, ícones no azul), barra superior translúcida, busca cinza,
+  avatar redondo, menus translúcidos, paleta de comandos no estilo Spotlight.
+- Telas: login em coluna centrada, trilho de fases com nós redondos, rótulos sem maiúsculas, chips em cápsula; as
+  demais herdaram dos tokens e dos componentes.
+- Landing (`/oferta`): página de produto (barra fina translúcida, títulos centrados, seções branco/cinza, blocos de
+  28 px, planos em cartões, botão azul e link com seta). Saiu o modo preto e branco forçado.
+- Migração **0023_marca_apple.sql** (padrões de fábrica: #0071e3 e fonte "Inter" = fonte do sistema; só troca o que
+  ainda estava no padrão) com teste, e `SETUP-COMPLETO.sql` atualizado. **Ainda não aplicada em produção.**
+  Demonstração: seedVersion 14.
+- Pendências: revisar a fundo, com dados reais, as telas internas das ferramentas (editores de carrossel, página e
+  vídeo) e as miniaturas animadas da landing, que herdaram o visual novo pelos tokens mas não foram redesenhadas
+  peça a peça; medir o orçamento de performance (12.6) na Vercel.

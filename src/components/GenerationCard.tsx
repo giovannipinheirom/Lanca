@@ -26,7 +26,7 @@ export function GenerationCard({ g, onDelete, compact }: { g: Generation; onDele
             <Icon className="size-8" />
           </div>
         )}
-        <span className="absolute top-2 right-2 rounded-[2px] bg-[#0e0e0c]/75 px-1.5 font-mono text-xs leading-5 text-[#f1efe9]">{KIND_LABEL[g.kind]}</span>
+        <span className="absolute top-2 right-2 rounded-full bg-black/55 px-2 text-xs leading-5 font-medium text-white backdrop-blur-md">{KIND_LABEL[g.kind]}</span>
         {g.offer_id && <span className="absolute top-2 left-2 h-1.5 w-6 bg-primary" title="Gerado para uma oferta" />}
       </div>
       {!compact && (

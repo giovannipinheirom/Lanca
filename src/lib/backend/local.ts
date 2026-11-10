@@ -111,7 +111,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 13,
+    seedVersion: 14,
   };
 }
 
@@ -228,6 +228,13 @@ function load(): DemoDb {
       if (!db.tools.some((t) => t.id === "editor")) db.tools.push(editor);
       db.plans = db.plans.map((p) => (p.id !== "free" && p.tools.includes("criativos") && !p.tools.includes("editor") ? { ...p, tools: [...p.tools, "editor"] as Plan["tools"] } : p));
       db.seedVersion = 13;
+    }
+    // 14: marca de fábrica no padrão Apple (mesma regra da migração 0023: só o que ainda estava no padrão antigo)
+    if ((db.seedVersion ?? 0) < 14) {
+      if (db.branding.primary_color?.toLowerCase() === "#ff4d1a") db.branding.primary_color = seedBranding.primary_color;
+      if (db.branding.accent_color?.toLowerCase() === "#ff4d1a") db.branding.accent_color = seedBranding.accent_color;
+      if (db.branding.font_display === "Cabinet Grotesk") db.branding.font_display = seedBranding.font_display;
+      db.seedVersion = 14;
     }
     return db;
   } catch {

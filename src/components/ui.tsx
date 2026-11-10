@@ -5,8 +5,8 @@ import { Loader2, X } from "lucide-react";
 import { cn } from "../lib/utils";
 import { prefersReducedMotion, uiTransition } from "../styles/motion";
 
-// Componentes base do Lança (seções 12 e 13 do plano): raio por função (4 px controles, 10 px painéis),
-// borda fina no lugar de sombra, um destaque só, botões com peso e números em mono tabular.
+// Componentes base no padrão Apple: botões em cápsula, superfícies brancas de 18 px sem moldura pesada,
+// seletor segmentado no lugar de abas, interruptor do iOS, folhas translúcidas e um só azul de ação.
 
 type ButtonVariant = "brand" | "primary" | "outline" | "ghost" | "danger" | "soft";
 
@@ -22,15 +22,15 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
       disabled={disabled || loading}
       aria-busy={loading || undefined}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center gap-2 rounded-[var(--radius-control)] font-medium whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-55",
-        size === "sm" && "h-8 px-3 text-sm",
-        size === "md" && "h-9 px-3.5 text-sm",
-        size === "lg" && "h-11 px-5 text-base",
-        solid && "press bg-primary text-on-primary hover:brightness-[1.06]",
-        variant === "outline" && "press border border-line-strong bg-surface text-fg hover:border-fg/40",
-        variant === "soft" && "bg-surface-2 text-fg hover:bg-line",
-        variant === "ghost" && "text-muted hover:bg-surface-2 hover:text-fg",
-        variant === "danger" && "border border-danger/30 text-danger hover:bg-danger/8",
+        "press inline-flex shrink-0 items-center justify-center gap-1.5 rounded-full font-normal whitespace-nowrap select-none disabled:cursor-not-allowed disabled:opacity-40",
+        size === "sm" && "h-8 px-3.5 text-sm",
+        size === "md" && "h-9 px-4 text-sm",
+        size === "lg" && "h-11 px-[22px] text-base",
+        solid && "bg-primary text-on-primary hover:brightness-110",
+        variant === "outline" && "bg-surface text-fg shadow-[inset_0_0_0_1px_var(--line-strong)] hover:bg-surface-2",
+        variant === "soft" && "bg-fill text-fg hover:bg-[color-mix(in_oklab,var(--fill)_140%,var(--fg)_6%)]",
+        variant === "ghost" && "text-primary-ink hover:bg-primary/10",
+        variant === "danger" && "bg-danger/10 text-danger hover:bg-danger/16",
         className,
       )}
       {...rest}
@@ -42,7 +42,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonHTMLAttributes<HTMLBut
 });
 
 export function Card({ className, children }: { className?: string; children: ReactNode }) {
-  return <div className={cn("rounded-[var(--radius-panel)] border border-line bg-surface", className)}>{children}</div>;
+  return <div className={cn("rounded-[var(--radius-panel)] bg-surface shadow-[var(--shadow-hairline)]", className)}>{children}</div>;
 }
 
 // Painel clicável com inclinação 3D leve e reflexo que segue o cursor (CSS, sem WebGL).
@@ -58,8 +58,8 @@ export function TiltCard({ className, children, ...rest }: {
     const r = el.getBoundingClientRect();
     const x = (e.clientX - r.left) / r.width;
     const y = (e.clientY - r.top) / r.height;
-    el.style.setProperty("--ry", `${(x - 0.5) * 5}deg`);
-    el.style.setProperty("--rx", `${(0.5 - y) * 5}deg`);
+    el.style.setProperty("--ry", `${(x - 0.5) * 4}deg`);
+    el.style.setProperty("--rx", `${(0.5 - y) * 4}deg`);
     el.style.setProperty("--mx", `${x * 100}%`);
     el.style.setProperty("--my", `${y * 100}%`);
   };
@@ -75,19 +75,19 @@ export function TiltCard({ className, children, ...rest }: {
 }
 
 const fieldBase =
-  "w-full rounded-[var(--radius-control)] border border-line-strong bg-surface text-sm text-fg outline-none placeholder:text-muted/80 hover:border-fg/30 focus:border-primary focus:ring-2 focus:ring-primary/20";
+  "w-full rounded-[var(--radius-control)] border border-line-strong bg-surface text-sm text-fg outline-none transition-[border-color,box-shadow] placeholder:text-muted/70 hover:border-muted/60 focus:border-primary focus:ring-4 focus:ring-primary/25";
 
 export const Input = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(function Input({ className, ...rest }, ref) {
-  return <input ref={ref} className={cn(fieldBase, "h-9 px-3", className)} {...rest} />;
+  return <input ref={ref} className={cn(fieldBase, "h-10 px-3.5", className)} {...rest} />;
 });
 
 export function Textarea({ className, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement>) {
-  return <textarea className={cn(fieldBase, "min-h-24 px-3 py-2 leading-relaxed", className)} {...rest} />;
+  return <textarea className={cn(fieldBase, "min-h-24 px-3.5 py-2.5 leading-relaxed", className)} {...rest} />;
 }
 
 export function Select({ className, children, ...rest }: React.SelectHTMLAttributes<HTMLSelectElement>) {
   return (
-    <select className={cn(fieldBase, "h-9 px-2.5", className)} {...rest}>
+    <select className={cn(fieldBase, "select-apple h-10 pl-3.5", className)} {...rest}>
       {children}
     </select>
   );
@@ -98,7 +98,7 @@ export function Field({ label, hint, children, className }: { label: string; hin
     <label className={cn("block space-y-1.5", className)}>
       <span className="text-sm font-medium text-fg">{label}</span>
       {children}
-      {hint && <span className="block text-sm text-muted">{hint}</span>}
+      {hint && <span className="block text-xs text-muted">{hint}</span>}
     </label>
   );
 }
@@ -107,12 +107,12 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
   return (
     <span
       className={cn(
-        "inline-flex items-center gap-1 rounded-[2px] border px-1.5 font-mono text-xs leading-5",
-        tone === "neutral" && "border-line bg-surface-2 text-muted",
-        tone === "brand" && "border-primary/35 bg-primary/10 text-primary-ink",
-        tone === "success" && "border-success/30 bg-success/10 text-success",
-        tone === "warning" && "border-warning/30 bg-warning/10 text-warning",
-        tone === "danger" && "border-danger/30 bg-danger/10 text-danger",
+        "inline-flex items-center gap-1 rounded-full px-2 text-xs leading-5 font-medium",
+        tone === "neutral" && "bg-fill text-muted",
+        tone === "brand" && "bg-primary/12 text-primary-ink",
+        tone === "success" && "bg-success/14 text-success",
+        tone === "warning" && "bg-warning/14 text-warning",
+        tone === "danger" && "bg-danger/12 text-danger",
         className,
       )}
     >
@@ -122,9 +122,10 @@ export function Badge({ children, tone = "neutral", className }: { children: Rea
 }
 
 export function Kbd({ children, className }: { children: ReactNode; className?: string }) {
-  return <kbd className={cn("rounded-[2px] border border-line-strong bg-surface px-1.5 font-mono text-xs leading-5 text-muted", className)}>{children}</kbd>;
+  return <kbd className={cn("rounded-[5px] bg-fill px-1.5 font-sans text-xs leading-5 text-muted", className)}>{children}</kbd>;
 }
 
+// Interruptor do iOS: cápsula verde quando ligado, botão branco que desliza
 export function Switch({ checked, onChange, label }: { checked: boolean; onChange: (v: boolean) => void; label?: string }) {
   return (
     <button
@@ -133,14 +134,14 @@ export function Switch({ checked, onChange, label }: { checked: boolean; onChang
       aria-checked={checked}
       aria-label={label}
       onClick={() => onChange(!checked)}
-      className={cn("relative h-5 w-9 shrink-0 rounded-[3px] border", checked ? "border-primary bg-primary" : "border-line-strong bg-surface-2")}
+      className={cn("relative h-[26px] w-[44px] shrink-0 rounded-full transition-colors duration-200", checked ? "bg-switch-on" : "bg-[color-mix(in_oklab,var(--fill)_100%,var(--line-strong)_60%)]")}
     >
-      <span className={cn("absolute top-[2px] size-3.5 rounded-[2px] bg-surface shadow-[var(--shadow-hairline)] transition-[left]", checked ? "left-[18px] bg-on-primary" : "left-[2px] bg-muted")} />
+      <span className={cn("absolute top-[2px] left-[2px] size-[22px] rounded-full bg-white shadow-[var(--shadow-thumb)] transition-transform duration-200", checked && "translate-x-[18px]")} />
     </button>
   );
 }
 
-// Abas com um indicador que desliza de uma aba para a outra (continuidade, não corte)
+// Seletor segmentado: o marcador branco desliza de um item para o outro
 export function Tabs<T extends string>({ value, onChange, items, className }: {
   value: T;
   onChange: (v: T) => void;
@@ -149,7 +150,7 @@ export function Tabs<T extends string>({ value, onChange, items, className }: {
 }) {
   const id = useId();
   return (
-    <div className={cn("flex flex-wrap gap-1 border-b border-line", className)} role="tablist">
+    <div className={cn("inline-flex max-w-full flex-wrap gap-0.5 rounded-[11px] bg-fill p-[3px]", className)} role="tablist">
       {items.map((it) => {
         const active = value === it.value;
         return (
@@ -158,11 +159,13 @@ export function Tabs<T extends string>({ value, onChange, items, className }: {
             role="tab"
             aria-selected={active}
             onClick={() => onChange(it.value)}
-            className={cn("relative inline-flex h-9 items-center gap-1.5 px-3 text-sm", active ? "font-medium text-fg" : "text-muted hover:text-fg")}
+            className={cn("relative inline-flex h-8 items-center gap-1.5 rounded-[8px] px-3.5 text-sm whitespace-nowrap", active ? "font-medium text-fg" : "text-fg/75 hover:text-fg")}
           >
-            {it.icon}
-            {it.label}
-            {active && <motion.span layoutId={`tab-${id}`} transition={uiTransition} className="absolute inset-x-2 -bottom-px h-0.5 bg-primary" />}
+            {active && <motion.span layoutId={`tab-${id}`} transition={uiTransition} className="absolute inset-0 rounded-[8px] bg-thumb shadow-[var(--shadow-thumb)]" />}
+            <span className="relative inline-flex items-center gap-1.5">
+              {it.icon}
+              {it.label}
+            </span>
           </button>
         );
       })}
@@ -187,22 +190,22 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
   if (!open) return null;
   // Portal: um ancestral com transform ou backdrop-filter prenderia o "fixed" dentro dele
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e0e0c]/45 p-4" onMouseDown={onClose}>
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-scrim p-0 backdrop-blur-[6px] sm:items-center sm:p-4" onMouseDown={onClose}>
       <div
         role="dialog"
         aria-modal="true"
         aria-label={title}
         onMouseDown={(e) => e.stopPropagation()}
-        className={cn("pop-in flex max-h-[90vh] w-full flex-col rounded-[var(--radius-panel)] border border-line bg-surface shadow-[var(--shadow-float)]", wide ? "max-w-2xl" : "max-w-md")}
+        className={cn("pop-in flex max-h-[92vh] w-full flex-col overflow-hidden rounded-t-[22px] bg-surface shadow-[var(--shadow-float)] sm:rounded-[22px]", wide ? "sm:max-w-2xl" : "sm:max-w-md")}
       >
-        <div className="flex items-center justify-between border-b border-line px-5 py-3.5">
-          <h2 className="font-display text-lg font-bold">{title}</h2>
-          <button onClick={onClose} className="rounded-[var(--radius-control)] p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Fechar">
-            <X className="size-4" />
+        <div className="flex items-center justify-between gap-4 px-6 pt-5 pb-3">
+          <h2 className="font-display text-xl font-bold">{title}</h2>
+          <button onClick={onClose} className="flex size-7 shrink-0 items-center justify-center rounded-full bg-fill text-muted hover:text-fg" aria-label="Fechar">
+            <X className="size-4" strokeWidth={2.4} />
           </button>
         </div>
-        <div className="scroll-thin overflow-y-auto px-5 py-4">{children}</div>
-        {footer && <div className="flex justify-end gap-2 border-t border-line px-5 py-3">{footer}</div>}
+        <div className="scroll-thin overflow-y-auto px-6 pt-1 pb-6">{children}</div>
+        {footer && <div className="flex justify-end gap-2 border-t border-line px-6 py-4">{footer}</div>}
       </div>
     </div>,
     document.body,
@@ -211,11 +214,11 @@ export function Modal({ open, onClose, title, children, footer, wide }: {
 
 export function EmptyState({ icon, title, text, action }: { icon: ReactNode; title: string; text?: string; action?: ReactNode }) {
   return (
-    <div className="flex flex-col items-start gap-3 rounded-[var(--radius-panel)] border border-dashed border-line-strong px-6 py-10">
-      <div className="flex size-10 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-2 text-fg">{icon}</div>
+    <div className="flex flex-col items-center gap-4 rounded-[var(--radius-panel)] bg-surface px-6 py-14 text-center shadow-[var(--shadow-hairline)]">
+      <div className="flex size-14 items-center justify-center rounded-full bg-fill text-muted [&_svg]:size-6">{icon}</div>
       <div>
-        <p className="font-display text-lg font-bold">{title}</p>
-        {text && <p className="mt-1 max-w-md text-sm text-muted">{text}</p>}
+        <p className="font-display text-xl font-bold">{title}</p>
+        {text && <p className="mx-auto mt-1.5 max-w-md text-sm text-muted">{text}</p>}
       </div>
       {action}
     </div>
@@ -226,9 +229,9 @@ export function PageHeader({ title, subtitle, actions, eyebrow }: { title: React
   return (
     <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
       <div className="min-w-0">
-        {eyebrow && <p className="mb-2 font-mono text-xs tracking-wide text-muted uppercase">{eyebrow}</p>}
+        {eyebrow && <p className="mb-1.5 text-sm font-medium text-muted">{eyebrow}</p>}
         <h1 className="reveal-mask font-display text-3xl font-bold md:text-4xl">{title}</h1>
-        {subtitle && <p className="reveal-mask-2 mt-2 max-w-2xl text-base text-muted">{subtitle}</p>}
+        {subtitle && <p className="reveal-mask-2 mt-2.5 max-w-2xl text-base text-muted md:text-lg">{subtitle}</p>}
       </div>
       {actions && <div className="flex flex-wrap gap-2">{actions}</div>}
     </div>
@@ -259,12 +262,12 @@ export function Odometer({ value, className }: { value: number; className?: stri
   );
 }
 
-// Leitura de instrumento: rótulo curto, número grande em mono e uma linha de contexto
+// Leitura: rótulo curto, número grande com algarismos tabulares e uma linha de contexto
 export function Metric({ label, value, detail, className }: { label: string; value: ReactNode; detail?: ReactNode; className?: string }) {
   return (
     <div className={cn("min-w-0", className)}>
       <p className="text-sm text-muted">{label}</p>
-      <p className="mt-1 font-mono text-2xl font-medium tabular">{value}</p>
+      <p className="mt-1 text-3xl font-semibold tabular">{value}</p>
       {detail && <p className="mt-0.5 truncate text-sm text-muted">{detail}</p>}
     </div>
   );

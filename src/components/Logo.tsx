@@ -2,12 +2,11 @@ import { useApp } from "../state/appContext";
 import { cn } from "../lib/utils";
 import { BoltIcon } from "./BoltIcon";
 
-// Marca sem logo enviado: o raio no quadrado grafite (o mesmo ícone do site), com o fio de sinal embaixo
+// Marca sem logo enviado: o raio num ícone de cantos contínuos, como um ícone de app
 export function BrandMark({ className }: { className?: string }) {
   return (
-    <div className={cn("relative flex size-8 items-center justify-center overflow-hidden rounded-[var(--radius-control)] bg-[#0e0e0c] text-[#f1efe9] ring-1 ring-line", className)}>
+    <div className={cn("relative flex size-8 items-center justify-center overflow-hidden rounded-[27%] bg-gradient-to-b from-[#3a3a3c] to-[#000000] text-white", className)}>
       <BoltIcon className="h-[52%] w-auto" />
-      <span className="absolute inset-x-0 bottom-0 h-[2px] bg-primary" />
     </div>
   );
 }
@@ -17,11 +16,11 @@ export function Logo({ collapsed, className }: { collapsed?: boolean; className?
   return (
     <div className={cn("flex min-w-0 items-center gap-2.5", className)}>
       {branding.logo_url ? (
-        <img src={branding.logo_url} alt={branding.app_name} className="size-8 rounded-[var(--radius-control)] object-contain" />
+        <img src={branding.logo_url} alt={branding.app_name} className="size-8 rounded-[27%] object-contain" />
       ) : (
         <BrandMark />
       )}
-      {!collapsed && <span className="truncate font-display text-lg font-bold">{branding.app_name}</span>}
+      {!collapsed && <span className="truncate font-display text-xl font-bold">{branding.app_name}</span>}
     </div>
   );
 }

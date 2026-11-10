@@ -1,13 +1,11 @@
 @import "tailwindcss";
 
-/* Fontes hospedadas no próprio app (seção 12.2 do plano):
-   título = Cabinet Grotesk (Fontshare, ITF Free Font License, uso comercial liberado)
-   corpo  = IBM Plex Sans (OFL) · números = JetBrains Mono (OFL), sempre com algarismos tabulares */
-@import "@fontsource/ibm-plex-sans/latin-400.css";
-@import "@fontsource/ibm-plex-sans/latin-500.css";
-@import "@fontsource/ibm-plex-sans/latin-600.css";
-@import "@fontsource-variable/jetbrains-mono/wght.css";
+/* Tipografia no padrão Apple: em aparelhos Apple a interface usa a fonte do sistema (San Francisco);
+   nos outros, Inter (OFL, hospedada no app), a fonte aberta mais próxima. Números usam a mesma família,
+   com algarismos tabulares. Só áreas de código usam fonte monoespaçada (font-code). */
+@import "@fontsource-variable/inter/wght.css";
 
+/* Opção de fonte de título do white label (Fontshare, ITF Free Font License); só é baixada se a marca usar */
 @font-face {
   font-family: "Cabinet Grotesk";
   src: url("/fonts/cabinet-grotesk-500.woff2") format("woff2");
@@ -17,7 +15,7 @@
 @font-face {
   font-family: "Cabinet Grotesk";
   src: url("/fonts/cabinet-grotesk-700.woff2") format("woff2");
-  font-weight: 700;
+  font-weight: 600 700;
   font-display: swap;
 }
 @font-face {
@@ -26,66 +24,79 @@
   font-weight: 800;
   font-display: swap;
 }
-/* Fonte reserva com métricas ajustadas: o título não "pula" quando a Cabinet carrega */
-@font-face {
-  font-family: "Cabinet Fallback";
-  src: local("Arial");
-  size-adjust: 96%;
-  ascent-override: 98%;
-  descent-override: 26%;
-}
 
 @custom-variant dark (&:where(.dark, .dark *));
 
 /* -------------------------------------------------------------------------
-   Tokens do Lança — direção "instrumento de precisão" (seção 12.2)
-   A escala do Tailwind é substituída pela escala modular 1,25 sobre 16 px:
-   13 · 16 · 20 · 25 · 31 · 39 · 49 · 61. Só existem esses tamanhos.
+   Tokens da interface — linguagem visual Apple (apple.com, iOS e macOS):
+   fundo #F5F5F7 com superfícies brancas, texto #1D1D1F, azul #0071E3 como única cor de ação,
+   cantos generosos (botões em cápsula, painéis de 18 px), materiais translúcidos com desfoque
+   e escala tipográfica 12 · 14 · 17 · 19 · 21 · 24 · 28 · 40 · 48 · 64 · 80.
    ------------------------------------------------------------------------- */
 @theme inline {
-  --font-sans: "IBM Plex Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: var(--font-brand), "Cabinet Fallback", ui-sans-serif, sans-serif;
-  --font-mono: "JetBrains Mono Variable", ui-monospace, "SFMono-Regular", monospace;
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter Variable", "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: var(--font-brand), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* "mono" é a classe dos números de negócio: mesma família da interface, algarismos tabulares */
+  --font-mono: var(--font-sans);
+  --font-code: ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace;
 
-  --text-xs: 0.8125rem;
-  --text-xs--line-height: 1.125rem;
-  --text-sm: 0.8125rem;
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
   --text-sm--line-height: 1.25rem;
-  --text-base: 1rem;
+  --text-sm--letter-spacing: -0.012em;
+  --text-base: 1.0625rem;
   --text-base--line-height: 1.5rem;
-  --text-lg: 1.25rem;
-  --text-lg--line-height: 1.75rem;
-  --text-xl: 1.25rem;
-  --text-xl--line-height: 1.75rem;
-  --text-2xl: 1.5625rem;
-  --text-2xl--line-height: 1.95rem;
-  --text-3xl: 1.9375rem;
-  --text-3xl--line-height: 2.25rem;
-  --text-4xl: 2.4375rem;
-  --text-4xl--line-height: 2.6rem;
-  --text-5xl: 3.0625rem;
-  --text-5xl--line-height: 1.05;
-  --text-6xl: 3.8125rem;
-  --text-6xl--line-height: 1;
+  --text-base--letter-spacing: -0.02em;
+  --text-lg: 1.1875rem;
+  --text-lg--line-height: 1.5rem;
+  --text-lg--letter-spacing: -0.016em;
+  --text-xl: 1.3125rem;
+  --text-xl--line-height: 1.625rem;
+  --text-xl--letter-spacing: -0.014em;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 1.75rem;
+  --text-2xl--letter-spacing: -0.016em;
+  --text-3xl: 1.75rem;
+  --text-3xl--line-height: 2rem;
+  --text-3xl--letter-spacing: -0.018em;
+  --text-4xl: 2.5rem;
+  --text-4xl--line-height: 1.1;
+  --text-4xl--letter-spacing: -0.022em;
+  --text-5xl: 3rem;
+  --text-5xl--line-height: 1.08;
+  --text-5xl--letter-spacing: -0.024em;
+  --text-6xl: 4rem;
+  --text-6xl--line-height: 1.06;
+  --text-6xl--letter-spacing: -0.026em;
+  --text-7xl: 5rem;
+  --text-7xl--line-height: 1.05;
+  --text-7xl--letter-spacing: -0.028em;
 
-  /* Raio por função: 4 px em controles, 10 px em painéis, 0 em tabelas e gráficos */
-  --radius-sm: 2px;
-  --radius-md: var(--radius-control);
+  /* Títulos Apple são semibold (600); o "bold" da interface segue isso */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 700;
+  --font-weight-black: 700;
+
+  /* Raios: 8–12 px em controles, 18 px em painéis, cápsula em botões e etiquetas */
+  --radius-sm: 6px;
+  --radius-md: 8px;
   --radius-lg: var(--radius-control);
-  --radius-xl: var(--radius-control);
+  --radius-xl: 12px;
   --radius-2xl: var(--radius-panel);
-  --radius-3xl: var(--radius-panel);
-  --radius-control: 4px;
-  --radius-panel: 10px;
+  --radius-3xl: 22px;
+  --radius-4xl: 28px;
+  --radius-control: 10px;
+  --radius-panel: 18px;
 
-  /* Sombra só para o que flutua (menus, modais, objetos), sempre em camadas */
+  /* Sombras suaves e difusas, só para o que flutua */
   --shadow-sm: var(--shadow-hairline);
-  --shadow-md: var(--shadow-float);
+  --shadow-md: var(--shadow-card);
   --shadow-lg: var(--shadow-float);
   --shadow-xl: var(--shadow-float);
   --shadow-2xl: var(--shadow-float);
 
-  /* Movimento: interface 120–200 ms com curva própria; narrativa 400–900 ms */
+  /* Movimento: curva da Apple, 200–300 ms na interface */
   --default-transition-duration: var(--dur-ui);
   --default-transition-timing-function: var(--ease-out-lanca);
   --ease-out: var(--ease-out-lanca);
@@ -105,59 +116,80 @@
   --color-success: var(--success);
   --color-danger: var(--danger);
   --color-warning: var(--warning);
+  --color-fill: var(--fill);
+  --color-thumb: var(--thumb);
+  --color-switch-on: var(--switch-on);
+  --color-scrim: var(--scrim);
 }
 
 :root {
   /* Marca (white label): vem da tabela branding; estes são os padrões de fábrica */
-  --font-brand: "Cabinet Grotesk";
-  --primary: #ff4d1a;
-  --on-primary: #0e0e0c;
-  /* Versão do destaque para texto sobre o fundo (contraste AA) */
-  --primary-ink: color-mix(in oklab, var(--primary) 70%, #000);
+  --font-brand: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable";
+  --primary: #0071e3;
+  --on-primary: #ffffff;
+  /* Versão do destaque para texto e links sobre o fundo (contraste AA) */
+  --primary-ink: color-mix(in oklab, var(--primary) 88%, #000);
 
-  /* Papel */
-  --bg: #f1efe9;
-  --surface: #f8f7f3;
-  --surface-2: #e8e5dd;
-  --line: #dbd7cd;
-  --line-strong: #c4bfb3;
-  --fg: #0e0e0c;
-  --muted: #5d5950;
-  --success: #2c7a47;
-  --danger: #b42318;
-  --warning: #8f5a00;
+  /* Claro */
+  --bg: #f5f5f7;
+  --surface: #ffffff;
+  --surface-2: #ececf0;
+  --line: #e3e3e8;
+  --line-strong: #d2d2d7;
+  --fg: #1d1d1f;
+  --muted: #6e6e73;
+  --success: #248a3d;
+  --danger: #d70015;
+  --warning: #b25000;
+  --switch-on: #34c759;
+  /* Preenchimento translúcido de controles (trilho do seletor, busca, botões cinza) */
+  --fill: rgb(118 118 128 / 0.12);
+  --thumb: #ffffff;
+  /* Material translúcido das barras e dos menus */
+  --glass: rgb(255 255 255 / 0.72);
+  --glass-bar: rgb(245 245 247 / 0.72);
+  --scrim: rgb(0 0 0 / 0.32);
 
-  --shadow-hairline: 0 1px 0 rgb(14 14 12 / 0.04);
-  --shadow-float: 0 1px 1px rgb(14 14 12 / 0.05), 0 4px 10px -4px rgb(14 14 12 / 0.1), 0 18px 36px -12px rgb(14 14 12 / 0.18);
-  --shadow-press: 0 1px 0 rgb(14 14 12 / 0.12), inset 0 1px 0 rgb(255 255 255 / 0.28);
+  --shadow-hairline: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-card: 0 2px 10px rgb(0 0 0 / 0.06);
+  --shadow-float: 0 0 0 0.5px rgb(0 0 0 / 0.08), 0 4px 14px rgb(0 0 0 / 0.08), 0 18px 48px rgb(0 0 0 / 0.14);
+  --shadow-press: 0 0 0 rgb(0 0 0 / 0);
+  --shadow-thumb: 0 0 0 0.5px rgb(0 0 0 / 0.04), 0 3px 8px rgb(0 0 0 / 0.12), 0 3px 1px rgb(0 0 0 / 0.04);
 
-  --dur-fast: 120ms;
-  --dur-ui: 160ms;
-  --dur-slow: 200ms;
+  --dur-fast: 150ms;
+  --dur-ui: 200ms;
+  --dur-slow: 300ms;
   --dur-story: 600ms;
-  --ease-out-lanca: cubic-bezier(0.2, 0.8, 0.1, 1);
-  --ease-in-out-lanca: cubic-bezier(0.6, 0, 0.15, 1);
+  --ease-out-lanca: cubic-bezier(0.28, 0.11, 0.32, 1);
+  --ease-in-out-lanca: cubic-bezier(0.4, 0, 0.25, 1);
 
   color-scheme: light;
 }
 
-/* Grafite */
+/* Escuro */
 .dark {
-  --primary-ink: color-mix(in oklab, var(--primary) 82%, #fff);
-  --bg: #0e0e0c;
-  --surface: #151513;
-  --surface-2: #1e1e1b;
-  --line: #2a2a26;
-  --line-strong: #3b3a35;
-  --fg: #f1efe9;
-  --muted: #9b978d;
-  --success: #5cbf80;
-  --danger: #ff6b5e;
-  --warning: #e3a63c;
+  --primary-ink: color-mix(in oklab, var(--primary) 72%, #fff);
+  --bg: #000000;
+  --surface: #1c1c1e;
+  --surface-2: #2c2c2e;
+  --line: #2c2c2e;
+  --line-strong: #424245;
+  --fg: #f5f5f7;
+  --muted: #a1a1a6;
+  --success: #30d158;
+  --danger: #ff453a;
+  --warning: #ff9f0a;
+  --switch-on: #30d158;
+  --fill: rgb(118 118 128 / 0.24);
+  --thumb: #636366;
+  --glass: rgb(40 40 42 / 0.72);
+  --glass-bar: rgb(0 0 0 / 0.72);
+  --scrim: rgb(0 0 0 / 0.56);
 
-  --shadow-hairline: 0 1px 0 rgb(0 0 0 / 0.3);
-  --shadow-float: 0 1px 1px rgb(0 0 0 / 0.3), 0 6px 14px -6px rgb(0 0 0 / 0.5), 0 24px 48px -16px rgb(0 0 0 / 0.65), inset 0 1px 0 rgb(255 255 255 / 0.04);
-  --shadow-press: 0 1px 0 rgb(0 0 0 / 0.4), inset 0 1px 0 rgb(255 255 255 / 0.22);
+  --shadow-hairline: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-card: 0 2px 10px rgb(0 0 0 / 0.4);
+  --shadow-float: 0 0 0 0.5px rgb(255 255 255 / 0.12), 0 6px 18px rgb(0 0 0 / 0.5), 0 24px 56px rgb(0 0 0 / 0.6);
+  --shadow-thumb: 0 0 0 0.5px rgb(255 255 255 / 0.06), 0 3px 8px rgb(0 0 0 / 0.4);
 
   color-scheme: dark;
 }
@@ -173,18 +205,21 @@ body {
   color: var(--fg);
   font-family: var(--font-sans);
   font-size: var(--text-base);
+  letter-spacing: -0.02em;
   -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
+  font-synthesis: none;
 }
 
 ::selection {
-  background: color-mix(in oklab, var(--primary) 32%, transparent);
+  background: color-mix(in oklab, var(--primary) 28%, transparent);
   color: var(--fg);
 }
 
 :focus-visible {
-  outline: 2px solid var(--primary);
-  outline-offset: 2px;
+  outline: 4px solid color-mix(in oklab, var(--primary) 55%, transparent);
+  outline-offset: 1px;
 }
 /* Campos de texto mostram o foco pela borda e pelo anel deles (ou pelo diálogo em que estão) */
 input:focus-visible,
@@ -195,19 +230,63 @@ select:focus-visible {
 
 /* Ícones utilitários (Lucide) com traço ajustado ao peso da fonte */
 .lucide {
-  stroke-width: 1.75;
+  stroke-width: 1.6;
 }
 
-/* Números de negócio (créditos, métricas, preços): mono e tabulares, para nada "dançar" */
+/* Números de negócio (créditos, métricas, preços): algarismos tabulares, para nada "dançar" */
 .font-mono,
 .tabular {
-  font-variant-numeric: tabular-nums slashed-zero;
-  font-feature-settings: "tnum" 1, "zero" 1;
+  font-variant-numeric: tabular-nums;
 }
 
-.font-display {
-  font-feature-settings: "ss01" 1;
-  letter-spacing: -0.01em;
+/* Materiais translúcidos (barras, menus, folhas): cor a 72% com desfoque e saturação, como no iOS/macOS */
+.glass,
+.glass-bar {
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+}
+.glass {
+  background: var(--glass);
+}
+.glass-bar {
+  background: var(--glass-bar);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass {
+    background: var(--surface);
+  }
+  .glass-bar {
+    background: var(--bg);
+  }
+}
+/* Com "reduzir transparência" no sistema, os materiais ficam opacos */
+@media (prefers-reduced-transparency: reduce) {
+  .glass,
+  .glass-bar {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .glass {
+    background: var(--surface);
+  }
+  .glass-bar {
+    background: var(--bg);
+  }
+}
+
+/* Menu de escolha no estilo do macOS: sem a seta do navegador, com o par de setas à direita */
+.select-apple {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 2.25rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='14' viewBox='0 0 10 14' fill='none' stroke='%2386868b' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M2 5l3-3 3 3M2 9l3 3 3-3'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.8rem center;
+}
+
+/* Linha fina de 0,5 px em telas de alta densidade, como os separadores do iOS */
+.hairline-b {
+  box-shadow: inset 0 -0.5px 0 0 var(--line-strong);
 }
 
 .scroll-thin {
@@ -218,7 +297,6 @@ html {
   scrollbar-color: var(--line-strong) var(--bg);
 }
 
-/* Texto entra por máscara, linha a linha (seção 12.5) */
 /* Carrossel infinito da landing: a lista vem duplicada, então andar metade da largura fecha o ciclo */
 @keyframes lanca-marquee {
   to {
@@ -228,25 +306,25 @@ html {
 
 @keyframes lanca-mask-in {
   from {
-    clip-path: inset(0 0 100% 0);
-    transform: translateY(0.35em);
+    opacity: 0;
+    transform: translateY(12px);
   }
   to {
-    clip-path: inset(0 0 -10% 0);
+    opacity: 1;
     transform: none;
   }
 }
 .reveal-mask {
-  animation: lanca-mask-in 520ms var(--ease-out-lanca) both;
+  animation: lanca-mask-in 600ms var(--ease-out-lanca) both;
 }
 .reveal-mask-2 {
-  animation: lanca-mask-in 520ms var(--ease-out-lanca) 70ms both;
+  animation: lanca-mask-in 600ms var(--ease-out-lanca) 80ms both;
 }
 
 @keyframes lanca-pop-in {
   from {
     opacity: 0;
-    transform: translateY(4px) scale(0.985);
+    transform: scale(0.96);
   }
   to {
     opacity: 1;
@@ -282,14 +360,12 @@ html {
   animation-timing-function: var(--ease-in-out-lanca);
 }
 
-/* Botão com peso: desce 1 px e a sombra encurta ao pressionar */
+/* Toque: o botão encolhe um pouco ao pressionar, como no iOS */
 .press {
-  box-shadow: var(--shadow-press);
-  transition-property: transform, box-shadow, background-color, color, border-color, filter;
+  transition-property: transform, background-color, color, border-color, opacity, filter;
 }
 .press:active:not(:disabled) {
-  transform: translateY(1px);
-  box-shadow: 0 0 0 rgb(0 0 0 / 0);
+  transform: scale(0.97);
 }
 
 /* Inclinação 3D leve em CSS com reflexo que segue o cursor (sem WebGL) — seção 12.3 */
@@ -311,7 +387,7 @@ html {
   border-radius: inherit;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(255 255 255 / 0.22), transparent 45%);
+  background: radial-gradient(420px circle at var(--mx) var(--my), rgb(255 255 255 / 0.18), transparent 45%);
   transition: opacity var(--dur-ui) var(--ease-out-lanca);
   mix-blend-mode: soft-light;
 }

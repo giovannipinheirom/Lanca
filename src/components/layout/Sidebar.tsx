@@ -31,13 +31,13 @@ function NavItem({ item, collapsed, active, onNavigate, layoutGroup }: {
   layoutGroup: string;
 }) {
   const Icon = item.icon;
-  const base = cn("relative flex h-8 items-center gap-2.5 rounded-[var(--radius-control)] px-2.5 text-sm", collapsed && "justify-center px-0");
+  const base = cn("relative flex h-[34px] items-center gap-2.5 rounded-[8px] px-2.5 text-sm", collapsed && "justify-center px-0");
   if (item.soon) {
     return (
-      <div className={cn(base, "text-muted/60")} title={`${item.label} (em breve)`}>
+      <div className={cn(base, "text-muted/55")} title={`${item.label} (em breve)`}>
         <Icon className="size-[18px] shrink-0" />
         {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
-        {!collapsed && <span className="font-mono text-xs">em breve</span>}
+        {!collapsed && <span className="text-xs">em breve</span>}
       </div>
     );
   }
@@ -48,15 +48,11 @@ function NavItem({ item, collapsed, active, onNavigate, layoutGroup }: {
       onClick={onNavigate}
       title={collapsed ? item.label : item.hint}
       aria-current={active ? "page" : undefined}
-      className={cn(base, active ? "font-medium text-fg" : "text-muted hover:bg-surface-2 hover:text-fg")}
+      className={cn(base, "text-fg", active ? "font-medium" : "hover:bg-fill/60")}
     >
-      {/* O marcador desliza de um item para o outro: um objeto só, não dois estados */}
-      {active && (
-        <motion.span layoutId={`nav-${layoutGroup}`} transition={uiTransition} className="absolute inset-0 rounded-[var(--radius-control)] border border-line bg-surface-2">
-          <span className="absolute top-1.5 bottom-1.5 -left-[9px] w-[3px] bg-primary" />
-        </motion.span>
-      )}
-      <Icon className="relative size-[18px] shrink-0" />
+      {/* A seleção cinza desliza de um item para o outro, como na barra lateral do macOS */}
+      {active && <motion.span layoutId={`nav-${layoutGroup}`} transition={uiTransition} className="absolute inset-0 rounded-[8px] bg-fill" />}
+      <Icon className="relative size-[18px] shrink-0 text-primary-ink" />
       {!collapsed && <span className="relative flex-1 truncate">{item.label}</span>}
       {!collapsed && item.locked && <Lock className="relative size-3.5 text-muted" aria-label="bloqueada" />}
     </NavLink>
@@ -65,7 +61,7 @@ function NavItem({ item, collapsed, active, onNavigate, layoutGroup }: {
 
 function Section({ title, collapsed }: { title: string; collapsed: boolean }) {
   if (collapsed) return <div className="mx-auto my-3 h-px w-5 bg-line" />;
-  return <p className="mt-6 mb-1.5 px-2.5 font-mono text-xs text-muted/80">{title}</p>;
+  return <p className="mt-6 mb-1 px-2.5 text-xs font-semibold text-muted/80">{title}</p>;
 }
 
 export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "desktop" }: {
@@ -113,19 +109,19 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
   );
 
   return (
-    <aside className={cn("flex h-full flex-col border-r border-line bg-bg", collapsed ? "w-[64px]" : "w-60")} aria-label="Menu principal">
-      <div className={cn("flex h-14 items-center justify-between border-b border-line px-3.5", collapsed && "justify-center px-0")}>
+    <aside className={cn("glass-bar flex h-full flex-col border-r border-line", collapsed ? "w-[68px]" : "w-[252px]")} aria-label="Menu principal">
+      <div className={cn("flex h-[52px] items-center justify-between px-4", collapsed && "justify-center px-0")}>
         <Logo collapsed={collapsed} />
         {onToggle && !collapsed && (
-          <button onClick={onToggle} className="rounded-[var(--radius-control)] p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Recolher menu" title="Recolher menu">
+          <button onClick={onToggle} className="rounded-[8px] p-1.5 text-muted hover:bg-fill hover:text-fg" aria-label="Recolher menu" title="Recolher menu">
             <ChevronsLeft className="size-4" />
           </button>
         )}
       </div>
 
-      <nav className="scroll-thin flex-1 overflow-y-auto px-2.5 py-3">
+      <nav className="scroll-thin flex-1 overflow-y-auto px-2.5 pt-1 pb-3">
         {onToggle && collapsed && (
-          <button onClick={onToggle} className="mx-auto mb-2 flex rounded-[var(--radius-control)] p-1 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Expandir menu" title="Expandir menu">
+          <button onClick={onToggle} className="mx-auto mb-2 flex rounded-[8px] p-1.5 text-muted hover:bg-fill hover:text-fg" aria-label="Expandir menu" title="Expandir menu">
             <ChevronsRight className="size-4" />
           </button>
         )}
@@ -143,17 +139,17 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
       </nav>
 
       {profile && (
-        <div className={cn("flex items-center gap-2.5 border-t border-line p-2.5", collapsed && "flex-col")}>
-          <div className="flex size-8 shrink-0 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-2 font-mono text-xs font-medium">
+        <div className={cn("flex items-center gap-2.5 border-t border-line p-3", collapsed && "flex-col")}>
+          <div className="flex size-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-b from-[#a8adb9] to-[#82868f] text-xs font-medium text-white">
             {initials(profile.full_name || profile.email)}
           </div>
           {!collapsed && (
             <div className="min-w-0 flex-1 leading-tight">
               <p className="truncate text-sm font-medium">{profile.full_name || profile.email}</p>
-              <p className="truncate text-sm text-muted">{profile.role === "admin" ? "Administrador" : "Cliente"}</p>
+              <p className="truncate text-xs text-muted">{profile.role === "admin" ? "Administrador" : "Cliente"}</p>
             </div>
           )}
-          <button onClick={() => backend.signOut()} className="rounded-[var(--radius-control)] p-1.5 text-muted hover:bg-surface-2 hover:text-fg" aria-label="Sair" title="Sair">
+          <button onClick={() => backend.signOut()} className="rounded-full p-1.5 text-muted hover:bg-fill hover:text-fg" aria-label="Sair" title="Sair">
             <LogOut className="size-4" />
           </button>
         </div>

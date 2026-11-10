@@ -71,7 +71,7 @@ export default function OffersList() {
           <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
             <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Visualização">
               {([["lista", List, "Lista"], ["quadro", Columns3, "Quadro"]] as const).map(([v, Icon, label]) => (
-                <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={cn("flex h-8 items-center gap-1.5 rounded-[3px] px-2.5 text-sm", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>
+                <button key={v} onClick={() => setView(v)} aria-pressed={view === v} className={cn("flex h-8 items-center gap-1.5 rounded-full px-2.5 text-sm", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>
                   <Icon className="size-4" /> {label}
                 </button>
               ))}

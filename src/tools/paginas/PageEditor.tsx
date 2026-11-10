@@ -295,7 +295,7 @@ export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose
                   <>
                     <div className="mt-3 flex flex-wrap gap-1.5">
                       {QUICK.map((q) => (
-                        <button key={q.label} disabled={busy} onClick={() => runEdit(q.instruction, q.scope)} className="rounded-[2px] bg-surface-2 px-2.5 py-1 text-xs hover:bg-primary/10 hover:text-primary disabled:opacity-50">{q.label}</button>
+                        <button key={q.label} disabled={busy} onClick={() => runEdit(q.instruction, q.scope)} className="rounded-full bg-surface-2 px-2.5 py-1 text-xs hover:bg-primary/10 hover:text-primary disabled:opacity-50">{q.label}</button>
                       ))}
                     </div>
                     <div className="scroll-thin mt-4 flex-1 space-y-2 overflow-y-auto">
@@ -347,13 +347,13 @@ export function PageEditor({ page, onClose, onDuplicate }: { page: Page; onClose
                     </li>
                   ))}
                 </ul>
-                <div className="mt-4 rounded-2xl border border-dashed border-line p-3">
+                <div className="mt-4 rounded-2xl bg-fill/50 p-3">
                   <p className="flex items-center gap-1 text-sm font-medium"><Plus className="size-4" /> Adicionar seção</p>
                   {canAi || profile?.role === "admin" ? (
                     <>
                       <Input className="mt-2" placeholder="Ex.: depoimentos em carrossel" value={newSection} onChange={(e) => setNewSection(e.target.value)} />
                       <div className="mt-2 flex flex-wrap gap-1">
-                        {SECTION_IDEAS.map((s) => <button key={s} onClick={() => setNewSection(s)} className="rounded-[2px] bg-surface-2 px-2 py-0.5 text-xs text-muted hover:text-primary">{s}</button>)}
+                        {SECTION_IDEAS.map((s) => <button key={s} onClick={() => setNewSection(s)} className="rounded-full bg-surface-2 px-2 py-0.5 text-xs text-muted hover:text-primary">{s}</button>)}
                       </div>
                       <Button className="mt-3 w-full" size="sm" loading={busy} disabled={newSection.trim().length < 3} onClick={() => addSection(newSection.trim())}><Sparkles className="size-3.5" /> Criar com IA</Button>
                       <p className="mt-2 text-xs text-muted">Entra {sel !== null ? `depois de "${list[sel]?.name}"` : "antes do rodapé"}. {aiNote}</p>

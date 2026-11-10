@@ -277,7 +277,7 @@ export default function EditorCreate() {
         </aside>
 
         {/* Prévia */}
-        <section className="flex min-w-0 flex-col items-center justify-center rounded-2xl border border-line bg-[#0e0e0c] p-4 lg:h-[560px]">
+        <section className="flex min-w-0 flex-col items-center justify-center rounded-2xl border border-line bg-black p-4 lg:h-[560px]">
           <div className="relative flex min-h-0 w-full flex-1 items-center justify-center">
             <canvas
               ref={canvas}
@@ -298,7 +298,7 @@ export default function EditorCreate() {
           </div>
           <div className="mt-3 flex items-center gap-3 text-white">
             <button type="button" onClick={() => seek(0)} className="rounded-full p-2 hover:bg-white/10" aria-label="Voltar ao início"><SkipBack className="size-4" /></button>
-            <button type="button" onClick={togglePlay} className="flex size-11 items-center justify-center rounded-full bg-white text-[#0e0e0c]" aria-label={playing ? "Pausar (espaço)" : "Tocar (espaço)"}>
+            <button type="button" onClick={togglePlay} className="flex size-11 items-center justify-center rounded-full bg-white text-[#1d1d1f]" aria-label={playing ? "Pausar (espaço)" : "Tocar (espaço)"}>
               {playing ? <Pause className="size-5" /> : <Play className="size-5 translate-x-px" />}
             </button>
             <span className="font-mono text-sm tabular">{fmtTime(t)} <span className="text-white/50">/ {fmtTime(total)}</span></span>
@@ -339,7 +339,7 @@ export default function EditorCreate() {
 function MediaPanel({ media, importing, onFiles, onAdd }: { media: Media[]; importing: boolean; onFiles: (f: FileList) => void; onAdd: (m: Media) => void }) {
   return (
     <div className="space-y-3">
-      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-line-strong px-3 py-4 text-sm hover:border-fg">
+      <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl bg-fill/50 px-3 py-4 text-sm hover:border-fg">
         {importing ? <Spinner /> : <ImagePlus className="size-4" />} Importar do computador
         <input type="file" multiple accept="video/*,image/*,audio/*" className="sr-only" onChange={(e) => e.target.files && onFiles(e.target.files)} />
       </label>
@@ -392,12 +392,12 @@ function LibraryPanel({ busy, onPick }: { busy: boolean; onPick: (url: string, n
 function TextPreset({ style, onClick }: { style: TextStyle; onClick: () => void }) {
   const look: Record<TextStyle, string> = {
     titulo: "font-display text-lg font-extrabold text-white [text-shadow:0_0_2px_#000,0_0_3px_#000]",
-    legenda: "rounded-full bg-[#0e0e0c]/90 px-3 py-1 text-sm font-semibold text-white",
-    destaque: "rounded-md bg-[#f8f7f3] px-2.5 py-1 font-display text-sm font-extrabold text-[#0e0e0c] uppercase",
-    cta: "rounded-full bg-[#f8f7f3] px-4 py-1.5 font-display text-sm font-extrabold text-[#0e0e0c] uppercase",
+    legenda: "rounded-full bg-black/90 px-3 py-1 text-sm font-semibold text-white",
+    destaque: "rounded-md bg-[#ffffff] px-2.5 py-1 font-display text-sm font-extrabold text-[#1d1d1f] uppercase",
+    cta: "rounded-full bg-[#ffffff] px-4 py-1.5 font-display text-sm font-extrabold text-[#1d1d1f] uppercase",
   };
   return (
-    <button type="button" onClick={onClick} className="flex h-16 items-center justify-center rounded-xl border border-line bg-gradient-to-br from-[#3b3a35] to-[#0e0e0c] hover:border-fg">
+    <button type="button" onClick={onClick} className="flex h-16 items-center justify-center rounded-xl border border-line bg-gradient-to-br from-[#3a3a3c] to-[#1d1d1f] hover:border-fg">
       <span className={look[style]}>{TEXT_DEFAULTS[style].label}</span>
     </button>
   );
@@ -501,7 +501,7 @@ function ProjectInfo({ project }: { project: Project }) {
 function ExportDialog({ state, onClose }: { state: { progress: number; url?: string; name?: string }; onClose: () => void }) {
   const done = !!state.url;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#0e0e0c]/50 p-4" role="dialog" aria-modal="true" aria-label="Exportar vídeo">
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Exportar vídeo">
       <div className="w-full max-w-md rounded-2xl bg-bg p-6 shadow-[var(--shadow-float)]">
         <div className="flex items-start justify-between">
           <p className="font-display text-xl font-bold">{done ? "Vídeo pronto" : "Exportando…"}</p>
@@ -509,7 +509,7 @@ function ExportDialog({ state, onClose }: { state: { progress: number; url?: str
         </div>
         {done ? (
           <>
-            <video src={state.url} controls className="mt-4 max-h-72 w-full rounded-xl bg-[#0e0e0c]" />
+            <video src={state.url} controls className="mt-4 max-h-72 w-full rounded-xl bg-black" />
             <a href={state.url} download={state.name} className="press mt-4 inline-flex h-11 w-full items-center justify-center gap-2 rounded-full bg-fg text-sm font-semibold text-bg">
               <Download className="size-4" /> Baixar {state.name?.endsWith(".mp4") ? "MP4" : "WebM"}
             </a>

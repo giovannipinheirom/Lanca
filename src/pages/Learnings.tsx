@@ -56,7 +56,7 @@ export default function Learnings() {
           <div className="flex flex-wrap items-center gap-3">
             <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Filtro">
               {([["todos", "Todos"], ["vitoria", `Ganhou · ${count("vitoria")}`], ["fracasso", `Perdeu · ${count("fracasso")}`]] as const).map(([v, label]) => (
-                <button key={v} onClick={() => setFilter(v)} aria-pressed={filter === v} className={cn("h-8 rounded-[3px] px-3 text-sm", filter === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{label}</button>
+                <button key={v} onClick={() => setFilter(v)} aria-pressed={filter === v} className={cn("h-8 rounded-full px-3 text-sm", filter === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{label}</button>
               ))}
             </div>
           </div>

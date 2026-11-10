@@ -13,11 +13,11 @@ const PAGE_H = 2600;
 
 function Card({ eyebrow, title, href, children, className }: { eyebrow: string; title: string; href: string; children: ReactNode; className?: string }) {
   return (
-    <article className={`flex flex-col overflow-hidden rounded-3xl bg-surface-2/60 ring-1 ring-line ${className ?? ""}`}>
+    <article className={`flex flex-col overflow-hidden rounded-[28px] bg-bg ${className ?? ""}`}>
       <div className="flex items-start justify-between gap-4 px-5 pt-5 sm:px-6 sm:pt-6 md:px-8 md:pt-8">
         <div>
-          <p className="text-sm text-muted">{eyebrow}</p>
-          <h3 className="mt-1.5 font-display text-xl font-bold md:text-2xl">{title}</h3>
+          <p className="text-base font-semibold text-muted">{eyebrow}</p>
+          <h3 className="mt-1.5 font-display text-2xl font-bold md:text-3xl">{title}</h3>
         </div>
         <a href={href} aria-label={`Ver ${eyebrow}`} className="press inline-flex size-10 shrink-0 items-center justify-center rounded-full bg-fg text-bg"><ArrowRight className="size-4" /></a>
       </div>
@@ -51,7 +51,7 @@ export function FeatureDuo({ reduced, appName }: { reduced: boolean; appName: st
   return (
     <div ref={ref} className="grid gap-6 lg:grid-cols-2">
       <Card eyebrow="Criativos" title="Anúncios prontos, com o DNA da oferta." href="#ferramentas">
-        <div className="relative h-[360px] overflow-hidden rounded-t-2xl sm:h-[420px] bg-bg shadow-[0_24px_60px_-36px_rgba(14,14,12,0.45)] ring-1 ring-line md:h-[460px]">
+        <div className="relative h-[360px] overflow-hidden rounded-t-2xl sm:h-[420px] bg-bg shadow-[0_24px_60px_-36px_rgba(0,0,0,0.45)] ring-1 ring-line md:h-[460px]">
           <div className="flex items-center gap-2 px-5 pt-5">
             <CIcon className="size-5" />
             <p className="font-display text-xl font-bold">Criativos</p>
@@ -68,7 +68,7 @@ export function FeatureDuo({ reduced, appName }: { reduced: boolean; appName: st
               <img src="/landing/criativos/preco-valor.jpg" alt="" loading="lazy" className="aspect-[4/5] w-full rounded-xl object-cover ring-1 ring-line" />
             </div>
           </div>
-          <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 rounded-full bg-bg px-5 py-3 shadow-[0_12px_30px_-12px_rgba(14,14,12,0.35)] ring-1 ring-line">
+          <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 rounded-full bg-bg px-5 py-3 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] ring-1 ring-line">
             <span className="min-w-0 flex-1 truncate text-sm">Gerando 4 variações da H2</span>
             <Bars active={live} />
             <span className="inline-flex size-8 items-center justify-center rounded-full bg-surface-2"><Square className="size-3 fill-fg" /></span>
@@ -77,14 +77,14 @@ export function FeatureDuo({ reduced, appName }: { reduced: boolean; appName: st
       </Card>
 
       <Card eyebrow="Páginas" title="A página de vendas, pronta para publicar." href="#ferramentas">
-        <div className="relative h-[360px] overflow-hidden rounded-t-2xl sm:h-[420px] bg-bg shadow-[0_24px_60px_-36px_rgba(14,14,12,0.45)] ring-1 ring-line md:h-[460px]">
+        <div className="relative h-[360px] overflow-hidden rounded-t-2xl sm:h-[420px] bg-bg shadow-[0_24px_60px_-36px_rgba(0,0,0,0.45)] ring-1 ring-line md:h-[460px]">
           <div className="flex h-10 items-center gap-2 border-b border-line px-4">
             <PIcon className="size-4" />
             <span className="truncate font-mono text-xs text-muted">{appName.toLowerCase()}.app/p/jardinagem</span>
             <span className="ml-auto rounded-full bg-fg px-2.5 py-0.5 text-[11px] text-bg">Publicada</span>
           </div>
           <PagePreview live={live} />
-          <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 rounded-full bg-bg py-2 pr-2 pl-5 shadow-[0_12px_30px_-12px_rgba(14,14,12,0.35)] ring-1 ring-line">
+          <div className="absolute inset-x-5 bottom-5 flex items-center gap-3 rounded-full bg-bg py-2 pr-2 pl-5 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] ring-1 ring-line">
             <span className="min-w-0 flex-1 truncate text-sm">Deixe a garantia mais visível</span>
             <span className="inline-flex size-9 items-center justify-center rounded-full bg-fg text-bg"><ArrowUp className="size-4" /></span>
           </div>
@@ -110,7 +110,7 @@ function EditorMock({ live }: { live: boolean }) {
   const EIcon = TOOL_META.editor.icon;
   const loop = { duration: 9, repeat: Infinity, ease: "linear" as const };
   return (
-    <div className="relative overflow-hidden rounded-t-2xl bg-bg shadow-[0_24px_60px_-36px_rgba(14,14,12,0.45)] ring-1 ring-line">
+    <div className="relative overflow-hidden rounded-t-2xl bg-bg shadow-[0_24px_60px_-36px_rgba(0,0,0,0.45)] ring-1 ring-line">
       <div className="flex h-11 items-center gap-2 border-b border-line px-4">
         <EIcon className="size-4" />
         <span className="text-sm font-semibold">Editor de Vídeo</span>
@@ -119,7 +119,7 @@ function EditorMock({ live }: { live: boolean }) {
       </div>
       <div className="grid gap-4 p-4 sm:p-5 md:grid-cols-[minmax(0,220px)_minmax(0,1fr)]">
         {/* Prévia: troca de trecho e texto no ritmo do cursor */}
-        <div className="relative mx-auto aspect-[9/16] w-full max-w-[220px] overflow-hidden rounded-xl bg-[#0e0e0c]">
+        <div className="relative mx-auto aspect-[9/16] w-full max-w-[220px] overflow-hidden rounded-xl bg-black">
           {THUMBS.map((n, i) => (
             <motion.img
               key={n}
@@ -140,7 +140,7 @@ function EditorMock({ live }: { live: boolean }) {
           >
             SEU 2027 PRONTO
           </motion.span>
-          <span className="absolute inset-x-6 bottom-[10%] rounded-full bg-[#f8f7f3] py-1.5 text-center font-display text-[11px] font-extrabold text-[#0e0e0c] uppercase">Toque em saiba mais</span>
+          <span className="absolute inset-x-6 bottom-[10%] rounded-full bg-[#ffffff] py-1.5 text-center font-display text-[11px] font-extrabold text-[#1d1d1f] uppercase">Toque em saiba mais</span>
         </div>
 
         {/* Linha do tempo */}
@@ -182,7 +182,7 @@ function EditorMock({ live }: { live: boolean }) {
               </motion.span>
             </div>
           </div>
-          <div className="flex items-center gap-3 rounded-full bg-bg py-2 pr-2 pl-5 shadow-[0_12px_30px_-12px_rgba(14,14,12,0.35)] ring-1 ring-line">
+          <div className="flex items-center gap-3 rounded-full bg-bg py-2 pr-2 pl-5 shadow-[0_12px_30px_-12px_rgba(0,0,0,0.35)] ring-1 ring-line">
             <span className="min-w-0 flex-1 truncate text-sm">Exportando MP4 para o anúncio</span>
             <span className="relative h-1.5 w-24 overflow-hidden rounded-full bg-surface-2 sm:w-36">
               <motion.span className="absolute inset-y-0 left-0 rounded-full bg-fg" initial={false} animate={live ? { width: ["0%", "100%"] } : { width: "72%" }} transition={live ? loop : { duration: 0 }} />

@@ -19,8 +19,9 @@ function useClickOutside(onOutside: () => void) {
   return ref;
 }
 
-const iconBtn = "flex size-9 items-center justify-center rounded-[var(--radius-control)] text-muted hover:bg-surface-2 hover:text-fg";
-const menuPanel = "pop-in absolute right-0 z-40 mt-2 rounded-[var(--radius-panel)] border border-line bg-surface p-1.5 shadow-[var(--shadow-float)]";
+const iconBtn = "flex size-9 items-center justify-center rounded-full text-fg/80 hover:bg-fill hover:text-fg";
+// Menus flutuantes usam o material translúcido, como os menus do macOS
+const menuPanel = "glass pop-in absolute right-0 z-40 mt-2 origin-top-right rounded-[14px] p-1.5 shadow-[var(--shadow-float)]";
 
 function ModelSelector() {
   const { pathname } = useLocation();
@@ -38,13 +39,13 @@ function ModelSelector() {
     <div ref={ref} className="relative hidden md:block">
       <button
         onClick={() => setOpen((o) => !o)}
-        className="flex h-9 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-sm hover:border-line-strong"
+        className="flex h-9 items-center gap-2 rounded-full bg-fill px-3.5 text-sm hover:brightness-95"
         aria-haspopup="listbox"
         aria-expanded={open}
         title={`Modelo de ${kindLabel.toLowerCase()} usado nesta tela`}
       >
-        <span className="font-mono text-xs text-muted">{kindLabel}</span>
-        <span className="h-3.5 w-px bg-line" />
+        <span className="text-xs text-muted">{kindLabel}</span>
+        <span className="h-3.5 w-px bg-line-strong" />
         <span className="max-w-28 truncate font-medium xl:max-w-40">{current.label}</span>
         <ChevronDown className="size-3.5 text-muted" />
       </button>
@@ -52,18 +53,18 @@ function ModelSelector() {
         <div className={cn(menuPanel, "w-72")} role="listbox" aria-label="Modelos de IA">
           {groups.map((g) => (
             <div key={g} className="mb-1 last:mb-0">
-              <p className="px-2 pt-1.5 pb-1 font-mono text-xs text-muted">{g}</p>
+              <p className="px-2.5 pt-1.5 pb-1 text-xs font-semibold text-muted">{g}</p>
               {models.filter((m) => m.group === g).map((m) => (
                 <button
                   key={m.id}
                   role="option"
                   aria-selected={m.id === current.id}
                   onClick={() => { setModel(m.id); setOpen(false); }}
-                  className={cn("flex h-9 w-full items-center gap-2 rounded-[var(--radius-control)] px-2 text-left text-sm hover:bg-surface-2", m.id === current.id && "bg-surface-2")}
+                  className={cn("flex h-9 w-full items-center gap-2 rounded-[8px] px-2.5 text-left text-sm hover:bg-fill", m.id === current.id && "bg-fill")}
                 >
                   <span className="flex-1">{m.label}</span>
                   {m.tag && <Badge tone={m.tag === "Recomendado" ? "brand" : "neutral"}>{m.tag}</Badge>}
-                  <Check className={cn("size-4", m.id === current.id ? "text-fg" : "invisible")} />
+                  <Check className={cn("size-4", m.id === current.id ? "text-primary-ink" : "invisible")} />
                 </button>
               ))}
             </div>
@@ -97,7 +98,7 @@ export function NewProjectModal({ open, onClose }: { open: boolean; onClose: () 
   const { toolById, access } = useApp();
   return (
     <Modal open={open} onClose={onClose} title="Criar com uma ferramenta" wide>
-      <div className="grid grid-cols-1 gap-px overflow-hidden rounded-[var(--radius-control)] border border-line bg-line sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
         {[...DASHBOARD_ORDER, "fotos" as const].map((id) => {
           const meta = TOOL_META[id];
           const tool = toolById(id);
@@ -109,12 +110,12 @@ export function NewProjectModal({ open, onClose }: { open: boolean; onClose: () 
               key={id}
               disabled={soon}
               onClick={() => { navigate(meta.path); onClose(); }}
-              className="flex items-center gap-3 bg-surface p-3 text-left hover:bg-surface-2 disabled:opacity-50"
+              className="press flex items-center gap-3 rounded-[14px] bg-fill/60 p-3.5 text-left hover:bg-fill disabled:opacity-45"
             >
-              <Icon className="size-5 shrink-0" />
+              <Icon className="size-5 shrink-0 text-primary-ink" />
               <span className="min-w-0">
                 <span className="block truncate text-sm font-medium">{tool?.name ?? meta.menuLabel}</span>
-                <span className="block font-mono text-xs text-muted">
+                <span className="block text-xs text-muted">
                   {soon ? "em breve" : a?.status === "locked" ? "bloqueada" : a?.status === "trial" ? `${a.trials_left} grátis` : `${tool?.credit_cost ?? 1} crédito${(tool?.credit_cost ?? 1) === 1 ? "" : "s"}/uso`}
                 </span>
               </span>
@@ -147,18 +148,18 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
-    <header className="sticky top-0 z-30 flex h-14 shrink-0 items-center gap-2 border-b border-line bg-bg/92 px-3 backdrop-blur-sm md:px-5">
+    <header className="glass-bar hairline-b sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-2 px-3 md:px-6">
       <button onClick={onMenu} className={cn(iconBtn, "lg:hidden")} aria-label="Abrir menu">
         <Menu className="size-5" />
       </button>
 
       <button
         onClick={() => setPaletteOpen(true)}
-        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] border border-line bg-surface px-2.5 text-left text-sm text-muted hover:border-line-strong md:max-w-sm"
+        className="flex h-9 min-w-0 flex-1 items-center gap-2 rounded-[10px] bg-fill px-3 text-left text-sm text-muted hover:brightness-95 md:max-w-xs"
         aria-label="Abrir paleta de comandos"
       >
         <Search className="size-4 shrink-0" />
-        <span className="flex-1 truncate">Buscar ou executar</span>
+        <span className="flex-1 truncate">Buscar</span>
         <Kbd className="hidden sm:inline">{isMac ? "⌘ K" : "Ctrl K"}</Kbd>
       </button>
 
@@ -167,7 +168,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         {profile && plan && !plan.byok && (
           <button
             onClick={() => navigate("/configuracoes?aba=plano")}
-            className="hidden h-9 items-center gap-2 rounded-[var(--radius-control)] px-2.5 text-sm hover:bg-surface-2 sm:flex"
+            className="hidden h-9 items-center gap-2 rounded-full px-3 text-sm hover:bg-fill sm:flex"
             title="Saldo de créditos"
           >
             <span className="text-muted">Créditos</span>
@@ -189,7 +190,7 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         {profile && (
           <button
             onClick={() => navigate("/configuracoes")}
-            className="ml-1 flex size-9 items-center justify-center rounded-[var(--radius-control)] border border-line bg-surface-2 font-mono text-xs font-medium hover:border-line-strong"
+            className="press ml-1 flex size-8 items-center justify-center rounded-full bg-gradient-to-b from-[#a8adb9] to-[#82868f] text-xs font-medium text-white"
             aria-label="Minha conta"
             title="Minha conta"
           >
