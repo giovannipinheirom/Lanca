@@ -197,19 +197,12 @@ export default function Landing() {
         </div>
       </header>
 
-      {/* Herói: a seção fica fixa enquanto o scroll lança a lança para fora da tela */}
+      {/* Herói: a lança fica numa camada atrás do título e do subtítulo. A seção fica fixa enquanto o scroll
+          a lança para fora da tela; o texto continua no lugar, por cima. */}
       <div ref={heroTrack} className={cn("relative", show3d ? "h-[190vh]" : "")}>
-        <section className={cn("mx-auto flex max-w-7xl flex-col items-center px-5 pt-12 text-center sm:px-6 sm:pt-16 md:pt-20", show3d && "sticky top-12 min-h-[calc(100vh-3rem)]")}>
-          <h1 className="reveal-mask max-w-5xl font-display text-5xl font-bold text-balance md:text-6xl lg:text-7xl">{c.headline}</h1>
-          {c.subheadline && <p className="reveal-mask-2 mt-5 max-w-3xl text-xl text-pretty text-muted md:text-2xl">{c.subheadline}</p>}
-          {show && (
-            <div className="reveal-mask-2 mt-8 flex flex-col items-center gap-4 sm:flex-row sm:gap-7">
-              <Cta c={c} />
-              <TextLink href="#demo">Ver funcionando</TextLink>
-            </div>
-          )}
-          {/* O canvas ocupa a largura da tela inteira: lançada, ela sai pela borda da tela, não pela borda do bloco */}
-          <div className="relative mt-2 h-[260px] w-screen max-w-none sm:-mt-4 sm:h-[400px] md:h-[480px] lg:h-[540px]">
+        <section className={cn("relative isolate flex min-h-[calc(100svh-3rem)] flex-col items-center justify-center overflow-hidden px-5 py-16 text-center sm:px-6", show3d && "sticky top-12")}>
+          {/* O canvas ocupa a tela inteira: lançada, ela sai pela borda da tela, não pela borda do bloco */}
+          <div aria-hidden="true" className="absolute inset-0 -z-10">
             {show3d ? (
               <Suspense fallback={<SpearStatic />}>
                 <SpearHero progress={progress} />
@@ -218,6 +211,14 @@ export default function Landing() {
               <SpearStatic />
             )}
           </div>
+          <h1 className="reveal-mask max-w-5xl font-display text-5xl font-bold text-balance md:text-6xl lg:text-7xl">{c.headline}</h1>
+          {c.subheadline && <p className="reveal-mask-2 mt-5 max-w-3xl text-xl text-pretty text-muted md:text-2xl">{c.subheadline}</p>}
+          {show && (
+            <div className="reveal-mask-2 mt-8 flex flex-col items-center gap-4 sm:flex-row sm:gap-7">
+              <Cta c={c} />
+              <TextLink href="#demo">Ver funcionando</TextLink>
+            </div>
+          )}
         </section>
       </div>
 

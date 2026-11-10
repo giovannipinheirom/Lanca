@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowUpRight } from "lucide-react";
 import { useApp } from "../state/appContext";
@@ -7,99 +7,35 @@ import { MENU_ORDER, TOOL_META } from "../lib/catalog";
 import type { Generation } from "../lib/types";
 import { nextPlan } from "../lib/offers";
 import { checkoutLink, cn, formatMoney } from "../lib/utils";
-import { Button, Card, Metric, Odometer, TiltCard } from "../components/ui";
+import { Button, Card, TiltCard } from "../components/ui";
 import { GenerationCard } from "../components/GenerationCard";
 import { AssistantChat } from "../components/AssistantChat";
 import { RadarGlance } from "../components/RadarGlance";
+import { RadarMiningPanel } from "../components/RadarMiningPanel";
 import { OffersGlance } from "../components/offers/OffersGlance";
-
-const DAY = 86400000;
-
-function greeting(d: Date) {
-  const h = d.getHours();
-  return h < 5 ? "Boa noite" : h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
-}
-
-// Régua de 9 marcas: quantas ferramentas foram usadas no período (leitura de instrumento, não anel decorativo)
-function ToolGauge({ used, total }: { used: number; total: number }) {
-  return (
-    <div className="mt-2 flex gap-[3px]" role="img" aria-label={`${used} de ${total} ferramentas usadas`}>
-      {Array.from({ length: total }, (_, i) => (
-        <span key={i} className={cn("h-1.5 flex-1", i < used ? "bg-fg" : "bg-line")} />
-      ))}
-    </div>
-  );
-}
 
 export default function Dashboard() {
   const { profile, plan, plans, branding, access, tools, toolById } = useApp();
   const navigate = useNavigate();
   const [gens, setGens] = useState<Generation[] | null>(null);
-  const now = useMemo(() => new Date(), []);
 
   useEffect(() => {
     backend.listMyGenerations({ limit: 200 }).then(setGens).catch(() => setGens([]));
   }, []);
 
   const live = tools.filter((t) => t.enabled && !t.coming_soon);
-  const stats = useMemo(() => {
-    const list = gens ?? [];
-    const recent = list.filter((g) => new Date(g.created_at).getTime() > now.getTime() - 30 * DAY);
-    const week = list.filter((g) => new Date(g.created_at).getTime() > now.getTime() - 7 * DAY).length;
-    return { recent: recent.length, week, toolsUsed: new Set(recent.map((g) => g.tool_id)).size };
-  }, [gens, now]);
-
   const firstName = (profile?.full_name || profile?.email || "").split(/[\s@]/)[0];
   const upgradePlan = profile?.role === "admin" ? undefined : nextPlan(plans, plan);
   const owned = live.filter((t) => access[t.id]?.status === "full").length;
   // Quanto o cliente já paga em ferramentas avulsas (para mostrar a diferença até o plano)
   const avulsas = live.filter((t) => access[t.id]?.status === "full" && !plan?.tools.includes(t.id) && t.price_cents && t.recurring)
     .reduce((sum, t) => sum + (t.price_cents ?? 0), 0);
-  const dateLabel = now.toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" });
-
-  const summary = gens === null
-    ? " "
-    : stats.recent === 0
-      ? "Nenhuma geração nos últimos 30 dias. Escolha uma ferramenta abaixo para começar."
-      : `${stats.recent} ${stats.recent === 1 ? "geração" : "gerações"} nos últimos 30 dias, ${stats.week} nesta semana, em ${stats.toolsUsed} de ${live.length || 9} ferramentas.`;
 
   return (
     <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-10">
-        <header>
-          <p className="font-mono text-xs text-muted first-letter:uppercase">{dateLabel}</p>
-          <h1 className="reveal-mask mt-2 font-display text-4xl font-bold md:text-5xl">
-            {greeting(now)}, {firstName}.
-          </h1>
-          <p className="reveal-mask-2 mt-3 max-w-2xl text-base text-muted">{summary}</p>
-        </header>
-
-        {/* Painel de leituras: uma faixa só, dividida por fios de 1 px */}
-        <section aria-label="Resumo da conta">
-          <Card className="grid grid-cols-2 gap-px overflow-hidden bg-line md:grid-cols-4">
-            <div className="bg-surface p-4 md:p-5">
-              <Metric
-                label="Créditos"
-                value={plan?.byok || profile?.role === "admin" ? "—" : <Odometer value={profile?.credits ?? 0} />}
-                detail={profile?.role === "admin" ? "Administrador não gasta créditos" : plan?.byok ? "Plano com a sua chave de API" : plan ? `${plan.monthly_credits.toLocaleString("pt-BR")} por mês no ${plan.name}` : "Sem plano"}
-              />
-            </div>
-            <div className="bg-surface p-4 md:p-5">
-              <Metric label="Gerações · 30 dias" value={gens === null ? "…" : stats.recent.toLocaleString("pt-BR")} detail={gens === null ? " " : `${stats.week} nos últimos 7 dias`} />
-            </div>
-            <div className="bg-surface p-4 md:p-5">
-              <Metric label="Ferramentas em uso" value={<>{stats.toolsUsed}<span className="text-muted">/{live.length || 9}</span></>} />
-              <ToolGauge used={stats.toolsUsed} total={live.length || 9} />
-            </div>
-            <div className="bg-surface p-4 md:p-5">
-              <Metric
-                label="Plano"
-                value={<span className="font-display text-2xl font-bold">{plan?.name ?? "Teste"}</span>}
-                detail={plan?.price_cents ? `${formatMoney(plan.price_cents)}/mês` : `${owned} de ${live.length} ferramentas liberadas`}
-              />
-            </div>
-          </Card>
-        </section>
+        {/* O Início abre no gráfico da mineração: o dado que move a decisão, não saudação nem contadores */}
+        <RadarMiningPanel />
 
         <OffersGlance />
 

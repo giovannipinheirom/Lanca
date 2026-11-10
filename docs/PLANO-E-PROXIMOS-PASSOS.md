@@ -1108,3 +1108,8 @@ das seções 12.2 e 13 do plano** (grafite/papel, laranja, Cabinet Grotesk); o r
 - Pendências: revisar a fundo, com dados reais, as telas internas das ferramentas (editores de carrossel, página e
   vídeo) e as miniaturas animadas da landing, que herdaram o visual novo pelos tokens mas não foram redesenhadas
   peça a peça; medir o orçamento de performance (12.6) na Vercel.
+- Ajustes pedidos depois (mesmo dia): o Início perdeu a saudação ("Boa noite, nome") e a faixa de contadores
+  (créditos, gerações, ferramentas, plano) e passa a abrir com o **gráfico da mineração** (`RadarMiningPanel`:
+  anúncios ativos por leitura das 6 ofertas que mais subiram, mesma regra de acesso do radar; bloqueado mostra o
+  convite do plano de topo; com menos de duas minerações, um aviso). Na landing, a lança 3D passou para uma camada
+  **atrás** do título e do subtítulo, ocupando a hero inteira, com o mesmo arremesso no scroll.
