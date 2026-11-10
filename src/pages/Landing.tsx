@@ -69,11 +69,11 @@ function SpearStatic() {
       <g transform="rotate(-12 300 130)">
         {Array.from({ length: 9 }, (_, i) => (
           <g key={i}>
-            <rect x={40 + i * 50} y={122} width={46} height={16} rx={3} fill="var(--line)" stroke="var(--line-strong)" />
-            <rect x={86 + i * 50} y={119} width={4} height={22} rx={2} fill="var(--fg)" />
+            <rect x={40 + i * 50} y={122} width={46} height={16} rx={3} fill="var(--fill)" stroke="var(--line)" />
+            <rect x={86 + i * 50} y={119} width={4} height={22} rx={2} fill="var(--line-strong)" />
           </g>
         ))}
-        <path d="M490 130 L560 112 L585 130 L560 148 Z" fill="none" stroke="var(--fg)" strokeOpacity="0.7" />
+        <path d="M490 130 L560 112 L585 130 L560 148 Z" fill="none" stroke="var(--line-strong)" />
       </g>
     </svg>
   );
@@ -211,6 +211,8 @@ export default function Landing() {
               <SpearStatic />
             )}
           </div>
+          {/* Véu da cor do fundo atrás do texto: a lança passa por baixo sem tirar a leitura do título */}
+          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_44%_32%_at_50%_50%,color-mix(in_srgb,var(--surface)_82%,transparent)_35%,transparent_100%)] max-sm:bg-[radial-gradient(ellipse_80%_30%_at_50%_50%,color-mix(in_srgb,var(--surface)_72%,transparent)_40%,transparent_100%)]" />
           <h1 className="reveal-mask max-w-5xl font-display text-5xl font-bold text-balance md:text-6xl lg:text-7xl">{c.headline}</h1>
           {c.subheadline && <p className="reveal-mask-2 mt-5 max-w-3xl text-xl text-pretty text-muted md:text-2xl">{c.subheadline}</p>}
           {show && (

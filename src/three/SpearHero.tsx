@@ -4,7 +4,8 @@ import { ContactShadows, Environment, Lightformer, PerformanceMonitor } from "@r
 import { useInView } from "motion/react";
 import * as THREE from "three";
 
-// "A lança forjada" (seções 12.3 e 13.1-1): aço escuro polido, ponta de aço espelhado e anéis claros. Ela entra
+// "A lança forjada" (seções 12.3 e 13.1-1): alumínio claro acetinado, ponta espelhada e anéis grafite (clara para
+// não brigar com o título escuro que fica por cima dela, 10/11/2026). Ela entra
 // voando e girando no próprio eixo, assenta inclinada e segue girando devagar, com sombra no chão.
 // Com o scroll ela é LANÇADA (pedido de 09/11/2026, no lugar de se abrir em peças): recua um pouco, dispara ao longo
 // do próprio eixo girando cada vez mais rápido, com rastro de velocidade, e some da tela.
@@ -28,9 +29,9 @@ function Spear({ progress }: { progress: MutableRefObject<number> }) {
   const start = useRef<number | null>(null);
   const [gone, setGone] = useState(false);
 
-  const steel = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#1d1c1a", metalness: 0.95, roughness: 0.22, clearcoat: 0.6, clearcoatRoughness: 0.2 }), []);
-  const ring = useMemo(() => new THREE.MeshStandardMaterial({ color: "#f4f2ec", metalness: 0.55, roughness: 0.25, emissive: "#ffffff", emissiveIntensity: 0.12 }), []);
-  const blade = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#d9d6cf", metalness: 1, roughness: 0.06, clearcoat: 1, clearcoatRoughness: 0.05 }), []);
+  const steel = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#d4d5d9", metalness: 0.9, roughness: 0.32, clearcoat: 0.4, clearcoatRoughness: 0.3 }), []);
+  const ring = useMemo(() => new THREE.MeshStandardMaterial({ color: "#8e8e93", metalness: 0.7, roughness: 0.3 }), []);
+  const blade = useMemo(() => new THREE.MeshPhysicalMaterial({ color: "#ececf0", metalness: 1, roughness: 0.08, clearcoat: 1, clearcoatRoughness: 0.05 }), []);
   const streak = useMemo(() => new THREE.MeshBasicMaterial({ color: "#1d1d1f", transparent: true, opacity: 0, depthWrite: false }), []);
   useEffect(() => () => { steel.dispose(); ring.dispose(); blade.dispose(); streak.dispose(); }, [steel, ring, blade, streak]);
 
@@ -140,7 +141,7 @@ export default function SpearHero({ progress }: { progress: MutableRefObject<num
           <Lightformer form="ring" intensity={1.5} position={[0, -3, 4]} scale={3} />
         </Environment>
         <Spear progress={progress} />
-        <ContactShadows position={[0, -1.7, 0]} opacity={0.38} scale={16} blur={2.8} far={5} resolution={512} color="#1d1d1f" />
+        <ContactShadows position={[0, -1.7, 0]} opacity={0.2} scale={16} blur={2.8} far={5} resolution={512} color="#1d1d1f" />
       </Canvas>
     </div>
   );
