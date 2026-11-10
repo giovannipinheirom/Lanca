@@ -1,6 +1,7 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type { Backend, SessionUser } from "./types";
 import { withSignedStorage } from "./signedStorage";
+import { upgradeFactoryBranding } from "./seed";
 import type {
   Experiment, ExperimentMetric, Hypothesis, KnowledgeDoc, MethodAction, Offer, OfferDecision, OfferEvent, Pattern, Postmortem,
 } from "../types";
@@ -286,7 +287,7 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     },
 
     async getBranding() {
-      return must(await sb.from("branding").select("*").eq("id", 1).single()) as Branding;
+      return upgradeFactoryBranding(must(await sb.from("branding").select("*").eq("id", 1).single()) as Branding);
     },
     async listTools() {
       return must(await sb.from("tools").select("*").eq("kind", "tool").order("sort")) as Tool[];

@@ -54,3 +54,16 @@ export const seedBranding: Branding = {
   font_display: "Inter",
   support_url: null,
 };
+
+// Marca de fábrica antiga (laranja #FF4D1A + Cabinet Grotesk) trocada pela atual. Mesma regra da migração 0023:
+// só troca o que ainda está exatamente no padrão antigo, nunca a marca escolhida pelo admin. Vale na leitura para
+// o site já sair com a identidade nova mesmo num banco em que a 0023 ainda não rodou.
+export function upgradeFactoryBranding(b: Branding): Branding {
+  const old = (c: string | null | undefined) => c?.trim().toLowerCase() === "#ff4d1a";
+  return {
+    ...b,
+    primary_color: old(b.primary_color) ? seedBranding.primary_color : b.primary_color,
+    accent_color: old(b.accent_color) ? seedBranding.accent_color : b.accent_color,
+    font_display: b.font_display === "Cabinet Grotesk" ? seedBranding.font_display : b.font_display,
+  };
+}

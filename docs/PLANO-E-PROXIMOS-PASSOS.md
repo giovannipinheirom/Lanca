@@ -1113,3 +1113,9 @@ das seções 12.2 e 13 do plano** (grafite/papel, laranja, Cabinet Grotesk); o r
   anúncios ativos por leitura das 6 ofertas que mais subiram, mesma regra de acesso do radar; bloqueado mostra o
   convite do plano de topo; com menos de duas minerações, um aviso). Na landing, a lança 3D passou para uma camada
   **atrás** do título e do subtítulo, ocupando a hero inteira, com o mesmo arremesso no scroll.
+
+**Marca antiga no site publicado (10/11/2026).** O código da interface Apple estava todo na `main`, mas o banco de
+produção ainda guardava a marca de fábrica antiga (laranja `#FF4D1A` + Cabinet Grotesk) porque a migração 0023 não
+rodou; o app aplica o que vem do banco, então botões e títulos saíam no visual antigo. Agora a leitura da marca
+(`upgradeFactoryBranding`, em `seed.ts`, com teste) troca só esses valores de fábrica antigos pelos atuais, no modo
+real e no de demonstração. A 0023 continua pendente em produção (com confirmação do Giovanni) para gravar no banco.

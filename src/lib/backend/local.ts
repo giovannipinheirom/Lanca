@@ -8,7 +8,7 @@ import {
   type AccessStatus, type ApiKeyInfo, type Branding, type CreditPack, type Generation, type LedgerEntry, type PaymentEvent, type PaymentProduct,
   type Carousel, type Influencer, type Page, type Plan, type Profile, type Template, type Tool, type ToolAccess, type ToolId, type Training,
 } from "../types";
-import { seedBranding, seedCreditPacks, seedPlans, seedTools } from "./seed";
+import { seedBranding, seedCreditPacks, seedPlans, seedTools, upgradeFactoryBranding } from "./seed";
 import {
   demoTemplatePoster, mockAngles, mockAssistantReply, mockCarouselScript, mockCopies, mockCopyResult, mockDna, renderMockCreative, renderMockImage,
   renderMockPhoto, renderMockThumb,
@@ -231,9 +231,7 @@ function load(): DemoDb {
     }
     // 14: marca de fábrica no padrão Apple (mesma regra da migração 0023: só o que ainda estava no padrão antigo)
     if ((db.seedVersion ?? 0) < 14) {
-      if (db.branding.primary_color?.toLowerCase() === "#ff4d1a") db.branding.primary_color = seedBranding.primary_color;
-      if (db.branding.accent_color?.toLowerCase() === "#ff4d1a") db.branding.accent_color = seedBranding.accent_color;
-      if (db.branding.font_display === "Cabinet Grotesk") db.branding.font_display = seedBranding.font_display;
+      db.branding = upgradeFactoryBranding(db.branding);
       db.seedVersion = 14;
     }
     return db;
