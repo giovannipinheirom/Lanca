@@ -125,8 +125,8 @@
 :root {
   /* Marca (white label): vem da tabela branding; estes são os padrões de fábrica */
   --font-brand: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable";
-  --primary: #0071e3;
-  --on-primary: #ffffff;
+  --primary: var(--brand-primary, #0071e3);
+  --on-primary: var(--brand-on-primary, #ffffff);
   /* Versão do destaque para texto e links sobre o fundo (contraste AA) */
   --primary-ink: color-mix(in oklab, var(--primary) 88%, #000);
 
@@ -168,6 +168,8 @@
 
 /* Escuro */
 .dark {
+  --primary: var(--brand-primary-dark, var(--brand-primary, #0071e3));
+  --on-primary: var(--brand-on-primary-dark, var(--brand-on-primary, #ffffff));
   --primary-ink: color-mix(in oklab, var(--primary) 72%, #fff);
   --bg: #000000;
   --surface: #1c1c1e;

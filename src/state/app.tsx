@@ -4,6 +4,7 @@ import { AppCtx, type AppState, type Theme } from "./appContext";
 import { seedBranding } from "../lib/backend/seed";
 import { setAvailableProviders } from "./models";
 import type { Branding, CreditPack, Plan, Profile, Tool, ToolAccess } from "../lib/types";
+import { darkVariant, onColor } from "../lib/brandColor";
 
 function readTheme(): Theme {
   try {
@@ -20,23 +21,15 @@ const SYSTEM_FONT = "Inter";
 const SELF_HOSTED_FONTS = ["Cabinet Grotesk"]; // @font-face em src/index.css
 const SYSTEM_STACK = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter Variable"';
 
-// Texto sobre a cor de destaque: quase preto ou branco, o que der mais contraste (WCAG)
-function onColor(hex: string) {
-  const m = /^#?([0-9a-f]{6})$/i.exec(hex.trim());
-  if (!m) return "#ffffff";
-  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
-  const [r, g, b] = [0, 2, 4].map((i) => lin(parseInt(m[1].slice(i, i + 2), 16) / 255));
-  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
-  const ink = (L + 0.05) / (0.0122 + 0.05); // contraste contra #1d1d1f
-  const paper = (1 + 0.05) / (L + 0.05); // contraste contra #ffffff
-  return ink > paper ? "#1d1d1f" : "#ffffff";
-}
-
 // Aplica a marca (white label): cores, fonte de títulos e nome na aba
 function applyBranding(b: Branding) {
   const root = document.documentElement;
-  root.style.setProperty("--primary", b.primary_color);
-  root.style.setProperty("--on-primary", onColor(b.primary_color));
+  // A marca entra em --brand-*; o CSS escolhe a versão do tema (no escuro, uma marca escura é clareada)
+  const dark = darkVariant(b.primary_color);
+  root.style.setProperty("--brand-primary", b.primary_color);
+  root.style.setProperty("--brand-on-primary", onColor(b.primary_color));
+  root.style.setProperty("--brand-primary-dark", dark);
+  root.style.setProperty("--brand-on-primary-dark", onColor(dark));
   root.style.setProperty("--accent", b.accent_color);
   const system = b.font_display === SYSTEM_FONT;
   root.style.setProperty("--font-brand", system ? SYSTEM_STACK : `"${b.font_display}"`);

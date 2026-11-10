@@ -4,6 +4,7 @@ import { Upload } from "lucide-react";
 import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import type { Branding } from "../../lib/types";
+import { seedBranding } from "../../lib/backend/seed";
 import { errorMessage } from "../../lib/utils";
 import { Button, Card, Field, Input, Select } from "../../components/ui";
 
@@ -79,7 +80,16 @@ export default function BrandingAdmin() {
             {b.logo_url && <Button variant="ghost" size="sm" onClick={() => set("logo_url", null)}>Remover</Button>}
           </div>
         </Field>
-        <Button onClick={save} loading={saving}>Salvar marca</Button>
+        <div className="flex flex-wrap items-center gap-3">
+          <Button onClick={save} loading={saving}>Salvar marca</Button>
+          {/* Volta cores e fonte ao padrão de fábrica (nome, logo e frase ficam); só vale depois de salvar */}
+          <Button
+            variant="ghost"
+            onClick={() => setB((x) => ({ ...x, primary_color: seedBranding.primary_color, accent_color: seedBranding.accent_color, font_display: seedBranding.font_display }))}
+          >
+            Usar as cores de fábrica
+          </Button>
+        </div>
       </Card>
 
       <div>

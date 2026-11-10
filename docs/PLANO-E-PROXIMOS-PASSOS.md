@@ -1119,3 +1119,11 @@ produção ainda guardava a marca de fábrica antiga (laranja `#FF4D1A` + Cabine
 rodou; o app aplica o que vem do banco, então botões e títulos saíam no visual antigo. Agora a leitura da marca
 (`upgradeFactoryBranding`, em `seed.ts`, com teste) troca só esses valores de fábrica antigos pelos atuais, no modo
 real e no de demonstração. A 0023 continua pendente em produção (com confirmação do Giovanni) para gravar no banco.
+
+**Marca escura no modo real (10/11/2026).** No modo real a cor principal vem da tabela `branding`; no banco do
+Giovanni ela é um preto/grafite escolhido no admin (não é padrão de fábrica, então nem a 0023 nem
+`upgradeFactoryBranding` mexem). Resultado: botões e links pretos no lugar do azul e, no escuro, sumindo. Agora:
+- `src/lib/brandColor.ts` (com teste): no tema escuro, uma marca abaixo de 3:1 contra o preto é clareada até 4,5:1
+  (`--brand-primary-dark`); o CSS escolhe `--primary` por tema.
+- Administração > Marca ganhou "Usar as cores de fábrica" (azul `#0071E3` e fonte do sistema; salva ao clicar em
+  Salvar marca). Para a interface ficar igual à do modo demonstração, use esse botão e salve.
