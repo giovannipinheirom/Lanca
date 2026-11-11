@@ -6,6 +6,7 @@ import { Sidebar } from "./Sidebar";
 import { Topbar } from "./Topbar";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { Spinner } from "../ui";
+import { TabsProvider } from "../../state/tabs";
 
 function readCollapsed() {
   try { return localStorage.getItem("hubia-sidebar") === "collapsed"; } catch { return false; }
@@ -37,6 +38,7 @@ export function AppLayout() {
   if (!profile) return <div className="flex h-full items-center justify-center"><Spinner /></div>;
 
   return (
+    <TabsProvider userId={user.id}>
     <div className="relative flex h-screen overflow-hidden">
       <KeyboardShortcuts />
       <div className="hidden lg:block">
@@ -73,6 +75,7 @@ export function AppLayout() {
         </main>
       </div>
     </div>
+    </TabsProvider>
   );
 }
 

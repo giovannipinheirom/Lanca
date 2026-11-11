@@ -1127,3 +1127,11 @@ Giovanni ela é um preto/grafite escolhido no admin (não é padrão de fábrica
   (`--brand-primary-dark`); o CSS escolhe `--primary` por tema.
 - Administração > Marca ganhou "Usar as cores de fábrica" (azul `#0071E3` e fonte do sistema; salva ao clicar em
   Salvar marca). Para a interface ficar igual à do modo demonstração, use esse botão e salve.
+
+**Abas, como num navegador (11/11/2026).** Logo abaixo da barra do topo há uma linha de abas no estilo do Safari:
+cada tela aberta vira uma aba (abrir de novo a mesma tela só foca a aba e guarda a busca, ex. `?aba=plano`);
+clique volta para ela, o x ou o botão do meio do mouse fecha (vai para a vizinha), Alt + clique no x fecha as outras.
+Até 10 abas (passando disso, fecha a usada há mais tempo); a página de oferta dá o nome da oferta à aba
+(`useTabTitle`). Ficam guardadas no navegador de cada pessoa (`hubia-tabs:<usuário>`), escondidas no celular.
+Lógica pura em `src/lib/tabs.ts` (com teste); estado em `src/state/tabs.tsx`; faixa em
+`src/components/layout/TabStrip.tsx`.

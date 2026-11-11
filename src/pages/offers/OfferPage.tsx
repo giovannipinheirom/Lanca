@@ -22,6 +22,7 @@ import { PrelaunchTab } from "./tabs/PrelaunchTab";
 import { ResultsTab } from "./tabs/ResultsTab";
 import { DecisionsTab } from "./tabs/DecisionsTab";
 import { PostmortemTab } from "./tabs/PostmortemTab";
+import { useTabTitle } from "../../state/tabsContext";
 
 // Página da oferta (seção 5): abas DNA · Análise · Criação · Pré-lançamento · Resultados · Decisões · Pós-mortem,
 // mais o histórico das fases. Ao abrir, vai direto para a aba da fase em que a oferta está.
@@ -215,6 +216,7 @@ export default function OfferPage() {
   const [moveTo, setMoveTo] = useState<Offer["fase"] | undefined>();
 
   useEffect(() => { backend.getOffer(id).then(setOffer).catch(() => setOffer(null)); }, [id]);
+  useTabTitle(offer?.nome);
   // Título da aba com o estado (seção 13.3); volta ao nome da marca ao sair
   useEffect(() => {
     if (!offer) return;

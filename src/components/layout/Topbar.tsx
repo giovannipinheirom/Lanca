@@ -8,6 +8,7 @@ import { cn, initials } from "../../lib/utils";
 import { Badge, Button, Kbd, Modal, Odometer } from "../ui";
 import { CommandPalette } from "./CommandPalette";
 import { NewOfferModal } from "../offers/NewOfferModal";
+import { TabStrip } from "./TabStrip";
 
 function useClickOutside(onOutside: () => void) {
   const ref = useRef<HTMLDivElement>(null);
@@ -148,7 +149,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
   const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
 
   return (
-    <header className="glass-bar hairline-b sticky top-0 z-30 flex h-[52px] shrink-0 items-center gap-2 px-3 md:px-6">
+    <header className="glass-bar hairline-b sticky top-0 z-30 shrink-0">
+      <div className="flex h-[52px] items-center gap-2 px-3 md:px-6">
       <button onClick={onMenu} className={cn(iconBtn, "lg:hidden")} aria-label="Abrir menu">
         <Menu className="size-5" />
       </button>
@@ -163,7 +165,8 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
         <Kbd className="hidden sm:inline">{isMac ? "⌘ K" : "Ctrl K"}</Kbd>
       </button>
 
-      <div className="ml-auto flex items-center gap-1 md:gap-1.5">
+
+      <div className="ml-auto flex shrink-0 items-center gap-1 md:gap-1.5">
         <ModelSelector />
         {profile && plan && !plan.byok && (
           <button
@@ -198,6 +201,9 @@ export function Topbar({ onMenu }: { onMenu: () => void }) {
           </button>
         )}
       </div>
+      </div>
+      {/* Abas das telas abertas, numa linha própria logo abaixo da barra (como a barra de abas do Safari) */}
+      <TabStrip className="hidden px-3 pb-2 md:block md:px-6" />
       <NewProjectModal open={newOpen} onClose={() => setNewOpen(false)} />
       <CommandPalette open={paletteOpen} onClose={() => setPaletteOpen(false)} onNewOffer={() => setOfferOpen(true)} />
       <NewOfferModal open={offerOpen} onClose={() => setOfferOpen(false)} />

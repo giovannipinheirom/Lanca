@@ -291,6 +291,14 @@ select:focus-visible {
   box-shadow: inset 0 -0.5px 0 0 var(--line-strong);
 }
 
+/* Rolagem sem barra (faixa de abas) */
+.scroll-none {
+  scrollbar-width: none;
+}
+.scroll-none::-webkit-scrollbar {
+  display: none;
+}
+
 .scroll-thin {
   scrollbar-width: thin;
   scrollbar-color: var(--line-strong) transparent;
