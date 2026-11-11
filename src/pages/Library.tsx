@@ -1,11 +1,12 @@
 import { useEffect, useState } from "react";
-import { Library as LibraryIcon } from "lucide-react";
+import { Download, Library as LibraryIcon } from "lucide-react";
 import { toast } from "sonner";
 import { backend } from "../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../lib/catalog";
 import type { Generation, ToolId } from "../lib/types";
 import { cn, errorMessage } from "../lib/utils";
-import { EmptyState, PageHeader, Spinner } from "../components/ui";
+import { Button, EmptyState, PageHeader, Spinner } from "../components/ui";
+import { downloadZip, generationFiles } from "../lib/exportKit";
 import { GenerationCard } from "../components/GenerationCard";
 
 export function GenerationGrid({ tool }: { tool?: ToolId }) {
@@ -30,6 +31,20 @@ export function GenerationGrid({ tool }: { tool?: ToolId }) {
     }
   }
 
+  const [zipping, setZipping] = useState(false);
+  async function zipAll() {
+    if (!items) return;
+    setZipping(true);
+    try {
+      const r = await downloadZip(tool ? `biblioteca-${tool}` : "biblioteca", generationFiles(items));
+      if (r.failed) toast.warning(`${r.failed} ${r.failed === 1 ? "arquivo ficou" : "arquivos ficaram"} de fora; os links estão no LEIA-ME do zip.`);
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setZipping(false);
+    }
+  }
+
   if (!items) return <div className="flex justify-center py-16"><Spinner /></div>;
   if (items.length === 0) {
     return (
@@ -41,8 +56,15 @@ export function GenerationGrid({ tool }: { tool?: ToolId }) {
     );
   }
   return (
-    <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
-      {items.map((g) => <GenerationCard key={g.id} g={g} onDelete={() => remove(g)} />)}
+    <div>
+      {/* Exportar sem prender: tudo o que está salvo sai num .zip (imagens, vídeos e copies em .txt) */}
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <p className="text-sm text-muted">{items.length} {items.length === 1 ? "item" : "itens"} · tudo é seu e sai em arquivo comum</p>
+        <Button variant="outline" size="sm" loading={zipping} onClick={zipAll}><Download className="size-4" /> Baixar tudo (.zip)</Button>
+      </div>
+      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        {items.map((g) => <GenerationCard key={g.id} g={g} onDelete={() => remove(g)} />)}
+      </div>
     </div>
   );
 }

@@ -19,6 +19,7 @@ import { plainText } from "../copies/clipboard";
 import { PageThumb } from "./PageFrame";
 import { PageEditor } from "./PageEditor";
 import { downloadHtml, ensureSections, setTitle, timeAgo } from "./pageDoc";
+import { downloadZip, slug } from "../../lib/exportKit";
 
 type View = "home" | "start" | "form" | "generating";
 type Mode = PageRequest["mode"];
@@ -346,7 +347,15 @@ export default function PaginasCreate({ goTo, pick, setPick }: ToolViewProps) {
       />
 
       <section className="mt-8">
-        <h3 className="mb-3 font-display text-lg font-bold">Minhas páginas</h3>
+        <div className="mb-3 flex items-center justify-between gap-3">
+          <h3 className="font-display text-lg font-bold">Minhas páginas</h3>
+          {/* Exportar sem prender: cada página sai em HTML puro, para hospedar onde quiser */}
+          {pages && pages.length > 1 && (
+            <Button variant="outline" size="sm" onClick={() => downloadZip("paginas", pages.map((p) => ({ name: `${slug(p.name, "pagina")}-${p.id.slice(0, 4)}.html`, text: p.html })))}>
+              <Download className="size-4" /> Baixar todas em HTML (.zip)
+            </Button>
+          )}
+        </div>
         {!pages ? (
           <div className="flex justify-center py-10"><Spinner /></div>
         ) : pages.length === 0 ? (

@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import { backend } from "../../lib/backend";
 import { MODELS } from "../../lib/catalog";
 import { downloadFile } from "../../lib/images";
+import { downloadZip, generationFiles } from "../../lib/exportKit";
 import { cn, errorMessage } from "../../lib/utils";
 import { Button, Modal, Textarea } from "../../components/ui";
 import type { Batch, BatchItem, useBatch } from "./useBatch";
@@ -131,6 +132,11 @@ export function BatchView({ batch, controls, onNew }: { batch: Batch; controls: 
           {batch.state === "running" && <Button variant="outline" size="sm" onClick={controls.pause}><Pause className="size-3.5" /> Pausar</Button>}
           {batch.state === "paused" && !batch.interrupted && !batch.stopReason && <Button size="sm" onClick={controls.resume}><Play className="size-3.5" /> Continuar</Button>}
           {!finished && <Button variant="danger" size="sm" onClick={controls.stop}><Square className="size-3.5" /> Parar</Button>}
+          {done > 1 && (
+            <Button variant="outline" size="sm" onClick={() => downloadZip("criativos", generationFiles(batch.items.filter((i) => i.status === "done" && i.generation).map((i) => i.generation!)))}>
+              <Download className="size-3.5" /> Baixar todos (.zip)
+            </Button>
+          )}
           {finished && <Button variant="brand" size="sm" onClick={onNew}><Plus className="size-3.5" /> Novo lote</Button>}
         </div>
       </div>

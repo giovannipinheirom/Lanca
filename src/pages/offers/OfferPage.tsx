@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Check, X } from "lucide-react";
+import { Archive, ArchiveRestore, ArrowLeft, ArrowUpRight, Check, Download, X } from "lucide-react";
 import { backend } from "../../lib/backend";
 import { useApp } from "../../state/appContext";
 import {
@@ -23,6 +23,7 @@ import { ResultsTab } from "./tabs/ResultsTab";
 import { DecisionsTab } from "./tabs/DecisionsTab";
 import { PostmortemTab } from "./tabs/PostmortemTab";
 import { useTabTitle } from "../../state/tabsContext";
+import { downloadZip, generationFiles, offerMarkdown } from "../../lib/exportKit";
 
 // Página da oferta (seção 5): abas DNA · Análise · Criação · Pré-lançamento · Resultados · Decisões · Pós-mortem,
 // mais o histórico das fases. Ao abrir, vai direto para a aba da fase em que a oferta está.
@@ -213,6 +214,7 @@ export default function OfferPage() {
   const [params, setParams] = useSearchParams();
   const tabParam = params.get("aba") as Tab | null;
   const [moveOpen, setMoveOpen] = useState(false);
+  const [zipping, setZipping] = useState(false);
   const [moveTo, setMoveTo] = useState<Offer["fase"] | undefined>();
 
   useEffect(() => { backend.getOffer(id).then(setOffer).catch(() => setOffer(null)); }, [id]);
@@ -223,6 +225,20 @@ export default function OfferPage() {
     document.title = `${offer.nome} · ${phaseLabel(offer.fase)} — ${branding.app_name}`;
     return () => { document.title = branding.app_name; };
   }, [offer, branding.app_name]);
+
+  async function downloadKit() {
+    if (!offer) return;
+    setZipping(true);
+    try {
+      const gens = await backend.listMyGenerations({ offerId: offer.id, limit: 500 });
+      const r = await downloadZip(`kit-${offer.nome}`, [{ name: "ficha-da-oferta.md", text: offerMarkdown(offer) }, ...generationFiles(gens, "pecas/")]);
+      toast.success(r.failed ? `Kit baixado; ${r.failed} ${r.failed === 1 ? "arquivo ficou" : "arquivos ficaram"} de fora (links no LEIA-ME).` : "Kit da oferta baixado.");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setZipping(false);
+    }
+  }
 
   if (offer === undefined) return <div className="flex min-h-60 items-center justify-center"><Spinner /></div>;
   if (offer === null) {
@@ -266,6 +282,10 @@ export default function OfferPage() {
               </Button>
             )}
             {!offer.archived_at && <Button variant="outline" onClick={() => openMove()}>Mudar de fase</Button>}
+            {/* Exportar sem prender: a ficha (DNA e economia) e todas as peças da oferta num .zip */}
+            <Button variant="ghost" onClick={downloadKit} loading={zipping} title="Baixar a ficha e as peças desta oferta">
+              <Download className="size-4" /> <span className="hidden sm:inline">Baixar kit</span>
+            </Button>
             <Button variant="ghost" onClick={toggleArchive} title={offer.archived_at ? "Desarquivar" : "Arquivar"}>
               {offer.archived_at ? <ArchiveRestore className="size-4" /> : <Archive className="size-4" />}
               <span className="hidden sm:inline">{offer.archived_at ? "Desarquivar" : "Arquivar"}</span>

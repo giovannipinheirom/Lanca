@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, Copy as CopyIcon, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy as CopyIcon, Download, XCircle } from "lucide-react";
 import type { CopyResult } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { Card } from "../../components/ui";
 import { copyText } from "./clipboard";
 import { findGeneric } from "../../lib/genericity";
+import { downloadText, metaAdText, slug } from "../../lib/exportKit";
 
 // Mostra a copy respeitando quebras de linha, **negrito** e subtítulos em CAIXA ALTA
 export function RichText({ text, className }: { text: string; className?: string }) {
@@ -66,9 +67,19 @@ export function CopyContent({ result }: { result: CopyResult }) {
       )}
       <GenericNotice texts={[result.main, ...result.variations.map((v) => v.text)]} />
       <Card className="p-5">
-        <div className="mb-3 flex items-center justify-between gap-2">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <p className="text-xs text-muted font-mono">Versão principal</p>
-          <CopyButton text={result.main} />
+          <div className="flex flex-wrap items-center gap-1">
+            <CopyButton text={result.main} />
+            {/* Exportar sem prender: texto principal, variações, títulos e descrições nos campos do Gerenciador */}
+            <CopyButton text={metaAdText(result)} label="Copiar para o Meta" />
+            <button
+              onClick={() => downloadText(`${slug(result.title || "copy")}.txt`, metaAdText(result))}
+              className="inline-flex items-center gap-1 rounded-lg px-2 py-1 text-xs text-muted hover:bg-surface-2 hover:text-fg"
+            >
+              <Download className="size-3.5" /> .txt
+            </button>
+          </div>
         </div>
         <RichText text={result.main} />
       </Card>

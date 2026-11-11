@@ -1,7 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Info, Lock } from "lucide-react";
+import { Info, Lock, Download } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import {
@@ -13,6 +13,7 @@ import { Button, Card, EmptyState, Input, PageHeader, Select, Spinner } from "..
 import { RadarBoard } from "../components/RadarBoard";
 import { RadarChart } from "../components/RadarChart";
 import { useRadarAccess } from "../state/useRadarAccess";
+import { downloadText, radarCsv } from "../lib/exportKit";
 
 // Vista 3D em pedaço próprio: só baixa Three.js quem pedir a vista 3D
 const RadarRibbons = lazy(() => import("../three/RadarRibbons"));
@@ -230,6 +231,10 @@ export default function Radar() {
             )}
             <Input aria-label="Buscar oferta" placeholder="Buscar oferta ou anunciante" value={q} onChange={(e) => setQ(e.target.value)} className="w-auto min-w-56 flex-1 sm:flex-none" />
             {picked && <Button variant="ghost" size="sm" onClick={() => setPicked(null)}>Voltar às que mais subiram</Button>}
+            {/* Exportar sem prender: a lista filtrada, com a leitura e os motivos, vai para a planilha */}
+            <Button variant="ghost" size="sm" className="ml-auto" disabled={!visible.length} onClick={() => downloadText(`radar-${status?.last_date ?? "ofertas"}.csv`, radarCsv(visible, boardSeries), "text/csv;charset=utf-8")}>
+              <Download className="size-4" /> Exportar CSV
+            </Button>
           </div>
 
           {/* Gráfico só com duas minerações ou mais: com uma, seria um ponto solto */}
