@@ -602,8 +602,12 @@ export function createLocalBackend(): Backend {
       if (!brief.product || !brief.avatar || !brief.pain || !brief.promise) throw new Error("Preencha produto, avatar, dor e resultado prometido no briefing.");
       return mockAngles(brief, Math.ceil(exclude.length / 4));
     },
-    async writeCopy({ brief, model, angle, previous }) {
+    async writeCopy(opts) {
+      const { brief, model, angle, previous } = opts;
       await new Promise((r) => setTimeout(r, 1500));
+      // Com oferta ativa, o envoltório manda offer_id: registra de onde veio o texto, como o servidor
+      const offerId = (opts as { offer_id?: string }).offer_id;
+      const offer = offerId ? db.offers.find((o) => o.id === offerId && o.user_id === me().id) : undefined;
       const { p, mode, pay } = chargeFor("copies", model);
       const writer = COPYWRITERS.find((c) => c.id === brief.copywriter)?.name ?? "Alex Hormozi";
       const typeLabel = COPY_TYPES.find((t) => t.id === brief.type)?.label ?? "Anúncio pago";
@@ -612,7 +616,7 @@ export function createLocalBackend(): Backend {
         id: crypto.randomUUID(), user_id: p.id, tool_id: "copies", title: result.title.slice(0, 120),
         kind: "text", file_url: null, thumb_url: null, mode, credits_spent: pay(),
         saved: false, hidden: false, created_at: now(),
-        content: { ...result, brief, angle, copywriter: writer, type_label: typeLabel, feedback: previous?.feedback ?? null, model },
+        content: { ...result, brief, angle, copywriter: writer, type_label: typeLabel, feedback: previous?.feedback ?? null, model, ...(offer ? { origem: { oferta: offer.nome, voz: !!String(offer.dna?.voz ?? "").trim() } } : {}) },
       };
       db.generations.push(g);
       commit();

@@ -163,6 +163,7 @@ export interface OfferDna {
   provas?: string; // só o que existe de verdade
   objecoes?: string;
   nicho?: string;
+  voz?: string; // exemplos reais de texto do cliente: a IA imita o jeito (estudo de 11/11/2026)
 }
 
 /** Economia da oferta: os mesmos parâmetros do cálculo da seção 14.8 (lib/economics.ts). */
@@ -179,11 +180,13 @@ export const DNA_FIELDS: { key: keyof OfferDna; label: string; hint: string; lon
   { key: "provas", label: "Provas que existem", hint: "Só o que é real. O que falta fica [INSERIR ...].", long: true },
   { key: "objecoes", label: "Objeções", hint: "O que impede a compra, e a resposta.", long: true },
   { key: "nicho", label: "Nicho", hint: "Ex.: ansiedade infantil, emagrecimento." },
+  { key: "voz", label: "Sua voz", hint: "Cole 2 ou 3 textos seus que funcionaram (anúncio, post, mensagem). A IA escreve do mesmo jeito, sem copiar as frases.", long: true },
 ];
 
 /** Quanto da ficha está preenchido (0 a 1): os campos de texto mais consciência e tom. */
 export function dnaCompleteness(dna: OfferDna): number {
-  const keys = [...DNA_FIELDS.map((f) => f.key), "consciencia", "tom"] as (keyof OfferDna)[];
+  // "Sua voz" é opcional e não conta para a ficha completa
+  const keys = [...DNA_FIELDS.map((f) => f.key).filter((k) => k !== "voz"), "consciencia", "tom"] as (keyof OfferDna)[];
   const filled = keys.filter((k) => String(dna[k] ?? "").trim().length > 0).length;
   return filled / keys.length;
 }

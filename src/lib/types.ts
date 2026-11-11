@@ -341,6 +341,8 @@ export interface CopyResult {
   variations: { label: string; text: string }[];
   checklist: { item: string; ok: boolean; note: string }[];
   headlines: { headline: string; subheadline: string }[];
+  /** De onde veio o texto: a oferta cujo DNA entrou e se a voz do autor foi usada (gravado pelo servidor) */
+  origem?: { oferta: string; voz: boolean };
   brief?: CopyBrief;
   angle?: CopyAngle;
   copywriter?: string;

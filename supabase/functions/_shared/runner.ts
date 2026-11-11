@@ -152,7 +152,8 @@ ${opts.user}` : opts.user;
     const { title, content } = opts.finish(raw);
     const { data: saved, error: updErr } = await db.from("generations").update({
       title: (title || opts.title).slice(0, 120),
-      content: { ...content, model: opts.modelId },
+      // De onde veio o texto (estudo de 11/11/2026: mostrar o que entrou): a oferta e se a voz do autor foi usada
+      content: { ...content, model: opts.modelId, ...(offer ? { origem: { oferta: offer.nome, voz: !!String(offer.dna?.voz ?? "").trim() } } : {}) },
     }).eq("id", gen.id).select().single();
     if (updErr) throw new Error(updErr.message);
     const extra = opts.onSaved ? await opts.onSaved(db, { id: gen.id, content: saved.content }) : undefined;

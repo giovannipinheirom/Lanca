@@ -1,5 +1,6 @@
 // Carrosséis (Fase 6): prompts do roteiro, da legenda e das imagens dos slides.
 // Os IDs de template batem com src/tools/carrosseis/templates.ts.
+import { ANTI_GENERIC } from "./style.ts";
 
 
 const TEMPLATE_STYLE: Record<string, string> = {
@@ -58,6 +59,8 @@ export function slidesPrompt(i: ScriptInput) {
 
 Princípios: uma ideia por slide; texto grande e curto (title até ~10 palavras, body até ~30 palavras); loops de curiosidade ("mas tem um detalhe..."); contraste e números concretos quando existirem no material; quebra de padrão a cada 3–4 slides (pergunta, frase de impacto, mudança de ritmo); nada de prova ou dado inventado; sem clichês de IA.
 
+${ANTI_GENERIC}
+
 ESTILO: ${SLIDE_STYLE[i.template]}
 OBJETIVO: ${GOALS[i.goal]}.
 
@@ -80,7 +83,9 @@ const COMMON = `Regras para texto de carrossel (Instagram/LinkedIn), em portugu�
 - Texto curto por slide: title com no máximo ~10 palavras; body com no máximo ~35 palavras (na capa, no máximo 12). Leitura rápida no celular.
 - Um gancho forte na capa; cada slide faz querer passar para o próximo.
 - Nada de prova, número ou depoimento inventado. Sem clichês de IA ("descubra o segredo", "transforme sua vida").
-- Siga as políticas das redes: sem prometer resultado garantido, sem atacar características pessoais do leitor.`;
+- Siga as políticas das redes: sem prometer resultado garantido, sem atacar características pessoais do leitor.
+
+${ANTI_GENERIC}`;
 
 export function scriptPrompt(i: ScriptInput) {
   const system = `Você é roteirista de carrosséis virais para criadores e negócios digitais.

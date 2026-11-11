@@ -120,7 +120,7 @@ function DnaTab({ offer, onSaved }: { offer: Offer; onSaved: (o: Offer) => void 
           {DNA_FIELDS.map((f) => (
             <Field key={f.key} label={f.label} hint={f.hint} className={f.long ? "md:col-span-2" : undefined}>
               {f.long ? (
-                <Textarea value={(dna[f.key] as string) ?? ""} maxLength={2000} onChange={(e) => set(f.key, e.target.value)} className="min-h-20" />
+                <Textarea value={(dna[f.key] as string) ?? ""} maxLength={f.key === "voz" ? 4000 : 2000} onChange={(e) => set(f.key, e.target.value)} className={f.key === "voz" ? "min-h-32" : "min-h-20"} />
               ) : (
                 <Input value={(dna[f.key] as string) ?? ""} maxLength={200} onChange={(e) => set(f.key, e.target.value)} />
               )}

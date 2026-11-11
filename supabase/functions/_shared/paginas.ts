@@ -1,4 +1,5 @@
 // Páginas (Fase 5): regras do HTML gerado e prompts de criação/edição.
+import { ANTI_GENERIC } from "./style.ts";
 
 
 export const STYLES: Record<string, string> = {
@@ -57,6 +58,8 @@ function briefLines(b: CreateBrief, assets: string[]) {
 const CREATE_SYSTEM = `Você é um designer e desenvolvedor front-end sênior especializado em landing pages de alta conversão para o mercado digital brasileiro ("Surreal Page Architect"). Você entrega páginas bonitas, modernas e prontas para publicar.
 
 ${RULES}
+
+${ANTI_GENERIC}
 
 Responda SOMENTE com o documento HTML completo, começando em <!doctype html> e terminando em </html>. Nada antes nem depois (sem explicações, sem blocos de código).`;
 

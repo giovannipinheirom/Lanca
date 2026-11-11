@@ -1,5 +1,6 @@
 // Robô de Copy (Fase 4): base de conhecimento e prompts.
 // Os IDs batem com src/tools/copies/options.ts (o navegador só manda os IDs).
+import { ANTI_GENERIC } from "./style.ts";
 
 export interface CopyBrief {
   type: string;
@@ -231,12 +232,14 @@ export function copyPrompt(b: CopyBrief, angle: CopyAngle, previous?: { main: st
 
 ${KNOWLEDGE}
 
+${ANTI_GENERIC}
+
 Processo: (1) responda internamente às 10 perguntas do avatar de Kennedy e identifique o nível de consciência; (2) escreva a versão principal seguindo a estrutura do tipo de peça e o ÂNGULO escolhido; (3) escreva ${t.variations} variações A/B${ad ? " (o Meta pede pelo menos 5 textos diferentes para testar)" : ""}, cada uma mudando o gancho/abertura e mantendo a mesma oferta; (4) revise com o checklist de qualidade e corrija o que falhar antes de responder.
 
 Formatação do texto: texto puro com quebras de linha (\\n). Subtítulos de seção em CAIXA ALTA numa linha própria. Pode usar **negrito** com moderação. Use [COLCHETES] para informações que o cliente precisa preencher (preço, data, link) quando não estiverem no briefing.
 
 Responda SOMENTE com JSON no formato:
-{"title":"nome curto para esta copy","main":"versão principal completa","variations":[{"label":"Variação A — gancho de ...","text":"..."}],"checklist":[{"item":"Gancho com tensão específica","ok":true,"note":"1 frase"},{"item":"Mensagem clara (uma ideia central)","ok":true,"note":""},{"item":"Sem prova inventada","ok":true,"note":""},{"item":"Urgência calibrada","ok":true,"note":""},{"item":"Alinhada ao ângulo e ao avatar","ok":true,"note":""},{"item":"Respeita a red line e as políticas da mídia","ok":true,"note":""}],"headlines":[{"headline":"até 8 palavras","subheadline":"até 16 palavras"}]}
+{"title":"nome curto para esta copy","main":"versão principal completa","variations":[{"label":"Variação A — gancho de ...","text":"..."}],"checklist":[{"item":"Gancho com tensão específica","ok":true,"note":"1 frase"},{"item":"Mensagem clara (uma ideia central)","ok":true,"note":""},{"item":"Sem prova inventada","ok":true,"note":""},{"item":"Urgência calibrada","ok":true,"note":""},{"item":"Alinhada ao ângulo e ao avatar","ok":true,"note":""},{"item":"Sem frase pronta: cada frase tem um detalhe desta oferta","ok":true,"note":""},{"item":"Respeita a red line e as políticas da mídia","ok":true,"note":""}],"headlines":[{"headline":"até 8 palavras","subheadline":"até 16 palavras"}]}
 Em "headlines" traga 3 pares curtos para usar em criativos de imagem.`;
   const user = [
     briefText(b),

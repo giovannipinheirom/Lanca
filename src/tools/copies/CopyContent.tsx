@@ -1,9 +1,10 @@
 import { useState } from "react";
-import { Check, CheckCircle2, Copy as CopyIcon, XCircle } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, Copy as CopyIcon, XCircle } from "lucide-react";
 import type { CopyResult } from "../../lib/types";
 import { cn } from "../../lib/utils";
 import { Card } from "../../components/ui";
 import { copyText } from "./clipboard";
+import { findGeneric } from "../../lib/genericity";
 
 // Mostra a copy respeitando quebras de linha, **negrito** e subtítulos em CAIXA ALTA
 export function RichText({ text, className }: { text: string; className?: string }) {
@@ -36,9 +37,34 @@ function CopyButton({ text, label = "Copiar" }: { text: string; label?: string }
   );
 }
 
+// Frases prontas que escaparam: marcadas com a dica de troca, para ninguém publicar texto com cara de IA
+function GenericNotice({ texts }: { texts: string[] }) {
+  const hits = findGeneric(texts.join("\n"));
+  if (!hits.length) return null;
+  return (
+    <Card className="p-5">
+      <p className="flex items-center gap-2 font-display font-semibold"><AlertTriangle className="size-4 text-warning" /> {hits.length === 1 ? "1 frase pronta" : `${hits.length} frases prontas`} para trocar antes de publicar</p>
+      <ul className="mt-3 space-y-2 text-sm">
+        {hits.map((h) => (
+          <li key={h.phrase}><span className="rounded-full bg-warning/14 px-2 py-0.5 text-warning">{h.phrase}</span> <span className="text-muted">{h.tip}</span></li>
+        ))}
+      </ul>
+    </Card>
+  );
+}
+
 export function CopyContent({ result }: { result: CopyResult }) {
   return (
     <div className="space-y-5">
+      {/* De onde veio: o que entrou na geração (o estudo pede ver o que entrou e o que saiu) */}
+      {result.origem && (
+        <p className="flex flex-wrap gap-2 text-xs">
+          <span className="rounded-full bg-fill px-2.5 py-1 text-muted">Escrita com o DNA de <span className="text-fg">{result.origem.oferta}</span></span>
+          {result.angle?.title && <span className="rounded-full bg-fill px-2.5 py-1 text-muted">Ângulo <span className="text-fg">{result.angle.title}</span></span>}
+          <span className="rounded-full bg-fill px-2.5 py-1 text-muted">{result.origem.voz ? "Na sua voz" : "Sem exemplos da sua voz (preencha \"Sua voz\" no DNA)"}</span>
+        </p>
+      )}
+      <GenericNotice texts={[result.main, ...result.variations.map((v) => v.text)]} />
       <Card className="p-5">
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="text-xs text-muted font-mono">Versão principal</p>

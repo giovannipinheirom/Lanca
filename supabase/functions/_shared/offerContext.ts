@@ -2,6 +2,7 @@
 // uma oferta, o servidor junta o DNA dela, os padrões aprendidos (do cliente e os globais) e a base de conhecimento
 // do OS. Também liga a geração à oferta (offer_id) e registra a hipótese que o criativo declara.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
+import { ANTI_GENERIC } from "./style.ts";
 
 export interface OfferRow {
   id: string;
@@ -24,6 +25,8 @@ const DNA_LABELS: Record<string, string> = {
   produto: "Produto", promessa: "Promessa", avatar: "Avatar", dor: "Dor", desejo: "Desejo", mecanismo: "Mecanismo",
   consciencia: "Nível de consciência", angulo: "Ângulo principal", tom: "Tom", provas: "Provas que existem",
   objecoes: "Objeções", nicho: "Nicho",
+  // Exemplos reais de texto do cliente: a IA imita o jeito, não as frases
+  voz: "Voz do autor (exemplos reais; escreva no mesmo jeito, sem copiar as frases)",
 };
 
 /** Oferta do próprio usuário, ou null (nunca devolve a de outro). */
@@ -35,7 +38,7 @@ export async function loadOffer(db: SupabaseClient, userId: string, offerId: unk
 
 export function dnaBlock(o: OfferRow) {
   const lines = Object.entries(DNA_LABELS)
-    .map(([k, label]) => (String(o.dna?.[k] ?? "").trim() ? `- ${label}: ${String(o.dna[k]).trim().slice(0, 1500)}` : null))
+    .map(([k, label]) => (String(o.dna?.[k] ?? "").trim() ? `- ${label}: ${String(o.dna[k]).trim().slice(0, k === "voz" ? 4000 : 1500)}` : null))
     .filter(Boolean);
   return `OFERTA: ${o.nome}\n${lines.length ? lines.join("\n") : "- (DNA ainda vazio)"}`;
 }
@@ -69,6 +72,7 @@ export async function offerContext(db: SupabaseClient, userId: string, offer: Of
     dnaBlock(offer),
     patterns,
     knowledge,
+    ANTI_GENERIC,
   ].filter(Boolean).join("\n\n");
 }
 
