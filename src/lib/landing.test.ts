@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LANDING_DEFAULTS, landingPlans, withDefaults } from "./landing";
+import { LANDING_DEFAULTS, creditExamples, creditExamplesText, creditNote, landingPlans, withDefaults } from "./landing";
 
 const plans = [
   { id: "free", name: "Grátis", price_cents: 0, active: true },
@@ -31,5 +31,30 @@ describe("landingPlans", () => {
     const c = withDefaults({ headline: "Outra" });
     expect(c.plan_ids).toEqual(["basico", "pro"]);
     expect(c.headline).toBe("Outra");
+  });
+});
+
+describe("créditos em entregas", () => {
+  const tools = [
+    { id: "criativos", credit_cost: 1, enabled: true, coming_soon: false },
+    { id: "copies", credit_cost: 1, enabled: true, coming_soon: false },
+    { id: "paginas", credit_cost: 1, enabled: true, coming_soon: false },
+    { id: "videos", credit_cost: 8, enabled: true, coming_soon: false },
+  ];
+  it("traduz o saldo do plano pelo custo real de cada ferramenta", () => {
+    expect(creditExamples(30, tools)).toEqual({ image: 30, video: 3 });
+    expect(creditExamplesText(30, tools)).toBe("Até 30 criativos, copies ou páginas por mês, ou 3 vídeos");
+    expect(creditExamplesText(8, tools)).toBe("Até 8 criativos, copies ou páginas por mês, ou 1 vídeo");
+  });
+  it("sem vídeo ativo ou sem crédito, não inventa", () => {
+    expect(creditExamplesText(30, tools.map((t) => (t.id === "videos" ? { ...t, coming_soon: true } : t)))).toBe("Até 30 criativos, copies ou páginas por mês");
+    expect(creditExamplesText(0, tools)).toBeNull();
+    expect(creditExamplesText(30, [])).toBeNull();
+  });
+  it("copy e página só entram na frase se custam o mesmo que o criativo", () => {
+    const pricey = tools.map((t) => (t.id === "paginas" ? { ...t, credit_cost: 3 } : t));
+    expect(creditExamplesText(30, pricey)).toBe("Até 30 criativos ou copies por mês, ou 3 vídeos");
+    expect(creditNote(tools)).toBe("Crédito é uso de IA: cada criativo, copy ou página gasta 1; cada vídeo, 8.");
+    expect(creditNote([])).toBeNull();
   });
 });

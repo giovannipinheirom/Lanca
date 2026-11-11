@@ -1,10 +1,10 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronRight, ShieldCheck } from "lucide-react";
+import { Check, ChevronRight, Minus, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { MENU_ORDER } from "../lib/catalog";
-import { fillVars, landingPlans, withDefaults, type LandingContent } from "../lib/landing";
+import { creditExamplesText, creditNote, fillVars, landingPlans, withDefaults, type LandingContent } from "../lib/landing";
 import { GATE_G5, GATE_ON_EXIT, PHASES, type OfferPhase } from "../lib/offerMethod";
 import { cn, formatMoney } from "../lib/utils";
 import { useReducedMotion } from "../styles/motion";
@@ -173,6 +173,8 @@ export default function Landing() {
 
   const live = MENU_ORDER.filter((id) => tools.find((t) => t.id === id && t.enabled && !t.coming_soon));
   const sellable = landingPlans(plans, c);
+  // Explica o que é crédito com o custo real das ferramentas (estudo de caso de 11/11/2026)
+  const pricingNote = ["Assinatura mensal no cartão.", creditNote(tools), "Recargas e plano anual também no Pix."].filter(Boolean).join(" ");
 
   const sections = [["#demo", "Visão geral"], ["#criativos", "Criativos"], ["#ferramentas", "Ferramentas"], ["#planos", "Planos"], ["#metodo", "Método"]];
 
@@ -281,7 +283,7 @@ export default function Landing() {
           {sellable.length > 0 && (
             <section id="planos" className="scroll-mt-12">
               <Reveal className="py-20 md:py-28">
-                <Head title="Escolha o seu plano." text="Mensal no cartão. Recargas de créditos e o plano anual também no Pix." />
+                <Head title="Escolha o seu plano." text={pricingNote} />
                 <div className={cn("mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:mt-16 md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
                   {sellable.map((p) => {
                     const n = live.filter((id) => p.tools.includes(id)).length;
@@ -292,10 +294,24 @@ export default function Landing() {
                         <p className="mt-3 font-display text-4xl font-bold tabular">{formatMoney(p.price_cents)}<span className="text-base font-normal text-muted"> /mês</span></p>
                         <ul className="mt-6 flex-1 space-y-3 border-t border-line-strong pt-6 text-sm">
                           <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> {n >= live.length ? `As ${live.length} ferramentas` : `${n} ferramentas`}</li>
-                          {!p.byok && p.monthly_credits > 0 && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> {p.monthly_credits} créditos por mês</li>}
+                          {!p.byok && p.monthly_credits > 0 && (
+                            <li className="flex gap-2.5">
+                              <Check className="mt-0.5 size-4 shrink-0 text-primary-ink" />
+                              <span>
+                                {p.monthly_credits} créditos por mês
+                                {/* Créditos traduzidos em entregas, pelo custo real de cada ferramenta */}
+                                {creditExamplesText(p.monthly_credits, tools) && <span className="block text-muted">{creditExamplesText(p.monthly_credits, tools)}</span>}
+                              </span>
+                            </li>
+                          )}
                           {(p.tools as string[]).includes("analise") && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Fluxo da oferta com análise e modelagem</li>}
                           {(p.tools as string[]).includes("consultor") && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Consultor e aprendizados</li>}
-                          {p.radar && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Radar de ofertas inteiro, 2x por semana</li>}
+                          {p.radar ? (
+                            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Radar de ofertas inteiro, 2x por semana</li>
+                          ) : (
+                            // O que o plano não tem fica escrito, para ninguém comprar no escuro
+                            <li className="flex gap-2.5 text-muted"><Minus className="mt-0.5 size-4 shrink-0" /> Sem o radar de ofertas</li>
+                          )}
                         </ul>
                         <Link to="/login" className={cn("press mt-8 inline-flex h-11 items-center justify-center rounded-full text-base", p.radar ? "bg-primary text-on-primary hover:brightness-110" : "text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)] hover:bg-primary hover:text-on-primary")}>
                           Assinar o {p.name}

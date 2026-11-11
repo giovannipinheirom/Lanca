@@ -1135,3 +1135,13 @@ Até 10 abas (passando disso, fecha a usada há mais tempo); a página de oferta
 (`useTabTitle`). Ficam guardadas no navegador de cada pessoa (`hubia-tabs:<usuário>`), escondidas no celular.
 Lógica pura em `src/lib/tabs.ts` (com teste); estado em `src/state/tabs.tsx`; faixa em
 `src/components/layout/TabStrip.tsx`.
+
+**Estudo de caso com criadores solo low ticket (11/11/2026).** Achados: a compra vem de escolher melhor a oferta
+(6 de 10), saída genérica destrói confiança (8 de 10) e preço sem tradução trava antes da avaliação (10 de 10).
+Aplicado na landing:
+- Hero reposicionada (padrão em `LANDING_DEFAULTS`): "Escolha a oferta certa antes de gastar no Meta"; a geração
+  vem como consequência. Se o admin já salvou outro título em Administração > Landing page, vale o salvo.
+- Planos: crédito traduzido em entregas pelo custo real de cada ferramenta (`creditNote`, `creditExamplesText`,
+  com teste) e o que o plano não tem fica escrito ("Sem o radar de ofertas").
+Decisões em aberto (do Giovanni): radar no plano de entrada (o estudo diz que plano barato sem o núcleo vira
+"isca"), demonstração real de ponta a ponta na landing e exportação dos materiais.

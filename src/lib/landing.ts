@@ -35,8 +35,9 @@ export const LANDING_DEFAULTS: LandingContent = {
   vsl_vertical: false,
   cta_delay_seconds: 0,
   eyebrow: "Para quem vende low ticket no Meta Ads",
-  headline: "Do radar de ofertas ao criativo pronto, num lugar só",
-  subheadline: "O {app} minera as ofertas low ticket que estão escalando no Meta, organiza cada oferta sua em fases e cria criativos, copies, páginas e vídeos com o DNA dela, nas 9 ferramentas de IA.",
+  // Estudo de caso de 11/11/2026: a compra vem de errar menos na escolha da oferta; a geração é consequência
+  headline: "Escolha a oferta certa antes de gastar no Meta",
+  subheadline: "O {app} mostra as ofertas low ticket que estão escalando, ajuda você a decidir qual lançar e com qual ângulo, e só então gera copy, página e vídeo com o DNA dela, em português e prontos para editar.",
   cta_label: "Começar agora",
   cta_url: "",
   pain_title: "Onde o low ticket costuma dar errado",
@@ -88,4 +89,50 @@ export function landingPlans<P extends LandingPlan>(plans: P[], c: Pick<LandingC
   const picked = c.plan_ids.map((id) => sellable.find((p) => p.id === id)).filter((p): p is P => !!p);
   const list = picked.length ? picked : [...sellable].sort((a, b) => a.price_cents - b.price_cents);
   return list.map((p) => ({ ...p, name: c.plan_labels[p.id]?.trim() || p.name }));
+}
+
+// Estudo de caso de 11/11/2026: "créditos" sem tradução gera desconfiança. Traduz o saldo do plano em entregas,
+// com o custo real de cada ferramenta (nada de número inventado). Copy e página só entram na frase quando custam
+// o mesmo que o criativo (o admin pode mudar o custo de cada uma).
+export interface CreditCost { id: string; credit_cost: number; enabled?: boolean; coming_soon?: boolean }
+
+function costOf(tools: CreditCost[], id: string) {
+  const t = tools.find((x) => x.id === id && x.enabled !== false && !x.coming_soon);
+  return t && t.credit_cost > 0 ? t.credit_cost : null;
+}
+
+export function creditUnits(tools: CreditCost[]): { image: number; plural: string; singular: string; video: number | null } | null {
+  const image = costOf(tools, "criativos");
+  if (!image) return null;
+  const same = (["copies", "paginas"] as const).filter((id) => costOf(tools, id) === image);
+  const names = { copies: ["copy", "copies"], paginas: ["página", "páginas"] } as const;
+  const join = (words: string[]) => (words.length === 1 ? words[0] : `${words.slice(0, -1).join(", ")} ou ${words[words.length - 1]}`);
+  return {
+    image,
+    singular: join(["criativo", ...same.map((id) => names[id][0])]),
+    plural: join(["criativos", ...same.map((id) => names[id][1])]),
+    video: costOf(tools, "videos"),
+  };
+}
+
+export function creditExamples(credits: number, tools: CreditCost[]): { image: number; video: number | null } | null {
+  const u = creditUnits(tools);
+  if (!u || credits <= 0) return null;
+  return { image: Math.floor(credits / u.image), video: u.video ? Math.floor(credits / u.video) : null };
+}
+
+// Como uma frase: "Até 30 criativos, copies ou páginas por mês, ou 3 vídeos"
+export function creditExamplesText(credits: number, tools: CreditCost[]): string | null {
+  const u = creditUnits(tools);
+  const ex = creditExamples(credits, tools);
+  if (!u || !ex) return null;
+  const base = `Até ${ex.image} ${ex.image === 1 ? u.singular : u.plural} por mês`;
+  return ex.video ? `${base}, ou ${ex.video} ${ex.video === 1 ? "vídeo" : "vídeos"}` : base;
+}
+
+// O que é crédito, numa frase: "Crédito é uso de IA: cada criativo, copy ou página gasta 1; cada vídeo, 8."
+export function creditNote(tools: CreditCost[]): string | null {
+  const u = creditUnits(tools);
+  if (!u) return null;
+  return `Crédito é uso de IA: cada ${u.singular} gasta ${u.image}${u.video ? `; cada vídeo, ${u.video}` : ""}.`;
 }
