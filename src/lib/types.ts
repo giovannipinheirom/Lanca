@@ -58,7 +58,7 @@ export interface Plan {
   highlight: boolean;
   active: boolean;
   sort: number;
-  radar: boolean; // inclui o radar de ofertas inteiro (Premium e Pro de fábrica, 0024)
+  radar: boolean; // inclui o radar de ofertas inteiro (todos os pagos de fábrica: 0024 e 0025)
 }
 
 export interface Profile {

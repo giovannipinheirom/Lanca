@@ -1170,3 +1170,8 @@ Pendente: aplicar a 0024 em produção (com confirmação) ou ligar o "Radar" do
 - **Landing:** o vídeo passou de 6 para 10 capítulos (radar com o porquê, DNA com Sua voz, copy com a origem,
   criativos reais gerados no app, página real, Editor de Vídeo, no ar com kit e copy para o Meta, decisão) e
   ganhou o bloco "Encaixa no que você já usa".
+
+**Radar também no Básico (11/11/2026, decisão do Giovanni).** Migração `0025_radar_no_basico.sql`: o Básico
+(R$ 37) ganha o radar inteiro; os planos pagos se diferenciam por créditos (30 / 100 / 300). Só o plano Teste
+fica sem o radar. Pendente em produção: rodar a 0024 e a 0025 (com confirmação) ou ligar o "Radar" do Básico e do
+Premium em Administração > Planos.

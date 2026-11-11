@@ -22,7 +22,7 @@ const hasWebGL = () => {
 };
 const readView = (): "2d" | "3d" => { try { return localStorage.getItem("lanca-radar-view") === "3d" ? "3d" : "2d"; } catch { return "2d"; } };
 
-// Radar de ofertas (seção 6). O cliente do plano de topo vê tudo; os outros veem o radar desfocado
+// Radar de ofertas (seção 6). Quem tem plano com radar vê tudo; os outros veem o radar desfocado
 // com a data da última atualização. Os dados são públicos (anunciante, contagem e link da Biblioteca):
 // o app nunca hospeda criativos de terceiros, só aponta o link.
 

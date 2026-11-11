@@ -7,7 +7,7 @@ import { backend } from "../lib/backend";
 import { fmtDay, type RadarOffer, type RadarStatus } from "../lib/radar";
 import { Card } from "./ui";
 
-// Radar resumido no Início (seção 5): as três que mais subiram, ou o convite para o plano de topo
+// Radar resumido no Início (seção 5): as três que mais subiram, ou o convite para um plano com radar
 export function RadarGlance() {
   const access = useRadarAccess();
   const { plans } = useApp();

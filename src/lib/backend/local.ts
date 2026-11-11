@@ -111,7 +111,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 15,
+    seedVersion: 16,
   };
 }
 
@@ -243,6 +243,13 @@ function load(): DemoDb {
         return p;
       });
       db.seedVersion = 15;
+    }
+    // 16: radar também no Básico (mesma regra da migração 0025)
+    if ((db.seedVersion ?? 0) < 16) {
+      db.plans = db.plans.map((p) => (p.id === "basico"
+        ? { ...p, radar: true, description: p.description === "30 créditos por mês para usar em todas as ferramentas (1 crédito por uso de IA)" ? seedPlans.find((x) => x.id === "basico")!.description : p.description }
+        : p));
+      db.seedVersion = 16;
     }
     return db;
   } catch {
