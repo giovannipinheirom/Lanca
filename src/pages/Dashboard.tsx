@@ -13,6 +13,7 @@ import { AssistantChat } from "../components/AssistantChat";
 import { RadarGlance } from "../components/RadarGlance";
 import { RadarMiningPanel } from "../components/RadarMiningPanel";
 import { OffersGlance } from "../components/offers/OffersGlance";
+import { FirstWeek } from "../components/FirstWeek";
 
 export default function Dashboard() {
   const { profile, plan, plans, branding, access, tools, toolById } = useApp();
@@ -34,6 +35,9 @@ export default function Dashboard() {
   return (
     <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-10">
+        {/* Primeira semana guiada: some quando o caminho termina ou quando a pessoa esconde */}
+        <FirstWeek />
+
         {/* O Início abre no gráfico da mineração: o dado que move a decisão, não saudação nem contadores */}
         <RadarMiningPanel />
 
