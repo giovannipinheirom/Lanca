@@ -25,7 +25,7 @@ const SCENES = [
   { id: "mineracao", dur: 7.5, title: "Mineração", caption: "Toda segunda e quinta o radar minera de novo e mostra quem sobe, quem entra e quem cai. (Gráfico ilustrativo.)" },
   { id: "radar", dur: 6.5, title: "Radar", caption: "O radar mostra o que está escalando na Biblioteca de Anúncios. Dados reais da mineração de 08/11." },
   { id: "organizacao", dur: 5.5, title: "Organização", caption: "Cada oferta anda num trilho de fases e portões. Você vê onde cada uma está e o que falta." },
-  { id: "dossie", dur: 5.5, title: "Modelagem", caption: "Um clique em Modelar e a oferta nasce com o DNA da referência, no trilho das fases e portões." },
+  { id: "dossie", dur: 5.5, title: "Modelagem", caption: "Um clique em Começar esta oferta e ela nasce com o DNA da referência, no trilho das fases e portões." },
   { id: "criacao", dur: 7, title: "Ferramentas", caption: "As 9 ferramentas de IA já recebem o DNA da oferta: cada peça nasce ligada a uma hipótese para testar." },
   { id: "decisao", dur: 6, title: "Decisão", caption: "Com as vendas na mesa, o consultor decide continuar, matar ou escalar, e diz por que não escalar ainda." },
 ] as const;

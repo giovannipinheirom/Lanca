@@ -1,5 +1,5 @@
 import { ArrowUpRight } from "lucide-react";
-import { meterFill, radarSignal, type RadarOffer, type RadarSeries } from "../lib/radar";
+import { meterFill, radarSignal, radarWhy, type ReasonKind, type RadarOffer, type RadarSeries } from "../lib/radar";
 import { cn, formatMoney } from "../lib/utils";
 import { Button } from "./ui";
 
@@ -68,6 +68,13 @@ function Meter({ value, max, hot }: { value: number; max: number; hot: boolean }
   );
 }
 
+// Etiqueta de evidência de cada motivo (regra do OS): fato medido, hipótese ou alerta
+const KIND: Record<ReasonKind, { label: string; cls: string }> = {
+  fato: { label: "fato", cls: "bg-fill text-muted" },
+  hipotese: { label: "hipótese", cls: "bg-warning/14 text-warning" },
+  alerta: { label: "alerta", cls: "bg-danger/12 text-danger" },
+};
+
 export interface RadarBoardProps {
   offers: RadarOffer[];
   series: RadarSeries; // anúncios ativos de todas as ofertas visíveis, em todas as datas do período
@@ -79,11 +86,13 @@ export interface RadarBoardProps {
   onToggle: (key: string) => void;
   onFocus: (key: string | null) => void;
   onBase: (o: RadarOffer) => void;
-  /** Mostra Modelar e Biblioteca sem precisar de foco ou mouse (vídeo da landing). */
+  /** Mostra Começar e Biblioteca sem precisar de foco ou mouse (vídeo da landing). */
   revealActions?: boolean;
+  /** Abre a lista de motivos de uma oferta (vídeo da landing). */
+  openWhy?: string | null;
 }
 
-export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase, revealActions }: RadarBoardProps) {
+export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase, revealActions, openWhy }: RadarBoardProps) {
   const max = Math.max(1, ...offers.map((o) => o.anuncios_ativos));
   const byKey = new Map(series.lines.map((l) => [l.key, l.points]));
 
@@ -96,6 +105,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
       <ol aria-label="Ofertas do radar">
         {offers.map((o, i) => {
           const sig = radarSignal(o);
+          const why = radarWhy(o, byKey.get(o.offer_key) ?? []);
           const on = chartKeys.includes(o.offer_key);
           const p = period.get(o.offer_key);
           const facts = [
@@ -141,6 +151,27 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
               <div className="min-w-0">
                 <p className="truncate font-medium">{o.oferta}</p>
                 <p className="truncate text-sm text-muted">{o.anunciante}{o.nicho ? <> · {o.nicho}</> : null}</p>
+                {/* Por que esta oferta: a leitura e o motivo mais forte; a lista inteira abre embaixo */}
+                <p className="mt-1.5 text-sm">
+                  <span className={cn("font-medium", why.strong ? "text-primary-ink" : "text-fg")}>{why.verdict}</span>
+                  <span className="text-muted"> · {why.reasons[0].text}</span>
+                </p>
+                {why.reasons.length > 1 && (
+                  <details className="group/why mt-1" open={openWhy === o.offer_key || undefined}>
+                    <summary className="w-fit cursor-pointer list-none text-sm text-primary-ink hover:underline [&::-webkit-details-marker]:hidden">
+                      <span className="group-open/why:hidden">Ver os {why.reasons.length} motivos</span>
+                      <span className="hidden group-open/why:inline">Fechar os motivos</span>
+                    </summary>
+                    <ul className="mt-2 space-y-1.5">
+                      {why.reasons.map((r) => (
+                        <li key={r.text} className="flex items-start gap-2 text-sm">
+                          <span className={cn("mt-px shrink-0 rounded-full px-2 py-px text-xs", KIND[r.kind].cls)}>{KIND[r.kind].label}</span>
+                          <span>{r.text}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  </details>
+                )}
               </div>
 
               {/* No celular, sinal + histórico + medidor viram uma linha só, abaixo do nome */}
@@ -160,7 +191,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                     </p>
                   )}
                   <div className={cn("flex items-center gap-3 transition-opacity duration-150", !revealActions && "lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100")}>
-                    <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => onBase(o)} data-film-target={i === 0 ? "modelar" : undefined}>Modelar</Button>
+                    <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => onBase(o)} data-film-target={i === 0 ? "modelar" : undefined} title="Cria a oferta com o DNA desta referência">Começar esta oferta</Button>
                     <a href={o.link_ad_library} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-muted hover:text-fg">
                       Biblioteca <ArrowUpRight className="size-3.5" /><span className="sr-only">(abre em nova aba)</span>
                     </a>

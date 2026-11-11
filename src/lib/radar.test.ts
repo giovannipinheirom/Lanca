@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { computeRadarOffers, offerKey, parseRadarCsv, periodChange, radarSeries, radarSummary, RADAR_HEADER, type RadarSnapshot } from "./radar";
+import { computeRadarOffers, offerKey, parseRadarCsv, periodChange, radarSeries, radarSummary, radarWhy, risingStreak, RADAR_HEADER, type RadarOffer, type RadarSnapshot } from "./radar";
 
 const H = RADAR_HEADER.join(",");
 const LINK = "https://www.facebook.com/ads/library/?id=1";
@@ -91,5 +91,52 @@ describe("contas do radar", () => {
 
   it("a primeira mineração não marca nada como novo", () => {
     expect(computeRadarOffers([snap("2026-11-09", "A", "1", 5)])[0].nova).toBe(false);
+  });
+});
+
+describe("por que esta oferta", () => {
+  const base: RadarOffer = {
+    offer_key: "1:x", oferta: "X", anunciante: "Y", page_id: "1", nicho: "", link_ad_library: "https://www.facebook.com/ads/library/?id=1",
+    ultima_data: "2026-11-09", anuncios_ativos: 10, familias_vivas: null, variantes_14d: null, idade_dias: null, preco: null,
+    anterior_data: null, anterior_ativos: null, variacao: null, variacao_pct: null, primeira_data: "2026-11-09", nova: false, sumiu: false,
+  };
+
+  it("conta as leituras seguidas de subida a partir da última", () => {
+    expect(risingStreak([10, 20, 30, 45])).toBe(3);
+    expect(risingStreak([50, 20, 30, 45])).toBe(2);
+    expect(risingStreak([10, 20, null, 45])).toBe(0);
+    expect(risingStreak([45])).toBe(0);
+  });
+
+  it("oferta subindo: leitura forte, só com fatos medidos e hipótese marcada", () => {
+    const o = { ...base, anuncios_ativos: 60, variacao: 20, variacao_pct: 50, variantes_14d: 40, idade_dias: 36 };
+    const w = radarWhy(o, [20, 40, 60]);
+    expect(w.verdict).toBe("Vale olhar agora");
+    expect(w.strong).toBe(true);
+    expect(w.reasons.map((r) => r.text)).toEqual([
+      "Subiu em 2 leituras seguidas",
+      "+20 anúncios desde a leitura anterior (+50%)",
+      "60 anúncios ativos ao mesmo tempo",
+      "40 criativos novos em 14 dias: o anunciante parece estar testando e investindo",
+      "No ar há 36 dias",
+    ]);
+    expect(w.reasons[3].kind).toBe("hipotese");
+  });
+
+  it("caindo vira alerta e esfriando; sumida fica fora do ar", () => {
+    const w = radarWhy({ ...base, variacao: -8, variacao_pct: -40 }, [18, 10]);
+    expect(w.verdict).toBe("Esfriando");
+    expect(w.reasons[0]).toEqual({ kind: "alerta", text: "8 anúncios a menos desde a leitura anterior (−40%)" });
+    expect(radarWhy({ ...base, sumiu: true }).verdict).toBe("Fora do ar");
+  });
+
+  it("primeira leitura sem sinais não inventa motivo", () => {
+    const w = radarWhy(base, [10]);
+    expect(w.verdict).toBe("Acompanhar");
+    expect(w.reasons).toEqual([{ kind: "fato", text: "Só uma leitura até agora; a variação aparece na próxima mineração" }]);
+  });
+
+  it("muito nova ganha alerta", () => {
+    expect(radarWhy({ ...base, idade_dias: 3 }).reasons).toContainEqual({ kind: "alerta", text: "Menos de uma semana no ar: cedo para concluir" });
   });
 });

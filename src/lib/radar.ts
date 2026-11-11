@@ -328,3 +328,58 @@ export function nextMiningDate(last: string, days: number[] = [1, 4]): string {
   }
   return isoDate(d);
 }
+
+// ---------- Por que esta oferta (estudo de caso de 11/11/2026) ----------
+// O motivo nº 1 de compra é escolher a oferta certa e entender por quê. A leitura usa só o que foi medido na
+// mineração; cada motivo leva a etiqueta de evidência: fato (medido), hipótese (interpretação) ou alerta.
+
+export type ReasonKind = "fato" | "hipotese" | "alerta";
+export interface RadarReason { kind: ReasonKind; text: string }
+export interface RadarWhy {
+  /** Leitura em poucas palavras: "Vale olhar agora", "Acompanhar", "Esfriando", "Fora do ar" */
+  verdict: string;
+  /** Liga a cor de destaque (só quando a leitura é forte) */
+  strong: boolean;
+  reasons: RadarReason[];
+}
+
+/** Quantas leituras seguidas, contando da última, a oferta subiu em anúncios ativos. */
+export function risingStreak(points: (number | null)[]): number {
+  let n = 0;
+  for (let i = points.length - 1; i > 0; i--) {
+    const a = points[i - 1];
+    const b = points[i];
+    if (a == null || b == null || b <= a) break;
+    n++;
+  }
+  return n;
+}
+
+const nf = (n: number) => n.toLocaleString("pt-BR");
+
+export function radarWhy(o: RadarOffer, points: (number | null)[] = []): RadarWhy {
+  const reasons: RadarReason[] = [];
+  if (o.sumiu) {
+    reasons.push({ kind: "alerta", text: "Não apareceu na última mineração" });
+    return { verdict: "Fora do ar", strong: false, reasons };
+  }
+  const streak = risingStreak(points);
+  const pct = o.variacao_pct;
+  if (streak >= 2) reasons.push({ kind: "fato", text: `Subiu em ${streak} leituras seguidas` });
+  if (o.variacao != null && o.variacao > 0) reasons.push({ kind: "fato", text: `+${nf(o.variacao)} anúncios desde a leitura anterior${pct != null ? ` (+${nf(Math.round(pct))}%)` : ""}` });
+  if (o.variacao != null && o.variacao < 0) reasons.push({ kind: "alerta", text: `${nf(Math.abs(o.variacao))} anúncios a menos desde a leitura anterior${pct != null ? ` (−${nf(Math.abs(Math.round(pct)))}%)` : ""}` });
+  if (o.nova) reasons.push({ kind: "fato", text: "Entrou no radar na última mineração" });
+  if (o.anuncios_ativos >= 30) reasons.push({ kind: "fato", text: `${nf(o.anuncios_ativos)} anúncios ativos ao mesmo tempo` });
+  if (o.familias_vivas != null && o.familias_vivas >= 3) reasons.push({ kind: "fato", text: `${nf(o.familias_vivas)} famílias de criativo vivas` });
+  if (o.variantes_14d != null && o.variantes_14d > 0 && o.anuncios_ativos > 0 && o.variantes_14d / o.anuncios_ativos >= TESTING_SHARE) {
+    reasons.push({ kind: "hipotese", text: `${nf(o.variantes_14d)} criativos novos em 14 dias: o anunciante parece estar testando e investindo` });
+  }
+  if (o.idade_dias != null && o.idade_dias >= 30) reasons.push({ kind: "fato", text: `No ar há ${nf(o.idade_dias)} dias` });
+  if (o.idade_dias != null && o.idade_dias < 7) reasons.push({ kind: "alerta", text: "Menos de uma semana no ar: cedo para concluir" });
+
+  const rising = streak >= 2 || (pct != null && pct >= SIGNAL_STEP_PCT) || (o.nova && o.anuncios_ativos >= 20);
+  const falling = pct != null && pct <= -SIGNAL_STEP_PCT;
+  const verdict = rising ? "Vale olhar agora" : falling ? "Esfriando" : "Acompanhar";
+  if (reasons.length === 0) reasons.push({ kind: "fato", text: "Só uma leitura até agora; a variação aparece na próxima mineração" });
+  return { verdict, strong: rising, reasons };
+}
