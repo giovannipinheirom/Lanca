@@ -1151,3 +1151,22 @@ Decisões em aberto (do Giovanni): radar no plano de entrada (o estudo diz que p
 Só troca descrições que ainda estão no texto de fábrica. A landing mostra por padrão Essencial + Premium, com o
 selo "Recomendado" no plano de destaque; textos de "plano de topo" agora usam o nome do plano mais barato com radar.
 Pendente: aplicar a 0024 em produção (com confirmação) ou ligar o "Radar" do Premium em Administração > Planos.
+
+**Estudo de caso aplicado no produto (11/11/2026).**
+- **Por que esta oferta (radar):** `radarWhy` em `src/lib/radar.ts` (com teste) lê só o que foi medido (subidas
+  seguidas, variação, anúncios ativos, famílias, criativos novos, idade) e marca cada motivo como fato, hipótese
+  ou alerta. Cada oferta mostra a leitura ("Vale olhar agora", "Acompanhar", "Esfriando", "Fora do ar") e abre a
+  lista. "Modelar" virou "Começar esta oferta".
+- **Contra a saída genérica:** `supabase/functions/_shared/style.ts` entra nos prompts de copy, página, carrossel,
+  slides e no contexto da oferta (frases proibidas, detalhe concreto, nada inventado). O DNA ganhou "Sua voz"
+  (exemplos reais; não conta para a ficha completa). A copy mostra de onde veio (oferta, ângulo, voz; gravado em
+  `content.origem` pelo runner) e marca frases prontas com a dica de troca (`src/lib/genericity.ts`, com teste).
+  Publicar as Edge Functions depende do Giovanni.
+- **Exportar sem prender:** `src/lib/exportKit.ts` (com teste). Radar em CSV com a leitura; Biblioteca, lote de
+  criativos e páginas em .zip; "Baixar kit" na oferta (ficha em Markdown + peças); copy em .txt e "Copiar para o
+  Meta" (texto principal, títulos, descrições).
+- **Primeira semana:** `src/lib/firstWeek.ts` (com teste) e `components/FirstWeek.tsx` no Início: radar → DNA →
+  primeiro anúncio → no ar → números, com "faltam N passos para o primeiro anúncio no ar".
+- **Landing:** o vídeo passou de 6 para 10 capítulos (radar com o porquê, DNA com Sua voz, copy com a origem,
+  criativos reais gerados no app, página real, Editor de Vídeo, no ar com kit e copy para o Meta, decisão) e
+  ganhou o bloco "Encaixa no que você já usa".

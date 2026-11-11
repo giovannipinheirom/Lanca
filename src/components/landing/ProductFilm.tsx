@@ -22,11 +22,15 @@ const SIDEBAR = 224; // largura da barra lateral do app na tela virtual (some no
 const H = 760;
 
 const SCENES = [
-  { id: "mineracao", dur: 7.5, title: "Mineração", caption: "Toda segunda e quinta o radar minera de novo e mostra quem sobe, quem entra e quem cai. (Gráfico ilustrativo.)" },
-  { id: "radar", dur: 6.5, title: "Radar", caption: "O radar mostra o que está escalando na Biblioteca de Anúncios. Dados reais da mineração de 08/11." },
-  { id: "organizacao", dur: 5.5, title: "Organização", caption: "Cada oferta anda num trilho de fases e portões. Você vê onde cada uma está e o que falta." },
-  { id: "dossie", dur: 5.5, title: "Modelagem", caption: "Um clique em Começar esta oferta e ela nasce com o DNA da referência, no trilho das fases e portões." },
-  { id: "criacao", dur: 7, title: "Ferramentas", caption: "As 9 ferramentas de IA já recebem o DNA da oferta: cada peça nasce ligada a uma hipótese para testar." },
+  { id: "mineracao", dur: 7, title: "Mineração", caption: "Toda segunda e quinta o radar minera de novo e mostra quem sobe, quem entra e quem cai. (Gráfico ilustrativo.)" },
+  { id: "radar", dur: 7, title: "Radar", caption: "Cada oferta vem com o porquê: só o que foi medido, com etiqueta de fato, hipótese ou alerta. Dados reais da mineração de 08/11." },
+  { id: "organizacao", dur: 5, title: "Organização", caption: "Cada oferta anda num trilho de fases e portões. Você vê onde cada uma está e o que falta." },
+  { id: "dossie", dur: 6, title: "DNA", caption: "Um clique em Começar esta oferta e ela nasce com o DNA da referência. Em Sua voz, seus textos reais: a IA escreve do seu jeito." },
+  { id: "criacao", dur: 6.5, title: "Copy", caption: "As ferramentas já recebem o DNA: a copy mostra de onde veio, e frase pronta é marcada antes de publicar." },
+  { id: "criativos", dur: 6, title: "Criativos", caption: "Peças reais geradas no Lança, cada uma ligada a uma hipótese para testar. Baixe uma por uma ou todas num .zip." },
+  { id: "pagina", dur: 6, title: "Página", caption: "A página de vendas sai pronta para editar: publique no link do app ou baixe o HTML e hospede onde quiser." },
+  { id: "video", dur: 6, title: "Vídeo", caption: "No Editor de Vídeo, os criativos viram um anúncio 9:16 com texto e música, sem gastar créditos. Exporta em MP4." },
+  { id: "noar", dur: 6, title: "No ar", caption: "Checklist antes de gastar, kit da oferta num .zip e a copy já nos campos do Gerenciador do Meta." },
   { id: "decisao", dur: 6, title: "Decisão", caption: "Com as vendas na mesa, o consultor decide continuar, matar ou escalar, e diz por que não escalar ainda." },
 ] as const;
 type SceneId = (typeof SCENES)[number]["id"];
@@ -203,7 +207,7 @@ function RadarScene({ p }: { p: number }) {
   const focus = p > 0.5 ? OFFERS[0].offer_key : null;
   return (
     <div className="px-8 pt-7">
-      <Head eyebrow="Radar de ofertas" title="O que está escalando" subtitle="Ofertas low ticket com anúncios ativos na Biblioteca de Anúncios do Meta." />
+      <Head eyebrow="Radar de ofertas" title="O que está escalando, e por quê" subtitle="Ofertas low ticket com anúncios ativos na Biblioteca de Anúncios do Meta." />
       <dl className="mb-5 flex border-y border-line font-mono text-sm">
         {[["Ofertas", "6"], ["Minerações", "1"], ["Variação", "na 2ª mineração"], ["Próxima leitura", "Seg., 09/11"]].map(([k, v], i) => (
           <div key={k} className={cn("py-2.5 pr-6", i > 0 && "border-l border-line pl-6")}>
@@ -224,6 +228,7 @@ function RadarScene({ p }: { p: number }) {
         onFocus={() => {}}
         onBase={() => {}}
         revealActions
+        openWhy={p > 0.3 ? OFFERS[0].offer_key : null}
       />
     </div>
   );
@@ -235,6 +240,7 @@ const DNA: [string, string][] = [
   ["Dor", "Montar o calendário do ano letivo sem tempo"],
   ["Mecanismo", "Calendário pronto por tema do mês, para imprimir"],
   ["Promessa", "O ano de 2027 planejado numa tarde"],
+  ["Sua voz", "\"Prof, sei que dezembro é corrido...\" (3 posts seus que funcionaram)"],
   ["Upsell", "[INSERIR upsell]"],
 ];
 
@@ -275,8 +281,8 @@ function DossieScene(
       <div className="grid grid-cols-[minmax(0,1fr)_260px] gap-8">
         <dl className="border-t border-line">
           {DNA.map(([k, v], i) => {
-            const a = 0.08 + i * 0.13;
-            const text = typed(v, p, a, a + 0.14);
+            const a = 0.06 + i * 0.115;
+            const text = typed(v, p, a, a + 0.12);
             return (
               <div key={k} className="grid grid-cols-[140px_minmax(0,1fr)] gap-4 border-b border-line py-3">
                 <dt className="font-mono text-xs text-muted">{k}</dt>
@@ -392,7 +398,12 @@ function CriacaoScene({ p }: { p: number }) {
           })}
         </div>
         <div style={{ opacity: seg(p, 0.44, 0.52) }}>
-          <p className="font-mono text-xs text-muted">Copies · DNA da oferta aplicado</p>
+          <p className="flex flex-wrap gap-2 text-xs">
+            <span className="rounded-full bg-fill px-2.5 py-1 text-muted">Escrita com o DNA de <span className="text-fg">Calendário 2027</span></span>
+            <span className="rounded-full bg-fill px-2.5 py-1 text-muted">Na sua voz</span>
+            <span className="rounded-full bg-success/12 px-2.5 py-1 text-success" style={{ opacity: seg(p, 0.9, 0.96) }}>0 frases prontas</span>
+          </p>
+          <p className="mt-4 font-mono text-xs text-muted">Copies · DNA da oferta aplicado</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {chips.map(([k, v]) => (
               <span key={k} className="rounded-full border border-line bg-surface px-2.5 py-1 text-xs"><span className="font-mono text-muted">{k}</span> · {v}</span>
@@ -416,17 +427,167 @@ function CriacaoScene({ p }: { p: number }) {
   );
 }
 
+// ---------- Criativos, página, vídeo e no ar (11/11/2026: o fluxo operacional inteiro) ----------
+// As imagens são criativos gerados na própria plataforma (public/landing/criativos) e a página é um modelo real
+// do app (public/page-templates): nada de mockup de banco de imagem.
+
+const SHOTS: [string, string][] = [
+  ["protetor-solar", "hipótese · cena do dia"], ["vida-saudavel", "hipótese · contraste"], ["5-perguntas", "hipótese · checklist"],
+  ["quanto-dinheiro", "hipótese · perda"], ["preco-valor", "hipótese · objeção"], ["instagram-nao-funciona", "hipótese · crença"],
+];
+
+function CriativosScene({ p }: { p: number }) {
+  return (
+    <div className="px-8 pt-7">
+      <Head eyebrow="Criativos · peças reais geradas no Lança" title="Cada criativo testa uma hipótese" />
+      <div className="mb-5 flex items-center justify-between">
+        <p className="text-sm text-muted">{Math.min(6, Math.floor(seg(p, 0.04, 0.62) * 6.99))} de 6 prontos · Nano Banana 2</p>
+        <Button size="sm" variant="outline" data-film-target="zip" style={{ opacity: seg(p, 0.6, 0.68) }}>Baixar todos (.zip)</Button>
+      </div>
+      <div className="grid grid-cols-6 gap-3">
+        {SHOTS.map(([n, tag], k) => {
+          const a = 0.04 + k * 0.095;
+          const on = seg(p, a, a + 0.1);
+          return (
+            <div key={n} style={{ opacity: on, transform: `translateY(${(1 - on) * 14}px) scale(${0.96 + on * 0.04})` }}>
+              <img src={`/landing/criativos/${n}.jpg`} alt="" className="aspect-[4/5] w-full rounded-xl object-cover ring-1 ring-line" />
+              <p className="mt-2 font-mono text-xs text-primary-ink">{tag}</p>
+              <p className="text-xs text-muted">Salvar · Baixar</p>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function PaginaScene({ p }: { p: number }) {
+  const PW = 1280;
+  const PH = 3200;
+  const k = 0.5; // escala da página dentro da tela virtual
+  const travel = (PH - 1000) * seg(p, 0.12, 0.85);
+  return (
+    <div className="px-8 pt-7">
+      <Head eyebrow="Páginas · modelo real do app" title="Página de vendas pronta para editar" />
+      <div className="grid grid-cols-[minmax(0,1fr)_240px] gap-6">
+        <div className="relative h-[500px] overflow-hidden rounded-2xl ring-1 ring-line">
+          <div className="absolute top-0 left-0 origin-top-left" style={{ width: PW, height: PH, transform: `scale(${k}) translateY(${-travel}px)` }}>
+            <iframe src="/page-templates/jardinagem.html" title="Página gerada no app (modelo)" loading="lazy" tabIndex={-1} sandbox="" className="pointer-events-none h-full w-full border-0 bg-white" />
+          </div>
+        </div>
+        <div className="space-y-3 text-sm">
+          {[["Editar texto e imagens", 0.2], ["Seções: mover, duplicar, criar com IA", 0.32], ["Publicar em /p/calendario-2027", 0.44], ["Baixar o HTML", 0.56]].map(([t, a]) => (
+            <p key={t as string} className="flex items-center gap-2 rounded-xl bg-fill/60 px-3 py-2.5" style={{ opacity: seg(p, a as number, (a as number) + 0.08) }}>{t}</p>
+          ))}
+          <Button size="sm" className="mt-2 w-full" data-film-target="publicar" style={{ opacity: seg(p, 0.6, 0.68) }}>Publicar</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const CLIPS = ["vida-saudavel", "protetor-solar", "quanto-dinheiro"];
+const CAPTIONS = ["ASSISTA ATÉ O FIM", "VEJA COMO FUNCIONA", "TOQUE EM SAIBA MAIS"];
+
+function VideoScene({ p }: { p: number }) {
+  const head = seg(p, 0.08, 0.82); // cursor de reprodução na linha do tempo
+  const clip = Math.min(2, Math.floor(head * 3));
+  const exporting = seg(p, 0.82, 0.97);
+  return (
+    <div className="px-8 pt-7">
+      <Head eyebrow="Editor de Vídeo · com criativos gerados no Lança" title="Os criativos viram um anúncio em vídeo" />
+      <div className="grid grid-cols-[230px_minmax(0,1fr)] gap-8">
+        <div className="relative aspect-[9/16] overflow-hidden rounded-2xl bg-black">
+          <img src={`/landing/criativos/${CLIPS[clip]}.jpg`} alt="" className="absolute inset-0 h-full w-full object-cover" />
+          <span className="absolute inset-x-4 bottom-[9%] rounded-full bg-[#ffffff] py-1.5 text-center font-display text-sm font-extrabold text-[#1d1d1f]">{CAPTIONS[clip]}</span>
+        </div>
+        <div className="flex flex-col justify-between gap-5">
+          <div className="flex flex-wrap gap-1.5 text-xs">
+            {["Dividir", "Velocidade 1,5x", "Legenda", "Música", "9:16", "não gasta créditos"].map((c) => <span key={c} className="rounded-full bg-fill px-2.5 py-1 text-muted">{c}</span>)}
+          </div>
+          <div className="relative space-y-2 rounded-2xl bg-surface p-3 ring-1 ring-line">
+            {[["Texto", CAPTIONS], ["Vídeo", CLIPS], ["Áudio", ["trilha.mp3"]]].map(([label, items]) => (
+              <div key={label as string} className="flex h-12 items-center gap-3">
+                <span className="w-12 text-xs text-muted">{label as string}</span>
+                <div className="relative flex h-full flex-1 gap-1">
+                  {(items as string[]).map((it) => (
+                    <span key={it} className="flex-1 overflow-hidden rounded-md bg-cover bg-center px-2 text-[11px] leading-[48px] ring-1 ring-line-strong" style={label === "Vídeo" ? { backgroundImage: `url(/landing/criativos/${it}.jpg)` } : { background: "var(--bg)" }}>
+                      {label === "Vídeo" ? "" : it}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            ))}
+            <span className="pointer-events-none absolute top-2 bottom-2 w-[2px] rounded-full bg-fg" style={{ left: `calc(4.75rem + (100% - 5.5rem) * ${head})` }} />
+          </div>
+          <div className="flex items-center gap-3 rounded-full bg-surface py-2 pr-2 pl-5 ring-1 ring-line">
+            <span className="flex-1 text-sm">{exporting >= 1 ? "anuncio-9x16.mp4 pronto" : "Exportando MP4 para o anúncio"}</span>
+            <span className="relative h-1.5 w-40 overflow-hidden rounded-full bg-fill"><span className="absolute inset-y-0 left-0 rounded-full bg-fg" style={{ width: `${exporting * 100}%` }} /></span>
+            <Button size="sm">Baixar MP4</Button>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const PRE = ["Checkout testado no celular", "Pixel e eventos de compra disparando", "Página publicada e rápida", "Termos e política no rodapé", "Criativos e copy no kit"];
+
+function NoArScene({ p }: { p: number }) {
+  const moved = p > 0.86;
+  return (
+    <div className="px-8 pt-7">
+      <Head eyebrow="Calendário 2027 da professora · Pré-lançamento" title="Conferido antes de gastar, e no ar" />
+      <div className="mb-7 max-w-3xl"><PhaseRail fase={moved ? "em_teste" : "pre_lancamento"} /></div>
+      <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-8">
+        <div className="space-y-2.5 text-base">
+          <p className="font-mono text-xs text-muted">Portão G3 · Pronto para o ar</p>
+          {PRE.map((t, i) => {
+            const on = p > 0.08 + i * 0.09;
+            return <p key={t} className={cn("flex gap-2.5 transition-colors", on ? "text-fg" : "text-muted")}><span className="font-mono">{on ? "[x]" : "[ ]"}</span>{t}</p>;
+          })}
+        </div>
+        <div className="space-y-3" style={{ opacity: seg(p, 0.5, 0.58) }}>
+          <div className="flex items-center justify-between rounded-2xl bg-surface p-4 ring-1 ring-line">
+            <div><p className="font-medium">kit-calendario-2027.zip</p><p className="text-sm text-muted">ficha da oferta, 6 criativos, 3 copies, vídeo</p></div>
+            <Button size="sm" variant="outline" data-film-target="kit">Baixar kit</Button>
+          </div>
+          <div className="rounded-2xl bg-surface p-4 ring-1 ring-line">
+            <div className="flex items-center justify-between"><p className="font-medium">Copy para o Gerenciador</p><Button size="sm" variant="outline">Copiar para o Meta</Button></div>
+            <p className="mt-3 font-mono text-xs text-muted">TEXTO PRINCIPAL</p>
+            <p className="text-sm">{typed(COPIES[0][1], p, 0.62, 0.8)}</p>
+            <p className="mt-2 font-mono text-xs text-muted">TÍTULO</p>
+            <p className="text-sm">{typed("Seu 2027 pronto numa tarde", p, 0.8, 0.86)}</p>
+          </div>
+          <AnimatePresence>
+            {moved && (
+              <motion.p initial={{ opacity: 0, scale: 1.2, rotate: -6 }} animate={{ opacity: 1, scale: 1, rotate: -3 }} transition={{ duration: DUR.ceremony, ease: EASE.out }} className="inline-block border-2 border-primary px-2 py-1 font-mono text-sm text-primary-ink">
+                Em teste · 12/11
+              </motion.p>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 // Cursor: vai até o alvo (data-film-target) e clica
 const CURSOR: Partial<Record<SceneId, { target: string; from: [number, number]; move: [number, number]; click: number }>> = {
   radar: { target: "modelar", from: [1040, 700], move: [0.4, 0.72], click: 0.8 },
   organizacao: { target: "abrir", from: [1100, 640], move: [0.45, 0.75], click: 0.84 },
   criacao: { target: "copies", from: [1060, 660], move: [0.2, 0.38], click: 0.42 },
+  criativos: { target: "zip", from: [700, 700], move: [0.66, 0.8], click: 0.84 },
+  pagina: { target: "publicar", from: [700, 300], move: [0.68, 0.82], click: 0.86 },
+  noar: { target: "kit", from: [600, 700], move: [0.56, 0.68], click: 0.72 },
   decisao: { target: "registrar", from: [700, 720], move: [0.78, 0.92], click: 0.96 },
 };
 
+const TOOL_OF: Partial<Record<SceneId, string>> = { criacao: "Copies", criativos: "Criativos", pagina: "Páginas", video: "Editor de Vídeo" };
+
 function Shell({ scene, compact, children }: { scene: SceneId; compact: boolean; children: ReactNode }) {
-  const nav = [["Painel", false], ["Radar de ofertas", scene === "radar" || scene === "mineracao"], ["Ofertas", scene !== "radar" && scene !== "mineracao" && scene !== "criacao"], ["Aprendizados", false]] as const;
-  const tools = ["Criativos", "Carrosséis", "Vídeos", "Thumbnails", "Páginas", "Copies", "Influencer IA", "Fotos Pro", "Slides"];
+  const nav = [["Início", false], ["Radar de ofertas", scene === "radar" || scene === "mineracao"], ["Minhas ofertas", scene !== "radar" && scene !== "mineracao" && !TOOL_OF[scene]], ["Aprendizados", false]] as const;
+  const tools = ["Criativos", "Carrosséis", "Vídeos", "Editor de Vídeo", "Thumbnails", "Páginas", "Copies", "Influencer IA", "Fotos Pro", "Slides"];
   return (
     <div className="flex h-full bg-bg text-fg">
       <aside className={cn("w-56 shrink-0 flex-col border-r border-line px-3 py-4", compact ? "hidden" : "flex")}>
@@ -435,7 +596,7 @@ function Shell({ scene, compact, children }: { scene: SceneId; compact: boolean;
           {nav.map(([l, on]) => <p key={l} className={cn("rounded-full px-3 py-1.5", on ? "bg-surface-2 text-fg" : "text-muted")}>{l}</p>)}
         </nav>
         <p className="mt-6 px-2 font-mono text-xs text-muted">Ferramentas</p>
-        <nav className="mt-2 space-y-0.5 text-sm text-muted">{tools.map((t) => <p key={t} className={cn("rounded-full px-3 py-1", scene === "criacao" && t === "Copies" && "bg-surface-2 text-fg")}>{t}</p>)}</nav>
+        <nav className="mt-2 space-y-0.5 text-sm text-muted">{tools.map((t) => <p key={t} className={cn("rounded-full px-3 py-1", TOOL_OF[scene] === t && "bg-surface-2 text-fg")}>{t}</p>)}</nav>
       </aside>
       <div className="relative min-w-0 flex-1 overflow-hidden">{children}</div>
     </div>
@@ -505,7 +666,8 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
   }
   const clicking = !!cur && p >= cur.click && p < cur.click + 0.06;
   const host = typeof window !== "undefined" ? window.location.host : "lanca.app";
-  const path = scene.id === "radar" || scene.id === "mineracao" ? "/radar" : "/ofertas/calendario-2027";
+  const PATHS: Partial<Record<SceneId, string>> = { radar: "/radar", mineracao: "/radar", criacao: "/copies?oferta=calendario-2027", criativos: "/criativos?oferta=calendario-2027", pagina: "/paginas", video: "/editor" };
+  const path = PATHS[scene.id] ?? "/ofertas/calendario-2027";
 
   return (
     <figure className="m-0">
@@ -532,6 +694,10 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
                   {scene.id === "dossie" && <DossieScene p={p} />}
                   {scene.id === "organizacao" && <OrganizacaoScene p={p} />}
                   {scene.id === "criacao" && <CriacaoScene p={p} />}
+                  {scene.id === "criativos" && <CriativosScene p={p} />}
+                  {scene.id === "pagina" && <PaginaScene p={p} />}
+                  {scene.id === "video" && <VideoScene p={p} />}
+                  {scene.id === "noar" && <NoArScene p={p} />}
                   {scene.id === "decisao" && <DecisaoScene p={p} />}
                 </motion.div>
               </AnimatePresence>
@@ -573,7 +739,7 @@ export function ProductFilm({ reduced }: { reduced: boolean }) {
           {playing ? <><Pause className="size-4" /> Pausar</> : <><Play className="size-4" /> {reduced ? "Tocar" : "Continuar"}</>}
         </button>
       </figcaption>
-      <ol className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-3 sm:gap-y-4 sm:overflow-visible sm:px-0 md:grid-cols-6" aria-label="Capítulos do vídeo">
+      <ol className="-mx-4 mt-4 flex gap-3 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:grid sm:grid-cols-5 sm:gap-y-4 sm:overflow-visible sm:px-0" aria-label="Capítulos do vídeo">
         {SCENES.map((s, k) => {
           const fill = k < i ? 1 : k === i ? clamp01((t - start) / s.dur) : 0;
           return (

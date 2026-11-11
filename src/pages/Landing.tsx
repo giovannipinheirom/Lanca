@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronRight, Minus, ShieldCheck } from "lucide-react";
+import { Check, ChevronRight, Download, Minus, PenLine, Puzzle, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
 import { MENU_ORDER } from "../lib/catalog";
@@ -231,6 +231,23 @@ export default function Landing() {
         <Reveal className="py-20 md:py-28">
           <Head eyebrow="Visão geral" title="Do radar à decisão, na tela de verdade." />
           <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16"><ProductFilm reduced={reduced} /></div>
+        </Reveal>
+        {/* Estudo de caso de 11/11/2026: o medo é ficar preso e receber texto genérico. Três garantias, com o que existe. */}
+        <Reveal className="pb-20 md:pb-28">
+          <Head title={<span id="sem-prender">Encaixa no que você já usa.</span>} text="O que sai do app é seu, em arquivo comum, e você usa só a parte que quiser." />
+          <ul className="mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:mt-14 md:grid-cols-3">
+            {[
+              { icon: Download, title: "Tudo sai em arquivo comum", text: "Criativos em PNG, vídeo em MP4, página em HTML, radar em planilha e a copy já nos campos do Gerenciador do Meta. A oferta inteira baixa num .zip." },
+              { icon: Puzzle, title: "Use só a parte que quiser", text: "Só o radar, só as ferramentas ou o fluxo inteiro. Nada obriga a trocar o Canva, o CapCut ou o seu checkout." },
+              { icon: PenLine, title: "Sem cara de IA", text: "Cole seus textos em Sua voz e a IA escreve do seu jeito. Frase pronta é marcada antes de publicar, e prova que não existe fica [INSERIR ...]." },
+            ].map(({ icon: Icon, title, text }) => (
+              <li key={title} className="rounded-[28px] bg-surface p-8">
+                <Icon className="size-6 text-primary-ink" />
+                <p className="mt-5 font-display text-xl font-bold">{title}</p>
+                <p className="mt-2 text-base text-muted">{text}</p>
+              </li>
+            ))}
+          </ul>
         </Reveal>
       </section>
 
