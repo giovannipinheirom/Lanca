@@ -35,7 +35,7 @@ export function RadarGlance() {
         <Link to="/radar" className="flex items-start gap-3 px-5 py-4 text-sm hover:bg-surface-2">
           <Lock className="mt-0.5 size-4 shrink-0 text-muted" />
           <span className="text-muted">
-            {status?.offers ? `${status.offers} ofertas na última leitura. ` : ""}O radar inteiro vem no plano {pro?.name ?? "de topo"}.
+            {status?.offers ? `${status.offers} ofertas na última leitura. ` : ""}O radar inteiro vem no plano {pro?.name ?? "com radar"}.
           </span>
         </Link>
       ) : top === null ? (

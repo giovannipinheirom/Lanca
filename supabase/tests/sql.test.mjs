@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -322,14 +322,27 @@ await asUser(ADMIN, async () => {
   ok((await db.query("select count(*)::int as n from mining_snapshots")).rows[0].n === 4, "upsert pela data + chave não duplica a linha");
   await expectError("insert into mining_snapshots (data, oferta, anunciante, page_id, anuncios_ativos, link_ad_library) values ('2026-11-09', 'X', 'Y', '1', 1, 'https://evil.com/x')", [], /check constraint/, "link fora da Biblioteca de Anúncios é recusado");
 });
-await db.query("select admin_set_plan($1, 'premium')", [USER]);
+await db.query("select admin_set_plan($1, 'basico')", [USER]);
 await asUser(USER, async () => {
-  ok((await db.query("select * from mining_snapshots")).rows.length === 0, "Premium NÃO vê o radar");
-  ok((await db.query("select * from radar_offers")).rows.length === 0, "Premium NÃO vê a view do radar");
-  ok(!!(await db.query("select last_date from radar_status()")).rows[0].last_date, "Premium vê a data da última atualização");
+  ok((await db.query("select * from mining_snapshots")).rows.length === 0, "Básico NÃO vê o radar");
+  ok((await db.query("select * from radar_offers")).rows.length === 0, "Básico NÃO vê a view do radar");
+  ok(!!(await db.query("select last_date from radar_status()")).rows[0].last_date, "Básico vê a data da última atualização");
   await expectError("insert into mining_snapshots (data, oferta, anunciante, page_id, anuncios_ativos, link_ad_library) values ('2026-11-09', 'X', 'Y', '1', 1, $1)", [LINK], /row-level security/, "cliente NÃO grava no radar");
   await expectError("insert into mining_runs (file_name) values ('x')", [], /row-level security/, "cliente NÃO cria mineração");
 });
+// 0024: o plano principal (Premium) tem o radar inteiro
+const premiumPlan = (await db.query("select radar, description from plans where id = 'premium'")).rows[0];
+ok(premiumPlan.radar === true && premiumPlan.description.includes("radar"), "Premium com o radar inteiro (0024)");
+await db.query("select admin_set_plan($1, 'premium')", [USER]);
+await asUser(USER, async () => {
+  ok((await db.query("select * from mining_snapshots")).rows.length === 4, "Premium vê o radar inteiro (0024)");
+  ok((await db.query("select * from radar_offers")).rows.length > 0, "Premium vê a view do radar (0024)");
+});
+// Plano mexido pelo admin não é tocado
+await db.exec("update plans set radar = false, description = 'meu texto' where id = 'premium'");
+await db.exec(readFileSync(`${root}/supabase/migrations/0024_radar_no_premium.sql`, "utf8"));
+const touched = (await db.query("select radar, description from plans where id = 'premium'")).rows[0];
+ok(touched.radar === true && touched.description === "meu texto", "0024 liga o radar mas não troca a descrição escrita pelo admin");
 await db.query("select admin_set_plan($1, 'pro')", [USER]);
 await asUser(USER, async () => {
   const offers = Object.fromEntries((await db.query("select * from radar_offers")).rows.map((r) => [r.oferta.trim().toLowerCase(), r]));

@@ -152,7 +152,7 @@ export default function MiningAdmin() {
         {runs === null ? (
           <p className="p-4 text-sm text-muted">Carregando…</p>
         ) : runs.length === 0 ? (
-          <p className="p-4 text-sm text-muted">Nenhuma mineração enviada ainda. A promessa do plano de topo é de duas por semana (segunda e quinta).</p>
+          <p className="p-4 text-sm text-muted">Nenhuma mineração enviada ainda. A promessa dos planos com radar é de duas por semana (segunda e quinta).</p>
         ) : (
           <ul className="divide-y divide-line">
             {runs.map((r) => (

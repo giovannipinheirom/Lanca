@@ -111,7 +111,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 14,
+    seedVersion: 15,
   };
 }
 
@@ -233,6 +233,16 @@ function load(): DemoDb {
     if ((db.seedVersion ?? 0) < 14) {
       db.branding = upgradeFactoryBranding(db.branding);
       db.seedVersion = 14;
+    }
+    // 15: radar no plano principal (mesma regra da migração 0024)
+    if ((db.seedVersion ?? 0) < 15) {
+      const seedOf = (id: string) => seedPlans.find((p) => p.id === id)!;
+      db.plans = db.plans.map((p) => {
+        if (p.id === "premium") return { ...p, radar: true, description: p.description === "100 créditos por mês em todas as ferramentas (1 crédito por uso de IA)" ? seedOf("premium").description : p.description };
+        if (p.id === "pro" && p.description === "300 créditos por mês, as 9 ferramentas e o radar de ofertas inteiro, atualizado 2x por semana") return { ...p, description: seedOf("pro").description };
+        return p;
+      });
+      db.seedVersion = 15;
     }
     return db;
   } catch {

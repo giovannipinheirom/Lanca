@@ -1145,3 +1145,9 @@ Aplicado na landing:
   com teste) e o que o plano não tem fica escrito ("Sem o radar de ofertas").
 Decisões em aberto (do Giovanni): radar no plano de entrada (o estudo diz que plano barato sem o núcleo vira
 "isca"), demonstração real de ponta a ponta na landing e exportação dos materiais.
+
+**Radar no plano principal (11/11/2026, decisão do Giovanni).** Migração `0024_radar_no_premium.sql`: o Premium
+(R$ 119, o plano de destaque) passa a ter o radar inteiro; o Pro continua com radar e vende volume (300 créditos).
+Só troca descrições que ainda estão no texto de fábrica. A landing mostra por padrão Essencial + Premium, com o
+selo "Recomendado" no plano de destaque; textos de "plano de topo" agora usam o nome do plano mais barato com radar.
+Pendente: aplicar a 0024 em produção (com confirmação) ou ligar o "Radar" do Premium em Administração > Planos.

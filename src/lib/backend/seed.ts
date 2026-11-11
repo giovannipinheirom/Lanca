@@ -29,9 +29,9 @@ export const seedTools: Tool[] = [
 export const seedPlans: Plan[] = [
   { id: "free", name: "Teste", description: "Modo teste: experimente cada ferramenta com as gerações grátis dela", price_cents: 0, byok: false, initial_credits: 0, monthly_credits: 0, tools: [], checkout_url: null, highlight: false, active: true, sort: 0, radar: false },
   { id: "basico", name: "Básico", description: "30 créditos por mês para usar em todas as ferramentas (1 crédito por uso de IA)", price_cents: 3700, byok: false, initial_credits: 30, monthly_credits: 30, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: true, sort: 1, radar: false },
-  { id: "premium", name: "Premium", description: "100 créditos por mês em todas as ferramentas (1 crédito por uso de IA)", price_cents: 11900, byok: false, initial_credits: 100, monthly_credits: 100, tools: ALL_TOOLS, checkout_url: null, highlight: true, active: true, sort: 2, radar: false },
+  { id: "premium", name: "Premium", description: "100 créditos por mês, as ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 11900, byok: false, initial_credits: 100, monthly_credits: 100, tools: ALL_TOOLS, checkout_url: null, highlight: true, active: true, sort: 2, radar: true },
   // Plano de topo da 0015: o radar de ofertas inteiro é o motivo do upgrade
-  { id: "pro", name: "Pro", description: "300 créditos por mês, as 9 ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 19700, byok: false, initial_credits: 300, monthly_credits: 300, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: true, sort: 3, radar: true },
+  { id: "pro", name: "Pro", description: "300 créditos por mês para mais volume e variações, as ferramentas e o radar de ofertas inteiro", price_cents: 19700, byok: false, initial_credits: 300, monthly_credits: 300, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: true, sort: 3, radar: true },
 ];
 
 // Recargas: mais caras por crédito que os planos, para o plano continuar sendo a melhor compra

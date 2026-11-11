@@ -10,9 +10,9 @@ const plans = [
 ];
 
 describe("landingPlans", () => {
-  it("mostra só Essencial e Pro por padrão", () => {
+  it("mostra só o Essencial e o plano principal por padrão", () => {
     const out = landingPlans(plans, LANDING_DEFAULTS);
-    expect(out.map((p) => [p.id, p.name])).toEqual([["basico", "Essencial"], ["pro", "Pro"]]);
+    expect(out.map((p) => [p.id, p.name])).toEqual([["basico", "Essencial"], ["premium", "Premium"]]);
   });
 
   it("respeita a ordem escolhida e ignora planos inativos, grátis ou inexistentes", () => {
@@ -29,7 +29,7 @@ describe("landingPlans", () => {
 
   it("landing salva antes da mudança recebe os planos padrão", () => {
     const c = withDefaults({ headline: "Outra" });
-    expect(c.plan_ids).toEqual(["basico", "pro"]);
+    expect(c.plan_ids).toEqual(["basico", "premium"]);
     expect(c.headline).toBe("Outra");
   });
 });

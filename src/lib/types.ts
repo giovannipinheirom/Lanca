@@ -58,7 +58,7 @@ export interface Plan {
   highlight: boolean;
   active: boolean;
   sort: number;
-  radar: boolean; // inclui o radar de ofertas inteiro (plano de topo)
+  radar: boolean; // inclui o radar de ofertas inteiro (Premium e Pro de fábrica, 0024)
 }
 
 export interface Profile {

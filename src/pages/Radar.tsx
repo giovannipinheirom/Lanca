@@ -97,7 +97,7 @@ function LockedRadar({ status }: { status: RadarStatus | null }) {
       <div className="absolute inset-0 flex items-center justify-center bg-bg/40 p-4">
         <Card className="pop-in max-w-md p-6 shadow-[var(--shadow-float)]">
           <Lock className="size-5" />
-          <p className="mt-3 font-display text-2xl font-bold">O radar inteiro é do plano {top?.name ?? "de topo"}</p>
+          <p className="mt-3 font-display text-2xl font-bold">O radar inteiro é do plano {top?.name ?? "com radar"}</p>
           <p className="mt-2 text-sm text-muted">
             Ofertas low ticket que estão escalando no Meta Ads, com quanto subiram desde a última mineração.
             {status?.offers ? ` A última leitura tem ${status.offers} ofertas.` : ""} Atualizado duas vezes por semana.

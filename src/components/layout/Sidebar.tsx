@@ -70,9 +70,10 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
   onNavigate?: () => void;
   layoutGroup?: string;
 }) {
-  const { profile, access, toolById } = useApp();
+  const { profile, access, toolById, plans } = useApp();
   const { pathname } = useLocation();
   const radarAccess = useRadarAccess();
+  const radarPlan = plans.filter((p) => p.active && p.radar).sort((a, b) => a.price_cents - b.price_cents)[0];
 
   const studio: Item[] = MENU_ORDER.map((id) => {
     const meta = TOOL_META[id];
@@ -91,7 +92,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
   const top: Item[] = [
     { to: "/", label: "Início", icon: LayoutDashboard },
     { to: "/ofertas", label: "Minhas ofertas", icon: Crosshair },
-    { to: "/radar", label: "Radar de ofertas", icon: Radar, locked: !radarAccess, hint: radarAccess ? undefined : "Incluído no plano de topo" },
+    { to: "/radar", label: "Radar de ofertas", icon: Radar, locked: !radarAccess, hint: radarAccess ? undefined : `Incluído a partir do plano ${radarPlan?.name ?? "com radar"}` },
     { to: "/aprendizados", label: "Aprendizados", icon: BookMarked },
     { to: "/biblioteca", label: "Biblioteca", icon: Library },
   ];

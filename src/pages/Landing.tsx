@@ -287,9 +287,11 @@ export default function Landing() {
                 <div className={cn("mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:mt-16 md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
                   {sellable.map((p) => {
                     const n = live.filter((id) => p.tools.includes(id)).length;
+                    // Destaque: o plano marcado como destaque no admin (ou, sem nenhum, o mais caro mostrado)
+                    const star = sellable.some((x) => x.highlight) ? p.highlight : p === sellable[sellable.length - 1];
                     return (
-                      <div key={p.id} className={cn("relative flex flex-col rounded-[28px] bg-bg p-8", p.radar && "shadow-[inset_0_0_0_2px_var(--primary)]")}>
-                        {p.radar && <span className="mb-4 self-start rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-medium text-primary-ink">Mais completo</span>}
+                      <div key={p.id} className={cn("relative flex flex-col rounded-[28px] bg-bg p-8", star && "shadow-[inset_0_0_0_2px_var(--primary)]")}>
+                        {star && <span className="mb-4 self-start rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-medium text-primary-ink">Recomendado</span>}
                         <p className="font-display text-2xl font-bold">{p.name}</p>
                         <p className="mt-3 font-display text-4xl font-bold tabular">{formatMoney(p.price_cents)}<span className="text-base font-normal text-muted"> /mês</span></p>
                         <ul className="mt-6 flex-1 space-y-3 border-t border-line-strong pt-6 text-sm">
@@ -313,7 +315,7 @@ export default function Landing() {
                             <li className="flex gap-2.5 text-muted"><Minus className="mt-0.5 size-4 shrink-0" /> Sem o radar de ofertas</li>
                           )}
                         </ul>
-                        <Link to="/login" className={cn("press mt-8 inline-flex h-11 items-center justify-center rounded-full text-base", p.radar ? "bg-primary text-on-primary hover:brightness-110" : "text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)] hover:bg-primary hover:text-on-primary")}>
+                        <Link to="/login" className={cn("press mt-8 inline-flex h-11 items-center justify-center rounded-full text-base", star ? "bg-primary text-on-primary hover:brightness-110" : "text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)] hover:bg-primary hover:text-on-primary")}>
                           Assinar o {p.name}
                         </Link>
                       </div>

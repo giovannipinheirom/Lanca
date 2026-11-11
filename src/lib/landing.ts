@@ -58,7 +58,8 @@ export const LANDING_DEFAULTS: LandingContent = {
   ],
   show_tools: true,
   // Estudo de caso de 09/11/2026: a landing mostra só dois planos, para não pôr preços vizinhos lado a lado.
-  plan_ids: ["basico", "pro"],
+  // 11/11/2026: entrada + plano principal (o que tem o radar e o destaque), os dois comparados no estudo.
+  plan_ids: ["basico", "premium"],
   plan_labels: { basico: "Essencial" },
   final_title: "Sua próxima oferta começa pelo radar",
   guarantee: "Garantia incondicional de 7 dias: se não gostar, devolvemos 100% do valor.",

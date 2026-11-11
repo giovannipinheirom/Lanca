@@ -59,7 +59,7 @@ export function RadarMiningPanel() {
           <Link to="/radar" className="flex min-h-48 flex-col items-center justify-center gap-3 text-center">
             <span className="flex size-12 items-center justify-center rounded-full bg-fill text-muted"><Lock className="size-5" /></span>
             <span className="max-w-sm text-sm text-muted">
-              {status?.offers ? `${status.offers} ofertas na última leitura. ` : ""}O gráfico da mineração vem no plano {pro?.name ?? "de topo"}.
+              {status?.offers ? `${status.offers} ofertas na última leitura. ` : ""}O gráfico da mineração vem no plano {pro?.name ?? "com radar"}.
             </span>
           </Link>
         ) : series === null ? (
