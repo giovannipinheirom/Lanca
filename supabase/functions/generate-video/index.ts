@@ -8,6 +8,7 @@ import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shar
 import { AiError, generateText, getModel, type InputImage } from "../_shared/ai.ts";
 import { errorResponse, fetchAllowedImage, requireAccess } from "../_shared/runner.ts";
 import { cleanParams, omniStart, omniStatus, scriptSystem, videoPrompt } from "../_shared/videos.ts";
+import { PRICING } from "../_shared/pricing.ts";
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -53,6 +54,15 @@ Deno.serve(async (req) => {
     const { data: gen, error: startErr } = await db.rpc("start_generation", { p_user: user.id, p_tool: "videos", p_title: title.slice(0, 120), p_kind: "video" });
     if (startErr) return errorResponse(new Error(startErr.message), "Não foi possível iniciar o vídeo");
 
+    // Uso grátis (briefing de 12/11/2026, §2): só vídeo novo, vertical 9:16 e curto (custa 8 créditos ao dono)
+    if (gen.mode === "trial") {
+      if (op !== "new") {
+        await db.rpc("refund_generation", { p_generation: gen.id });
+        return json({ error: "No uso grátis dá para gerar um vídeo novo. Refinar, estender e variar ficam liberados no Pro.", code: "TOOL_LOCKED" }, 402);
+      }
+      p.aspect = PRICING.free_use.video_aspect as typeof p.aspect;
+    }
+
     try {
       const model = getModel(String(body.model ?? ""), "omni-flash");
       const apiKey = await resolveApiKey(user.id, "google");
@@ -93,6 +103,7 @@ Deno.serve(async (req) => {
       // A extensão devolve o vídeo inteiro: duração do original + 8 s
       const parentSeconds = Number(parent?.content.seconds ?? 8) || 8;
       const seconds = op === "extend" ? parentSeconds + 8 : op === "refine" ? parentSeconds : 8;
+      if (gen.mode === "trial" && seconds > PRICING.free_use.video_max_seconds) throw new AiError("O vídeo grátis vai até 15 segundos.");
 
       // Imagem de partida fica guardada para "Variar"
       let imageUrl: string | null = (parent?.content.image_url as string) ?? null;

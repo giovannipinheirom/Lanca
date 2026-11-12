@@ -5,7 +5,7 @@
 // { action: "section", model, instruction, css, sections, about } -> { css, html }   (cobra o custo de ação extra da ferramenta)
 import { attachOffer, offerContext } from "../_shared/offerContext.ts";
 import { adminClient, corsHeaders, getUser, json, resolveApiKey, storageRef } from "../_shared/supabase.ts";
-import { AiError, generateText, getModel, type InputImage } from "../_shared/ai.ts";
+import { AiError, generateText, getModel, type InputImage, modelFor } from "../_shared/ai.ts";
 import { ERRORS, errorResponse, extraCost } from "../_shared/runner.ts";
 import {
   cleanCreateBrief, cleanHtml, createPrompt, editPrompt, fetchReferenceHtml, sectionPrompt, splitStyle, titleOf,
@@ -46,7 +46,7 @@ Deno.serve(async (req) => {
 
     try {
       const referenceHtml = mode === "clone" && body.reference_url ? await fetchReferenceHtml(String(body.reference_url)) : "";
-      const model = getModel(modelId, "gemini-flash");
+      const model = modelFor(modelId, "gemini-flash", "text", gen.mode);
       const apiKey = await resolveApiKey(user.id, model.provider);
       const p = createPrompt(mode, brief, assets, { templateHtml, referenceHtml, hasImage: !!image, prompt });
       const offer = await attachOffer(db, gen.id, user.id, body.offer_id, body.hypothesis);

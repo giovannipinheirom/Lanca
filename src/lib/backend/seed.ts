@@ -32,7 +32,7 @@ export const seedPlans: Plan[] = [
   { id: "basico", name: "Básico", description: "30 créditos por mês, as ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 3700, byok: false, initial_credits: 30, monthly_credits: 30, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: false, sort: 1, radar: true },
   { id: "premium", name: "Premium", description: "100 créditos por mês, as ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 11900, byok: false, initial_credits: 100, monthly_credits: 100, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: false, sort: 2, radar: true },
   // Entrada do briefing de 12/11/2026 (0026): Lança Radar R$ 47 com 1 uso grátis de cada ferramenta; Pro R$ 197
-  { id: "radar", name: PRICING.radar.name, description: PLAN_COPY.radar, price_cents: PRICING.radar.monthly_cents, annual_price_cents: PRICING.radar.annual_cents, byok: false, initial_credits: 0, monthly_credits: 0, tools: [], checkout_url: null, highlight: true, active: true, sort: 1, radar: true, credits_unlock: true },
+  { id: "radar", name: PRICING.radar.name, description: PLAN_COPY.radar, price_cents: PRICING.radar.monthly_cents, annual_price_cents: PRICING.radar.annual_cents, byok: false, initial_credits: 0, monthly_credits: 0, tools: ["editor"], checkout_url: null, highlight: true, active: true, sort: 1, radar: true, credits_unlock: true },
   { id: "pro", name: PRICING.pro.name, description: PLAN_COPY.pro, price_cents: PRICING.pro.monthly_cents, byok: false, initial_credits: PRICING.pro.monthly_credits, monthly_credits: PRICING.pro.monthly_credits, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: true, sort: 2, radar: true },
 ];
 

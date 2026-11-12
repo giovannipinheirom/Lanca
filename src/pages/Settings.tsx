@@ -183,7 +183,7 @@ function PlanTab() {
                     {(() => {
                       const n = live.filter((t) => p.tools.includes(t.id)).length;
                       // Lança Radar: as ferramentas entram com 1 uso grátis cada, não liberadas
-                      if (n === 0 && p.credits_unlock) return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> 1 uso grátis de cada ferramenta de IA</li>;
+                      if (p.credits_unlock) return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> 1 uso grátis de cada ferramenta de IA, e o Editor de Vídeo liberado</li>;
                       return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> {n >= live.length ? `As ${live.length} ferramentas sem cadeado` : `${n} ${n === 1 ? "ferramenta" : "ferramentas"}`}</li>;
                     })()}
                     {(p.tools as string[]).includes("analise") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Fluxo da oferta com análise e modelagem por IA</li>}

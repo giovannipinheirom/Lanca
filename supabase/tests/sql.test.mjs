@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql", "0029_uso_gratis_atomico.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -480,7 +480,7 @@ ok(rp.expired === 1 && after.plan_id === "free" && after.plan_paid_until === nul
 const USER3 = "00000000-0000-0000-0000-000000000004";
 await db.query("insert into auth.users (id, email) values ($1, 'radar@x.com')", [USER3]);
 const radarPlan = (await db.query("select * from plans where id = 'radar'")).rows[0];
-ok(radarPlan?.price_cents === 4700 && radarPlan.annual_price_cents === 39700 && radarPlan.radar && radarPlan.credits_unlock && radarPlan.tools.length === 0 && radarPlan.active, "Lança Radar: R$ 47 ou R$ 397/ano, com radar, sem ferramentas liberadas");
+ok(radarPlan?.price_cents === 4700 && radarPlan.annual_price_cents === 39700 && radarPlan.radar && radarPlan.credits_unlock && radarPlan.tools.join() === "editor" && radarPlan.active, "Lança Radar: R$ 47 ou R$ 397/ano, com radar; só o Editor de Vídeo (sem crédito) vem liberado");
 const legacy = (await db.query("select id, active from plans where id in ('basico', 'premium')")).rows;
 ok(legacy.length === 2 && legacy.every((x) => !x.active), "Básico e Premium saem da venda (legado)");
 const proPlan = (await db.query("select name, price_cents, monthly_credits, description from plans where id = 'pro'")).rows[0];
@@ -501,6 +501,11 @@ await asUser(USER3, async () => {
   await db.query("update profiles set plan_cancel_at = now() + interval '10 years' where id = $1", [USER3]);
   ok((await db.query("select plan_cancel_at from profiles where id = $1", [USER3])).rows[0].plan_cancel_at === null, "cliente NÃO mexe na data de fim do acesso (0027)");
 });
+
+// --- Uso grátis atômico (0029): o perfil é travado antes de contar o uso grátis, e o uso vira evento ---
+ok((await db.query("select count(*)::int as n from events where user_id = $1 and name = 'tool_free_use_consumed' and props->>'tool' = 'criativos'", [USER3])).rows[0].n === 1, "uso grátis registra tool_free_use_consumed (1 vez)");
+const fnSrc = (await db.query("select prosrc from pg_proc where proname = 'start_generation'")).rows[0].prosrc;
+ok(fnSrc.indexOf("for update") < fnSrc.indexOf("tool_access("), "start_generation trava o perfil ANTES de contar o uso grátis (sem corrida no clique duplo)");
 
 // --- Medição (0028): eventos de produto e origem do cadastro ---
 const USER4 = "00000000-0000-0000-0000-000000000005";

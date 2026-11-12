@@ -10,6 +10,7 @@ import { cn, initials } from "../../lib/utils";
 import { uiTransition } from "../../styles/motion";
 import { Logo } from "../Logo";
 import { useRadarAccess } from "../../state/useRadarAccess";
+import { PLAN_COPY } from "../../lib/pricing";
 
 interface Item {
   to: string;
@@ -17,6 +18,7 @@ interface Item {
   icon: LucideIcon | React.ComponentType<{ className?: string }>;
   soon?: boolean;
   locked?: boolean;
+  free?: number; // usos grátis restantes (selo "1 grátis")
   hint?: string;
 }
 
@@ -55,6 +57,7 @@ function NavItem({ item, collapsed, active, onNavigate, layoutGroup }: {
       <Icon className="relative size-[18px] shrink-0 text-primary-ink" />
       {!collapsed && <span className="relative flex-1 truncate">{item.label}</span>}
       {!collapsed && item.locked && <Lock className="relative size-3.5 text-muted" aria-label="bloqueada" />}
+      {!collapsed && !item.locked && !!item.free && <span className="relative rounded-full bg-primary/12 px-1.5 text-[11px] leading-[18px] text-primary-ink">{item.free} grátis</span>}
     </NavLink>
   );
 }
@@ -85,7 +88,8 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
       icon: meta.icon,
       soon: !tool || !tool.enabled || tool.coming_soon,
       locked: a?.status === "locked",
-      hint: a?.status === "trial" ? `${a.trials_left} ${a.trials_left === 1 ? "geração grátis" : "gerações grátis"}` : undefined,
+      free: a?.status === "trial" ? a.trials_left : undefined,
+      hint: a?.status === "trial" ? `${a.trials_left} ${a.trials_left === 1 ? "geração grátis" : "gerações grátis"}` : a?.status === "locked" ? PLAN_COPY.badge_locked : undefined,
     };
   });
 

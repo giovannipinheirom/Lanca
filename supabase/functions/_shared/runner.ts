@@ -3,11 +3,12 @@
 // Se algo falhar, devolve os créditos e apaga o registro.
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 import { adminClient, json, resolveApiKey, storageRef } from "./supabase.ts";
-import { AiError, generateImage, generateJson, getModel, type Aspect, type InputImage } from "./ai.ts";
+import { AiError, generateImage, generateJson, getModel, type Aspect, type InputImage, modelFor } from "./ai.ts";
 import { attachOffer, offerContext, offerVisualNote } from "./offerContext.ts";
 
 export const ERRORS: Record<string, [number, string]> = {
-  TOOL_LOCKED: [403, "Você não tem acesso a esta ferramenta. Libere o acesso para continuar."],
+  // 402 (briefing de 12/11/2026, §2): uso grátis já consumido; a tela mostra o cadeado e o upgrade
+  TOOL_LOCKED: [402, "Você já usou a geração grátis desta ferramenta. Libere ilimitado no Pro."],
   NO_CREDITS: [402, "Seus créditos acabaram. Recarregue ou mude de plano para continuar."],
   USER_BLOCKED: [403, "Sua conta está bloqueada."],
   FACE_CONSENT: [403, "Antes de enviar fotos de rosto, aceite o consentimento na tela da ferramenta (LGPD)."],
@@ -95,7 +96,7 @@ export async function runImageGeneration(opts: {
     const prepared = await opts.prepare(db);
     const prompt = offer ? prepared.prompt + offerVisualNote(offer) : prepared.prompt;
     const images = prepared.images;
-    const model = getModel(opts.modelId, "nano-banana-2");
+    const model = modelFor(opts.modelId, "nano-banana-2", "image", gen.mode);
     const apiKey = await resolveApiKey(opts.userId, model.provider);
     const out = await generateImage({ model, apiKey, prompt, images, aspect: opts.aspect });
 
@@ -146,7 +147,7 @@ export async function runTextGeneration<T>(opts: {
 ---
 
 ${opts.user}` : opts.user;
-    const model = getModel(opts.modelId, "gemini-flash");
+    const model = modelFor(opts.modelId, "gemini-flash", "text", gen.mode);
     const apiKey = await resolveApiKey(opts.userId, model.provider);
     const raw = await generateJson<T>({ model, apiKey, system: opts.system, user: userPrompt });
     const { title, content } = opts.finish(raw);

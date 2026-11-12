@@ -11,6 +11,10 @@ import { TOOL_VIEWS } from "../tools/registry";
 import type { TemplatePick, ToolTab } from "../tools/types";
 import { GenerationGrid } from "./Library";
 import { OfferToolBanner } from "../components/offers/OfferToolBanner";
+import { upgradeLabel } from "../lib/upgrade";
+
+// Ferramentas que continuam mostrando o resultado depois do uso grátis (as outras já abrem no cadeado)
+const KEEPS_RESULTS = new Set<ToolId>(["videos", "fotos", "thumbnails", "copies", "paginas"]);
 
 // Tela-base de cada ferramenta: cabeçalho, abas Criar · Modelos · Biblioteca
 // e a trava de acesso (ferramenta não comprada / gerações grátis).
@@ -76,7 +80,7 @@ export default function ToolPage({ id }: { id: ToolId }) {
             ...(views?.noLibrary ? [] : [{ value: "biblioteca" as const, label: views?.labels?.biblioteca ?? "Biblioteca", icon: <Library className="size-3.5" /> }]),
           ]}
         />
-        {a?.status === "trial" && (
+        {a?.status === "trial" && !plan?.credits_unlock && (
           <div className="ml-auto flex items-center gap-2">
             <Badge tone="brand"><Gift className="size-3" /> {a.trials_left} {a.trials_left === 1 ? "geração grátis" : "gerações grátis"}</Badge>
             {/* Upsell já no teste: quem gostou compra sem esperar o cadeado */}
@@ -90,6 +94,20 @@ export default function ToolPage({ id }: { id: ToolId }) {
           </div>
         )}
       </div>
+      {/* Lança Radar, logo depois do uso grátis: o resultado continua na tela e o upgrade fica no topo */}
+      {locked && plan?.credits_unlock && KEEPS_RESULTS.has(id) && (
+        <div className="mb-5 flex flex-wrap items-center gap-3 rounded-[12px] bg-fill/60 px-4 py-2.5 text-sm">
+          <span className="flex-1">Você já usou a geração grátis de {tool?.name}. <span className="text-muted">Gostou? No Pro ela é ilimitada.</span></span>
+          <Link to="/configuracoes?aba=plano" className="text-primary-ink hover:underline">{upgradeLabel(true)}</Link>
+        </div>
+      )}
+      {/* Lança Radar: faixa sutil antes do uso grátis (briefing de 12/11/2026, §2) */}
+      {a?.status === "trial" && plan?.credits_unlock && (
+        <p className="mb-5 flex items-center gap-2 rounded-[12px] bg-primary/8 px-4 py-2.5 text-sm">
+          <Gift className="size-4 shrink-0 text-primary-ink" />
+          <span>Você tem 1 uso grátis desta ferramenta. <span className="text-muted">Ele usa o melhor modelo disponível; o resultado fica na sua Biblioteca.</span></span>
+        </p>
+      )}
       {/* A tela da ferramenta continua montada nas outras abas para não perder o que foi preenchido
           (fotos enviadas, lote em andamento). Ela mostra o cadeado por conta própria. */}
       {views?.Create && (

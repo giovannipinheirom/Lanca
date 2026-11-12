@@ -33,6 +33,18 @@ export function getModel(id: string, fallback: string): ModelDef {
   return MODELS[id] ?? MODELS[fallback];
 }
 
+/**
+ * Uso grátis (briefing de 12/11/2026, §2): é a única impressão que o cliente terá da ferramenta, então vai no
+ * melhor modelo, seja qual for o escolhido na tela. Trocável por FREE_USE_IMAGE_MODEL e FREE_USE_TEXT_MODEL.
+ */
+export function modelFor(id: string, fallback: string, kind: "image" | "text", mode: string | null | undefined): ModelDef {
+  if (mode === "trial") {
+    const best = kind === "image" ? Deno.env.get("FREE_USE_IMAGE_MODEL") ?? "nano-banana-pro" : Deno.env.get("FREE_USE_TEXT_MODEL") ?? "gemini-pro";
+    if (MODELS[best]) return MODELS[best];
+  }
+  return getModel(id, fallback);
+}
+
 export class AiError extends Error {}
 
 async function failure(provider: string, r: Response): Promise<never> {

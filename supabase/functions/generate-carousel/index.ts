@@ -5,7 +5,7 @@
 // Slides (Fase 8) usam o mesmo motor: kind: "slides" no script troca o prompt (com notas do apresentador) e cobra a ferramenta Slides.
 import { attachOffer, offerContext } from "../_shared/offerContext.ts";
 import { adminClient, corsHeaders, getUser, json, resolveApiKey } from "../_shared/supabase.ts";
-import { AiError, generateJson, generateText, getModel, type Aspect } from "../_shared/ai.ts";
+import { AiError, generateJson, generateText, getModel, type Aspect, modelFor } from "../_shared/ai.ts";
 import { ERRORS, errorResponse, extraCost, runImageGeneration } from "../_shared/runner.ts";
 import { captionPrompt, cleanScript, cleanScriptInput, imagePrompt, scriptPrompt, slidesPrompt } from "../_shared/carrosseis.ts";
 
@@ -30,7 +30,7 @@ Deno.serve(async (req) => {
     });
     if (startErr) return errorResponse(new Error(startErr.message), "Não foi possível iniciar a geração");
     try {
-      const model = getModel(modelId, "gemini-flash");
+      const model = modelFor(modelId, "gemini-flash", "text", gen.mode);
       const apiKey = await resolveApiKey(user.id, model.provider);
       const p = slides ? slidesPrompt(input) : scriptPrompt(input);
       const offer = await attachOffer(db, gen.id, user.id, body.offer_id, body.hypothesis);

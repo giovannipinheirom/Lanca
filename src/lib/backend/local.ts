@@ -112,7 +112,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 17,
+    seedVersion: 18,
   };
 }
 
@@ -265,6 +265,11 @@ function load(): DemoDb {
       db.tools = db.tools.map((t) => (t.id === "videos" && t.free_trials === 0 ? { ...t, free_trials: 1 } : t));
       if (!db.creditPacks.some((c) => c.credits === 20 && c.price_cents === 2700)) db.creditPacks.unshift(seedCreditPacks[0]);
       db.seedVersion = 17;
+    }
+    // 18: Editor de Vídeo liberado no Lança Radar (0029)
+    if ((db.seedVersion ?? 0) < 18) {
+      db.plans = db.plans.map((x) => (x.id === "radar" && !x.tools.includes("editor") ? { ...x, tools: [...x.tools, "editor"] as Plan["tools"] } : x));
+      db.seedVersion = 18;
     }
     return db;
   } catch {

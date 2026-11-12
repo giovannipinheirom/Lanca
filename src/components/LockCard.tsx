@@ -1,14 +1,89 @@
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Check, Lock } from "lucide-react";
+import { backend } from "../lib/backend";
+import { trackEvent } from "../lib/track";
+import { downsellPack, proPlan, upgradeLabel } from "../lib/upgrade";
+import type { Generation } from "../lib/types";
+import { GenerationCard } from "./GenerationCard";
 import { useApp } from "../state/appContext";
 import { cheapestPlanWith, creditsLabel, toolCreditsLine } from "../lib/offers";
 import type { ToolId } from "../lib/types";
+import { PLAN_COPY } from "../lib/pricing";
 import { checkoutLink, formatMoney } from "../lib/utils";
 import { Button, Card } from "./ui";
 import { TOOL_META } from "../lib/catalog";
 
+// "Seu criativo está na Biblioteca": o nome de uma peça de cada ferramenta
+const PIECE: Partial<Record<ToolId, string>> = {
+  criativos: "Seu criativo está", carrosseis: "Seu carrossel está", videos: "Seu vídeo está", thumbnails: "Sua thumbnail está",
+  paginas: "Sua página está", copies: "Sua copy está", influencer: "Seu influencer está", fotos: "Suas fotos estão", slides: "Sua apresentação está",
+};
+
+// Cadeado do Lança Radar (briefing de 12/11/2026, §2): primeiro o resultado do uso grátis, depois o Pro e,
+// como alternativa, 20 créditos avulsos. A ferramenta nunca some: o cadeado é o que vende o upgrade.
+function RadarLock({ id }: { id: ToolId }) {
+  const { toolById, plans, creditPacks, profile } = useApp();
+  const tool = toolById(id);
+  const [last, setLast] = useState<Generation | null | undefined>(undefined);
+  const pro = proPlan(plans);
+  const pack = downsellPack(creditPacks);
+  const Icon = TOOL_META[id].icon;
+
+  useEffect(() => {
+    trackEvent("lock_screen_viewed", { tool: id });
+    backend.listMyGenerations({ tool: id, limit: 1 }).then((g) => setLast(g[0] ?? null)).catch(() => setLast(null));
+  }, [id]);
+
+  const click = (target: string) => trackEvent("upgrade_clicked", { tool: id, target });
+  const proHref = pro?.checkout_url ? checkoutLink(pro.checkout_url, profile, "cadeado-pro") : null;
+
+  return (
+    <Card className="mx-auto max-w-3xl overflow-hidden">
+      {last && (
+        <div className="flex items-center gap-4 border-b border-line bg-fill/40 p-5">
+          <div className="w-28 shrink-0"><GenerationCard g={last} compact /></div>
+          <div className="min-w-0">
+            <p className="font-medium">{PIECE[id] ?? "O resultado está"} na Biblioteca</p>
+            <p className="mt-0.5 text-sm text-muted">{last.title}</p>
+            <Link to="/biblioteca" className="mt-2 inline-block text-sm text-primary-ink hover:underline">Abrir a Biblioteca</Link>
+          </div>
+        </div>
+      )}
+      <div className="p-6 md:p-8">
+        <div className="flex items-center gap-2 text-sm text-muted">
+          <span className="relative"><Icon className="size-5" /><Lock className="absolute -right-1.5 -bottom-1 size-3.5 rounded-full bg-surface p-0.5" /></span>
+          {tool?.name} · {PLAN_COPY.badge_locked}
+        </div>
+        <h2 className="mt-3 font-display text-3xl font-bold">Gostou? Libere ilimitado no Pro.</h2>
+        <p className="mt-2 text-base text-muted">Pro: todas as ferramentas sem cadeado e 300 créditos por mês.</p>
+        <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
+          {proHref ? (
+            <a href={proHref} target="_blank" rel="noreferrer" onClick={() => click("pro")}>
+              <Button size="lg">{upgradeLabel(true)} <ArrowUpRight className="size-4" /></Button>
+            </a>
+          ) : (
+            <Link to="/configuracoes?aba=plano" onClick={() => click("pro")}><Button size="lg">{upgradeLabel(true)}</Button></Link>
+          )}
+          {pack && (
+            <a href={checkoutLink(pack.checkout_url!, profile, "cadeado-creditos")} target="_blank" rel="noreferrer" onClick={() => click("creditos")} className="text-sm text-primary-ink hover:underline">
+              Comprar {pack.credits} créditos por {formatMoney(pack.price_cents)}
+            </a>
+          )}
+        </div>
+      </div>
+    </Card>
+  );
+}
+
 // Cadeado da ferramenta: a compra avulsa (com os créditos inclusos) e o plano que libera tudo, lado a lado
 export function LockCard({ id }: { id: ToolId }) {
+  const { plan: current } = useApp();
+  if (current?.credits_unlock) return <RadarLock id={id} />;
+  return <ClassicLock id={id} />;
+}
+
+function ClassicLock({ id }: { id: ToolId }) {
   const { toolById, plans, plan: current, profile, tools } = useApp();
   const tool = toolById(id);
   const plan = cheapestPlanWith(plans, id, current);

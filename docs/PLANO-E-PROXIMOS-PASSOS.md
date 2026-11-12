@@ -1207,3 +1207,14 @@ Visual continua o padrão Apple (decisão do Giovanni); Stripe em modo teste at�
   cancel_requested (com o motivo). tool_free_use_consumed, lock_screen_viewed, upgrade_* entram nas etapas 3 e 5.
 - Falta para o aceite "compra de teste aparece deduplicada no Gerenciador de Eventos": o ID do Pixel e o token,
   e o checkout da Etapa 5.
+
+**Etapa 3 — 1 uso grátis por ferramenta e cadeado.**
+- Migração `0029_uso_gratis_atomico.sql`: `start_generation` trava o perfil antes de contar o uso grátis (clique
+  duplo não gera dois grátis) e grava `tool_free_use_consumed` na mesma transação; Editor de Vídeo liberado no
+  Radar (não conta como uso). Cadeado responde 402 com `code: TOOL_LOCKED`.
+- Uso grátis no melhor modelo (`modelFor` em `_shared/ai.ts`; `FREE_USE_IMAGE_MODEL`/`FREE_USE_TEXT_MODEL`,
+  padrão Nano Banana Pro e Gemini Pro). Vídeo grátis: só vídeo novo, 9:16, até 15 s (`pricing.ts`).
+- Interface: selo "1 grátis" no menu, faixa "Você tem 1 uso grátis desta ferramenta", cadeado do Radar com o
+  resultado primeiro, "Gostou? Libere ilimitado no Pro", botão "Liberar no Pro — 1º mês R$ 97" e "Comprar 20
+  créditos por R$ 27" (quando o pacote tem link). Eventos lock_screen_viewed e upgrade_clicked. O botão do Pro
+  vai para o link do plano até a Etapa 5 trocar pelo upgrade de 1 clique.
