@@ -555,6 +555,9 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       const res = await invoke<{ url: string }>(sb, "stripe-portal", { return_url: returnUrl });
       return res.url;
     },
+    async cancelSubscription(reason) {
+      return invoke<{ access_until: string | null }>(sb, "cancel-subscription", { reason: reason ?? null });
+    },
   };
   return withSignedStorage(backend, sb, url);
 }

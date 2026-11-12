@@ -1,4 +1,5 @@
 import type { Branding, CreditPack, Plan, Tool, ToolId } from "../types";
+import { PLAN_COPY, PRICING } from "../pricing";
 
 // Mesmos dados das migrações (0001_base; Slides liberado na 0007; preços e créditos da 0008;
 // funil por ferramenta da 0009; 1 crédito por uso, R$ 29 e plano Teste da 0011;
@@ -15,7 +16,7 @@ const tool = (id: ToolId, name: string, description: string, credit_cost: number
 export const seedTools: Tool[] = [
   tool("criativos", "Criativos", "Imagens que vendem em segundos", 1, 1, 1, "Crie anúncios que param o scroll em segundos, a partir de modelos que já vendem."),
   tool("carrosseis", "Carrosséis", "Slides que educam e convertem", 1, 1, 2, "Carrosséis prontos para o Instagram: roteiro, design e legenda feitos pela IA."),
-  tool("videos", "Vídeos com IA", "Vídeos prontos para qualquer plataforma", 8, 0, 3, "Vídeos com IA estrelados pelo seu influencer, prontos para Reels, TikTok e anúncios."),
+  tool("videos", "Vídeos com IA", "Vídeos prontos para qualquer plataforma", 8, 1, 3, "Vídeos com IA estrelados pelo seu influencer, prontos para Reels, TikTok e anúncios."),
   tool("thumbnails", "Thumbnails", "Capas que atraem e geram cliques", 1, 1, 4, "Capas no padrão das thumbnails que mais viralizam no seu nicho."),
   tool("paginas", "Páginas", "Páginas completas em poucos cliques", 1, 1, 5, "Página de vendas completa em minutos, editável e publicada com um link."),
   tool("copies", "Robô de Copy", "Copies persuasivas que vendem 24/7", 1, 1, 6, "Copies de vendas, anúncios e e-mails no estilo dos maiores copywriters."),
@@ -28,10 +29,11 @@ export const seedTools: Tool[] = [
 
 export const seedPlans: Plan[] = [
   { id: "free", name: "Teste", description: "Modo teste: experimente cada ferramenta com as gerações grátis dela", price_cents: 0, byok: false, initial_credits: 0, monthly_credits: 0, tools: [], checkout_url: null, highlight: false, active: true, sort: 0, radar: false },
-  { id: "basico", name: "Básico", description: "30 créditos por mês, as ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 3700, byok: false, initial_credits: 30, monthly_credits: 30, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: true, sort: 1, radar: true },
-  { id: "premium", name: "Premium", description: "100 créditos por mês, as ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 11900, byok: false, initial_credits: 100, monthly_credits: 100, tools: ALL_TOOLS, checkout_url: null, highlight: true, active: true, sort: 2, radar: true },
-  // Plano de topo da 0015; desde a 0025 o radar está em todos os pagos e o Pro vende volume
-  { id: "pro", name: "Pro", description: "300 créditos por mês para mais volume e variações, as ferramentas e o radar de ofertas inteiro", price_cents: 19700, byok: false, initial_credits: 300, monthly_credits: 300, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: true, sort: 3, radar: true },
+  { id: "basico", name: "Básico", description: "30 créditos por mês, as ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 3700, byok: false, initial_credits: 30, monthly_credits: 30, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: false, sort: 1, radar: true },
+  { id: "premium", name: "Premium", description: "100 créditos por mês, as ferramentas e o radar de ofertas inteiro, atualizado 2x por semana", price_cents: 11900, byok: false, initial_credits: 100, monthly_credits: 100, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: false, sort: 2, radar: true },
+  // Entrada do briefing de 12/11/2026 (0026): Lança Radar R$ 47 com 1 uso grátis de cada ferramenta; Pro R$ 197
+  { id: "radar", name: PRICING.radar.name, description: PLAN_COPY.radar, price_cents: PRICING.radar.monthly_cents, annual_price_cents: PRICING.radar.annual_cents, byok: false, initial_credits: 0, monthly_credits: 0, tools: [], checkout_url: null, highlight: true, active: true, sort: 1, radar: true, credits_unlock: true },
+  { id: "pro", name: PRICING.pro.name, description: PLAN_COPY.pro, price_cents: PRICING.pro.monthly_cents, byok: false, initial_credits: PRICING.pro.monthly_credits, monthly_credits: PRICING.pro.monthly_credits, tools: ALL_TOOLS, checkout_url: null, highlight: false, active: true, sort: 2, radar: true },
 ];
 
 // Recargas: mais caras por crédito que os planos, para o plano continuar sendo a melhor compra
@@ -39,6 +41,7 @@ const pack = (n: number, name: string, credits: number, price_cents: number, hig
   id: `demo-pack-${n}`, name, credits, price_cents, highlight, checkout_url: null, active: true, sort: n,
 });
 export const seedCreditPacks: CreditPack[] = [
+  pack(0, PRICING.credits_20.name, PRICING.credits_20.credits, PRICING.credits_20.price_cents),
   pack(1, "Recarga P", 20, 2900),
   pack(2, "Recarga M", 60, 7900, true),
   pack(3, "Recarga G", 200, 24700),

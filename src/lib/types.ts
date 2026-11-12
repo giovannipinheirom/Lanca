@@ -58,7 +58,9 @@ export interface Plan {
   highlight: boolean;
   active: boolean;
   sort: number;
-  radar: boolean; // inclui o radar de ofertas inteiro (todos os pagos de fábrica: 0024 e 0025)
+  radar: boolean; // inclui o radar de ofertas inteiro
+  annual_price_cents?: number | null; // anual em pagamento único (só para mostrar)
+  credits_unlock?: boolean; // depois do uso grátis, ferramenta fora do plano funciona com créditos avulsos (Lança Radar)
 }
 
 export interface Profile {
@@ -74,6 +76,7 @@ export interface Profile {
   // F7 (0021)
   stripe_customer_id?: string | null;
   plan_paid_until?: string | null; // plano pago de uma vez (anual no Pix)
+  plan_cancel_at?: string | null; // cancelou: o acesso continua até esta data
   face_consent_at?: string | null; // consentimento LGPD para enviar fotos de rosto
 }
 

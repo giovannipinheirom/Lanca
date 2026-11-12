@@ -68,7 +68,7 @@ automaticamente. A oferta da Alta Forja custava R$ 497 (ou 12x R$ 51,34) com 4 b
 | O quê | Onde |
 |---|---|
 | Código | GitHub **https://github.com/giovannipinheirom/hubia** (branch `main`). **Está PÚBLICO** — recomendado tornar privado em Settings > General > Danger Zone > Change visibility (a Vercel funciona com privado). |
-| Site publicado | Vercel, projeto **hubia-sl4u** → **https://hubia-sl4u.vercel.app** (conectado ao Supabase, conferido no bundle em 22/10). |
+| Site publicado | Vercel, projeto **lanca-nine** (antes hubia-sl4u) → **https://lanca-nine.vercel.app** (conectado ao Supabase, conferido no bundle em 22/10). |
 | Projeto duplicado | Existe também um projeto Vercel chamado **hubia** ligado ao mesmo repositório. Pode ser apagado (Settings > Advanced > Delete Project). |
 | Banco / login / arquivos / servidor | Supabase, projeto **hub-ia**, ref **`sqvomkvubducwswmimqz`** → URL **https://sqvomkvubducwswmimqz.supabase.co** (região **us-east-1**, conferido pela CLI em 22/10 — não é São Paulo). |
 | Chave pública do Supabase | *publishable key* `sb_publishable_V9Fa9eCjRdyEFH8k6HT45Q_B4CVLRsd`. É pública por design (vai no navegador e já está no site publicado). **Nunca** colocar aqui a *secret key*/*service_role*. |
@@ -84,7 +84,7 @@ automaticamente. A oferta da Alta Forja custava R$ 497 (ou 12x R$ 51,34) com 4 b
   9 ferramentas (Slides "em breve"), 3 planos, tabela `templates` com `description`/`likes`, e
   `grant_credits` negado para o público (correção de segurança ativa).
 - Authentication > Email: **"Confirm email" DESLIGADO** (para testes). **Religar antes de vender.**
-- Authentication > URL Configuration: Site URL = `https://hubia-sl4u.vercel.app`; Redirect URLs inclui
+- Authentication > URL Configuration: Site URL = `https://lanca-nine.vercel.app`; Redirect URLs inclui
   `http://localhost:5173/**`.
 
 **Feito em 22/10 (sessão 3):** conta admin criada pelo dono; as 7 Edge Functions publicadas
@@ -151,7 +151,7 @@ Comandos úteis:
 > **Estado em 22/10/2026 (sessão 3):** 4.1, 4.2 e 4.3 (secrets obrigatórios) **feitos**. Próximo: **4.4**.
 
 ### 4.1 Criar a conta de administrador (FAZER PRIMEIRO) — ✅ feito
-Abra https://hubia-sl4u.vercel.app (ou o localhost) → **Criar conta** com o e-mail do dono. A **primeira**
+Abra https://lanca-nine.vercel.app (ou o localhost) → **Criar conta** com o e-mail do dono. A **primeira**
 conta cadastrada vira **Administrador** (trigger `handle_new_user`). Confirme no rodapé do menu
 ("Administrador") e no item "Administração". Se alguém criar conta antes, corrija no SQL Editor:
 `update profiles set role = 'admin' where email = 'SEU@EMAIL';`
@@ -1175,3 +1175,20 @@ Pendente: aplicar a 0024 em produção (com confirmação) ou ligar o "Radar" do
 (R$ 37) ganha o radar inteiro; os planos pagos se diferenciam por créditos (30 / 100 / 300). Só o plano Teste
 fica sem o radar. Pendente em produção: rodar a 0024 e a 0025 (com confirmação) ou ligar o "Radar" do Básico e do
 Premium em Administração > Planos.
+
+## Entrada "Lança Radar" (briefing de 12/11/2026)
+Visual continua o padrão Apple (decisão do Giovanni); Stripe em modo teste até a confirmação para o live.
+
+**Etapa 1 — planos e cancelamento.**
+- `supabase/functions/_shared/pricing.ts` é a fonte única dos preços e limites (o app importa por
+  `src/lib/pricing.ts`): Radar R$ 47 ou R$ 397/ano com trial de 3 dias, Pro R$ 197 (1º mês R$ 97 no upsell),
+  20 créditos R$ 27, bump R$ 27, vídeo grátis até 15 s em 9:16, garantia de 7 dias.
+- Migração `0026_lanca_radar.sql`: plano `radar` (radar inteiro, sem ferramentas liberadas, `credits_unlock`:
+  depois do uso grátis, créditos avulsos liberam a ferramenta), Pro com os textos do briefing, Básico e Premium
+  fora da venda (assinantes continuam), Vídeos/Análise/Modelagem com 1 uso grátis, pacote de 20 créditos e a
+  troca de "assinatura mental" por "assinatura mensal" em planos, ferramentas, pacotes e landing. Se o termo
+  estiver no Stripe (descrição do produto), corrigir lá à mão.
+- Migração `0027_cancelar_assinatura.sql` + função `cancel-subscription`: Configurações > Plano > "Cancelar
+  assinatura" marca `cancel_at_period_end` no Stripe e mostra "Seu acesso continua até DD/MM". Motivo opcional.
+- Atenção: o plano Teste (cadastro grátis) também tem 1 uso de cada ferramenta, como antes. Se o uso grátis deve
+  ser só de quem paga a Entrada, falta decidir.

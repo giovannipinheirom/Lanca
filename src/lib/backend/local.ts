@@ -111,7 +111,7 @@ function freshDb(): DemoDb {
     pages: [],
     carousels: [],
     influencers: [],
-    seedVersion: 16,
+    seedVersion: 17,
   };
 }
 
@@ -251,6 +251,20 @@ function load(): DemoDb {
         : p));
       db.seedVersion = 16;
     }
+    // 17: Entrada "Lança Radar" (mesma regra da migração 0026)
+    if ((db.seedVersion ?? 0) < 17) {
+      const radar = seedPlans.find((x) => x.id === "radar")!;
+      if (!db.plans.some((x) => x.id === "radar")) db.plans.push({ ...radar });
+      const pro = seedPlans.find((x) => x.id === "pro")!;
+      db.plans = db.plans.map((x) => {
+        if (x.id === "basico" || x.id === "premium") return { ...x, active: false, highlight: false };
+        if (x.id === "pro") return { ...x, name: x.name === "Pro" ? pro.name : x.name, description: x.description.startsWith("300 créditos por mês") ? pro.description : x.description, highlight: false, sort: 2 };
+        return x;
+      });
+      db.tools = db.tools.map((t) => (t.id === "videos" && t.free_trials === 0 ? { ...t, free_trials: 1 } : t));
+      if (!db.creditPacks.some((c) => c.credits === 20 && c.price_cents === 2700)) db.creditPacks.unshift(seedCreditPacks[0]);
+      db.seedVersion = 17;
+    }
     return db;
   } catch {
     return freshDb();
@@ -316,6 +330,8 @@ export function toolAccessFor(db: DemoDb, userId: string, toolId: ToolId): { sta
   }
   const used = db.generations.filter((g) => g.user_id === userId && g.tool_id === toolId && g.mode === "trial").length;
   if (used < t.free_trials) return { status: "trial", trials_left: t.free_trials - used };
+  // Lança Radar (0026): depois do uso grátis, créditos avulsos liberam a ferramenta
+  if (plan?.credits_unlock && t.credit_cost > 0 && p.credits >= t.credit_cost) return { status: "full", trials_left: 0 };
   return { status: "locked", trials_left: 0 };
 }
 
@@ -1300,6 +1316,14 @@ export function createLocalBackend(): Backend {
     },
     async openBillingPortal() {
       throw new Error("O portal de assinatura do Stripe funciona com o Supabase ligado (fora do modo demonstração).");
+    },
+    async cancelSubscription() {
+      // Demonstração: sem Stripe, o acesso "continua" por mais 30 dias, como no fim de um período mensal
+      const p = me();
+      if (!p.plan_id || p.plan_id === "free") throw new Error("Você está no plano Teste: não há assinatura para cancelar.");
+      if (!p.plan_cancel_at) p.plan_cancel_at = new Date(Date.now() + 30 * 86400000).toISOString();
+      commit();
+      return { access_until: p.plan_cancel_at };
     },
     async updatePattern(id, patch) {
       const p = db.patterns.find((x) => x.id === id);

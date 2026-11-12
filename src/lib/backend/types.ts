@@ -216,4 +216,6 @@ export interface Backend {
 
   // F7: portal do cliente do Stripe (trocar cartão, ver faturas, cancelar). Devolve o endereço.
   openBillingPortal(returnUrl: string): Promise<string>;
+  // Cancelar em 1 clique (§4 do briefing de 12/11): assinatura termina no fim do período pago. Devolve até quando vale.
+  cancelSubscription(reason?: string): Promise<{ access_until: string | null }>;
 }

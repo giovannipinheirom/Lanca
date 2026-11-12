@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -59,7 +59,7 @@ const asUser = async (id, fn) => {
 await asUser(USER, async () => {
   const acc = (await db.query("select * from my_tool_access() order by tool_id")).rows;
   ok(acc.find((a) => a.tool_id === "criativos")?.status === "trial" && acc.find((a) => a.tool_id === "criativos")?.trials_left === 1, "cliente Free tem 1 geração grátis em Criativos");
-  ok(acc.find((a) => a.tool_id === "videos")?.status === "locked", "Vídeos não tem geração grátis no Free");
+  ok(acc.find((a) => a.tool_id === "videos")?.status === "trial", "Vídeos tem 1 geração grátis (0026; limitada a 9:16 e 15 s na função)");
   ok(acc.find((a) => a.tool_id === "slides")?.status === "trial", "Slides liberado (1 geração grátis no Free)");
   await expectError("select grant_credits($1, 1000, 'hack')", [USER], /permission denied/, "cliente NÃO consegue se dar créditos");
   await expectError("select start_generation($1, 'criativos')", [USER], /permission denied/, "cliente NÃO chama start_generation direto");
@@ -251,10 +251,11 @@ await db.query("select admin_set_plan($1, 'basico')", [USER2]);
 await db.query("update profiles set credits = 0 where id = $1", [USER2]);
 ok((await db.query("select renew_plan_credits($1, 'basico') as n", [USER2])).rows[0].n === 70, "renovação do plano conta as ferramentas avulsas (30 + 40)");
 const packs = (await db.query("select credits, price_cents from credit_packs order by sort")).rows;
-ok(packs.length === 3 && packs.every((p) => p.price_cents / p.credits > 11900 / 500), "pacotes de recarga custam mais por crédito que o Premium");
+// 0026 acrescentou o pacote de 20 créditos (downsell); todos seguem mais caros por crédito que o plano
+ok(packs.length === 4 && packs.every((p) => p.price_cents / p.credits > 11900 / 500), "pacotes de recarga custam mais por crédito que o Premium");
 ok((await db.query("select price_cents, included_credits from tools where id = 'thumbnails'")).rows[0].price_cents === 2900, "cada ferramenta sai por R$ 29");
 await asUser(USER, async () => {
-  ok((await db.query("select id from credit_packs")).rows.length === 3, "cliente vê os pacotes de recarga");
+  ok((await db.query("select id from credit_packs")).rows.length === 4, "cliente vê os pacotes de recarga");
   await expectError("insert into credit_packs (name, credits) values ('x', 9)", [], /row-level security/, "cliente NÃO cria pacote");
   await expectError("select grant_tool_purchase($1, 'paginas')", [USER], /permission denied/, "cliente NÃO se libera ferramenta");
   await expectError("select credit_limit($1)", [USER], /permission denied/, "cliente NÃO consulta limite direto");
@@ -474,6 +475,32 @@ await db.query("update profiles set plan_paid_until = now() - interval '1 day' w
 rp = (await db.query("select * from renew_prepaid_plans()")).rows[0];
 const after = (await db.query("select plan_id, plan_paid_until from profiles where id = $1", [USER2])).rows[0];
 ok(rp.expired === 1 && after.plan_id === "free" && after.plan_paid_until === null, "plano pré-pago vencido volta para o Teste");
+
+// --- Entrada "Lança Radar" (0026) e cancelar em 1 clique (0027) ---
+const USER3 = "00000000-0000-0000-0000-000000000004";
+await db.query("insert into auth.users (id, email) values ($1, 'radar@x.com')", [USER3]);
+const radarPlan = (await db.query("select * from plans where id = 'radar'")).rows[0];
+ok(radarPlan?.price_cents === 4700 && radarPlan.annual_price_cents === 39700 && radarPlan.radar && radarPlan.credits_unlock && radarPlan.tools.length === 0 && radarPlan.active, "Lança Radar: R$ 47 ou R$ 397/ano, com radar, sem ferramentas liberadas");
+const legacy = (await db.query("select id, active from plans where id in ('basico', 'premium')")).rows;
+ok(legacy.length === 2 && legacy.every((x) => !x.active), "Básico e Premium saem da venda (legado)");
+const proPlan = (await db.query("select name, price_cents, monthly_credits, description from plans where id = 'pro'")).rows[0];
+ok(proPlan.name === "Lança Pro" && proPlan.price_cents === 19700 && proPlan.monthly_credits === 300 && proPlan.description.includes("sem cadeado"), "Lança Pro: R$ 197, 300 créditos, texto do briefing");
+ok((await db.query("select count(*)::int as n from credit_packs where credits = 20 and price_cents = 2700")).rows[0].n === 1, "pacote de 20 créditos por R$ 27 (downsell)");
+await db.query("select admin_set_plan($1, 'radar')", [USER3]);
+await db.query("update profiles set credits = 0 where id = $1", [USER3]);
+const st = async (tool) => (await db.query("select status from tool_access($1, $2)", [USER3, tool])).rows[0].status;
+ok(await st("criativos") === "trial", "Radar: ferramenta começa com 1 uso grátis");
+await db.query("select * from start_generation($1, 'criativos', 'grátis', 'image')", [USER3]);
+ok(await st("criativos") === "locked", "Radar: depois do uso grátis, cadeado");
+await expectError("select * from start_generation($1, 'criativos', 'segunda', 'image')", [USER3], /TOOL_LOCKED/, "Radar: segunda geração na mesma ferramenta é recusada");
+await db.query("update profiles set credits = 20 where id = $1", [USER3]);
+ok(await st("criativos") === "full", "Radar com créditos avulsos: a ferramenta volta a funcionar");
+const paid = (await db.query("select * from start_generation($1, 'criativos', 'com crédito', 'image')", [USER3])).rows[0];
+ok(paid.mode === "tool" && paid.credits_spent === 1 && (await db.query("select credits from profiles where id = $1", [USER3])).rows[0].credits === 19, "Radar com créditos: cobra 1 crédito por uso");
+await asUser(USER3, async () => {
+  await db.query("update profiles set plan_cancel_at = now() + interval '10 years' where id = $1", [USER3]);
+  ok((await db.query("select plan_cancel_at from profiles where id = $1", [USER3])).rows[0].plan_cancel_at === null, "cliente NÃO mexe na data de fim do acesso (0027)");
+});
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");
 process.exit(failures ? 1 : 0);

@@ -8,7 +8,7 @@ import { TOOL_META } from "../lib/catalog";
 import { toolCreditsLine, toolPrice } from "../lib/offers";
 import type { ApiKeyInfo, LedgerEntry, Provider } from "../lib/types";
 import { checkoutLink, cn, errorMessage, formatDate, formatDateTime, formatMoney } from "../lib/utils";
-import { Badge, Button, Card, Field, Input, Odometer, PageHeader, Tabs } from "../components/ui";
+import { Badge, Button, Card, Field, Input, Modal, Odometer, PageHeader, Select, Tabs } from "../components/ui";
 
 type Tab = "perfil" | "plano" | "api" | "aparencia";
 
@@ -38,6 +38,57 @@ function ProfileTab() {
   );
 }
 
+// Cancelar em 1 clique (briefing de 12/11/2026, §4): botão e uma confirmação. O motivo é opcional e não trava nada.
+const CANCEL_REASONS = ["Ficou caro", "Não usei o suficiente", "Faltou algum recurso", "Já achei minha oferta", "Vou usar outra ferramenta", "Outro motivo"];
+
+function CancelSubscription() {
+  const { profile, refresh } = useApp();
+  const [open, setOpen] = useState(false);
+  const [reason, setReason] = useState("");
+  const [busy, setBusy] = useState(false);
+  if (!profile || profile.plan_id === "free") return null;
+  if (profile.plan_cancel_at) {
+    return <p className="mt-3 text-sm text-muted">Assinatura cancelada. Seu acesso continua até {formatDate(profile.plan_cancel_at)}.</p>;
+  }
+  async function confirm() {
+    setBusy(true);
+    try {
+      const r = await backend.cancelSubscription(reason || undefined);
+      await refresh();
+      setOpen(false);
+      toast.success(r.access_until ? `Assinatura cancelada. Seu acesso continua até ${formatDate(r.access_until)}.` : "Assinatura cancelada.");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+  return (
+    <>
+      <Button size="sm" variant="ghost" className="mt-3 text-muted" onClick={() => setOpen(true)}>Cancelar assinatura</Button>
+      <Modal
+        open={open}
+        onClose={() => setOpen(false)}
+        title="Cancelar assinatura?"
+        footer={
+          <div className="flex justify-end gap-2">
+            <Button variant="ghost" onClick={() => setOpen(false)}>Manter</Button>
+            <Button variant="danger" loading={busy} onClick={confirm}>Cancelar assinatura</Button>
+          </div>
+        }
+      >
+        <p className="text-sm text-muted">Nada é cobrado de novo. Você continua com acesso até o fim do período que já pagou, e pode voltar quando quiser.</p>
+        <Field label="Por que está cancelando? (opcional)" className="mt-4">
+          <Select value={reason} onChange={(e) => setReason(e.target.value)}>
+            <option value="">Prefiro não dizer</option>
+            {CANCEL_REASONS.map((r) => <option key={r} value={r}>{r}</option>)}
+          </Select>
+        </Field>
+      </Modal>
+    </>
+  );
+}
+
 function PlanTab() {
   const { profile, plan, plans, tools, access, creditPacks } = useApp();
   const [ledger, setLedger] = useState<LedgerEntry[]>([]);
@@ -64,9 +115,10 @@ function PlanTab() {
             <Button size="sm" variant="outline" className="mt-3" onClick={async () => {
               try { window.location.href = await backend.openBillingPortal(window.location.href); } catch (e) { toast.error(errorMessage(e)); }
             }}>
-              Cartão, faturas e cancelamento
+              Cartão e faturas
             </Button>
           )}
+          <CancelSubscription />
           {ownTools.length > 0 && (
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span className="text-xs text-muted">Ferramentas avulsas:</span>
@@ -126,15 +178,21 @@ function PlanTab() {
                   <p className="font-display text-lg font-bold">{p.name}</p>
                   <p className="mt-1 text-sm text-muted">{p.description}</p>
                   <p className="mt-4 font-mono text-3xl tabular">{formatMoney(p.price_cents)}<span className="text-base text-muted">/mês</span></p>
+                  {p.annual_price_cents ? <p className="mt-1 text-sm text-muted">ou {formatMoney(p.annual_price_cents)} por ano</p> : null}
                   <ul className="mt-4 flex-1 space-y-2 text-sm">
-                    {(() => { const n = live.filter((t) => p.tools.includes(t.id)).length; return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> {n >= live.length ? `As ${live.length} ferramentas` : `${n} ${n === 1 ? "ferramenta" : "ferramentas"}`}</li>; })()}
+                    {(() => {
+                      const n = live.filter((t) => p.tools.includes(t.id)).length;
+                      // Lança Radar: as ferramentas entram com 1 uso grátis cada, não liberadas
+                      if (n === 0 && p.credits_unlock) return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> 1 uso grátis de cada ferramenta de IA</li>;
+                      return <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> {n >= live.length ? `As ${live.length} ferramentas sem cadeado` : `${n} ${n === 1 ? "ferramenta" : "ferramentas"}`}</li>;
+                    })()}
                     {(p.tools as string[]).includes("analise") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Fluxo da oferta com análise e modelagem por IA</li>}
                     {(p.tools as string[]).includes("consultor") && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Consultor (continuar, matar ou escalar) e aprendizados</li>}
                     {p.radar && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Radar de ofertas inteiro, atualizado 2x por semana</li>}
                     {p.byok ? (
                       <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Uso ilimitado com sua chave de API</li>
                     ) : (
-                      <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Sem precisar de API: {p.monthly_credits.toLocaleString("pt-BR")} créditos/mês</li>
+                      p.monthly_credits > 0 && <li className="flex gap-2"><Check className="mt-0.5 size-4 shrink-0" /> Sem precisar de API: {p.monthly_credits.toLocaleString("pt-BR")} créditos/mês</li>
                     )}
                   </ul>
                   {current ? (
