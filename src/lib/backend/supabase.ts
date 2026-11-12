@@ -555,6 +555,18 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       const res = await invoke<{ url: string }>(sb, "stripe-portal", { return_url: returnUrl });
       return res.url;
     },
+    async startCheckout(o) {
+      return invoke<{ url: string }>(sb, "checkout", { action: "create", ...o });
+    },
+    async checkoutSession(sessionId) {
+      return invoke(sb, "checkout", { action: "session", session_id: sessionId });
+    },
+    async upgradeToPro(sessionId) {
+      await invoke(sb, "checkout", { action: "upgrade", session_id: sessionId ?? null });
+    },
+    async buyDownsellCredits(sessionId) {
+      return invoke<{ credits: number }>(sb, "checkout", { action: "downsell", session_id: sessionId ?? null });
+    },
     async trackEvent(name, props = {}) {
       const { data } = await sb.auth.getSession();
       const uid = data.session?.user.id;

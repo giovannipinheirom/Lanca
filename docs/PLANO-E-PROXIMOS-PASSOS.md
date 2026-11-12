@@ -1230,3 +1230,26 @@ three.js não carrega mais na landing). Lighthouse mobile no build: desempenho 9
 Os botões vão para o link do admin, o link de compra do Radar ou o cadastro com `?plano=radar`; a Etapa 5 troca
 pelo checkout com trial. Teste A/B do título (variante "Lance sua próxima oferta low ticket em 1 dia") fica para
 depois do Pixel funcionar.
+
+**Etapa 5 — checkout de resposta direta (Stripe, modo teste).**
+- `/assinar` (`src/pages/Checkout.tsx`): mensal (trial de 3 dias com cartão) ou anual (pagamento único; Pix com
+  `STRIPE_PIX_ENABLED=true`), e o order bump como checkbox próprio, desmarcado (não depende de `optional_items`).
+- Função `checkout` (publicar com `--no-verify-jwt`): `create` abre a sessão do Stripe (com fbp/fbc/URL no
+  metadata para a API de Conversões), `session` alimenta o `/obrigado`, `upgrade` troca a assinatura Radar → Pro
+  no mesmo item, encerra o trial e cobra o 1º mês com o cupom (R$ 100 off, uma vez; cria
+  `lanca-pro-primeiro-mes` se não houver `STRIPE_COUPON_PRO_FIRST_MONTH`) sem pedir o cartão; `downsell` cobra os
+  20 créditos off-session com o cartão salvo. Ambos com Idempotency-Key e liberação por `processSale` (sem duplicar).
+- `/obrigado`: Pixel Purchase ou StartTrial com o id da sessão como event_id (igual ao do servidor), upsell
+  "Comece no Pro: 1º mês por R$ 97", downsell "Ou leve 20 créditos por R$ 27" e o acesso (convite por e-mail
+  para quem comprou sem conta, como já fazia o webhook). Anual vai direto ao downsell.
+- Cadeado do Radar: com cliente Stripe, o upgrade e os créditos são de 1 clique ali mesmo.
+- Migração `0030_checkout_kit.sql`: tipo de produto `kit` em Pagamentos; a venda cria na conta as 3 ofertas que
+  mais subiram na última mineração (referência do radar e nicho; o DNA completo sai da Análise).
+- Atalho do briefing: `VITE_CHECKOUT=link` manda os botões para o link de compra do plano (Kiwify etc.).
+
+Para ligar no modo teste (Giovanni): no Stripe teste, criar os preços (Radar mensal R$ 47 recorrente, Radar anual
+R$ 397 único, Pro R$ 197 recorrente, 20 créditos R$ 27 único, Kit R$ 27 único) e cadastrar cada `price_...` em
+Administração > Pagamentos (provedor Stripe: plano radar; plano radar com 12 meses; plano pro; créditos 20; kit).
+Secrets: STRIPE_SECRET_KEY (sk_test), STRIPE_WEBHOOK_SECRET, SITE_URL=https://lanca-nine.vercel.app. Publicar
+`checkout` e `stripe-webhook` (ambos `--no-verify-jwt`). Conferir no teste se a conta cobra o bump junto com o
+trial (item único na primeira fatura); se não cobrar, o bump vira um pagamento separado.

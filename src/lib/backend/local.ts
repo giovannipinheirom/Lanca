@@ -9,6 +9,7 @@ import {
   type Carousel, type Influencer, type Page, type Plan, type Profile, type Template, type Tool, type ToolAccess, type ToolId, type Training,
 } from "../types";
 import { seedBranding, seedCreditPacks, seedPlans, seedTools, upgradeFactoryBranding } from "./seed";
+import { PRICING } from "../pricing";
 import {
   demoTemplatePoster, mockAngles, mockAssistantReply, mockCarouselScript, mockCopies, mockCopyResult, mockDna, renderMockCreative, renderMockImage,
   renderMockPhoto, renderMockThumb,
@@ -1323,6 +1324,31 @@ export function createLocalBackend(): Backend {
     },
     async openBillingPortal() {
       throw new Error("O portal de assinatura do Stripe funciona com o Supabase ligado (fora do modo demonstração).");
+    },
+    // Demonstração: sem Stripe. O checkout "aprova" na hora e o upsell/downsell mudam a conta logada.
+    async startCheckout(o) {
+      return { url: `/obrigado?session_id=demo_${o.interval}${o.bump ? "_bump" : ""}` };
+    },
+    async checkoutSession(sessionId) {
+      const year = sessionId.includes("year");
+      const amount = (year ? PRICING.radar.annual_cents : 0) + (sessionId.includes("bump") ? PRICING.order_bump_kit.price_cents : 0);
+      return { status: "complete", mode: year ? "payment" : "subscription", amount: amount / 100, currency: "BRL", trial: !year, email: sessionUser()?.email ?? null };
+    },
+    async upgradeToPro() {
+      const p = me();
+      const pro = db.plans.find((x) => x.id === "pro");
+      if (!pro) throw new Error("Plano Pro não encontrado");
+      p.plan_id = "pro";
+      p.credits += pro.initial_credits;
+      addLedger(p.id, pro.initial_credits, "Upgrade para o Pro");
+      commit();
+    },
+    async buyDownsellCredits() {
+      const p = me();
+      p.credits += PRICING.credits_20.credits;
+      addLedger(p.id, PRICING.credits_20.credits, `Compra: ${PRICING.credits_20.name}`);
+      commit();
+      return { credits: PRICING.credits_20.credits };
     },
     async trackEvent(name, props = {}) {
       const u = sessionUser();

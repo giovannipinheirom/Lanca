@@ -220,4 +220,10 @@ export interface Backend {
   cancelSubscription(reason?: string): Promise<{ access_until: string | null }>;
   // Medição (§5): evento de produto do usuário logado. Sem sessão, não grava.
   trackEvent(name: string, props?: Record<string, unknown>): Promise<void>;
+  // Checkout de resposta direta (§3): sessão do Stripe do Lança Radar (trial + bump), leitura da sessão no
+  // /obrigado, upgrade de 1 clique para o Pro e downsell de 20 créditos com o cartão salvo.
+  startCheckout(o: { interval: "month" | "year"; bump: boolean; fbp?: string; fbc?: string; source_url?: string }): Promise<{ url: string }>;
+  checkoutSession(sessionId: string): Promise<{ status: string; mode: string; amount: number; currency: string; trial: boolean; email: string | null }>;
+  upgradeToPro(sessionId?: string): Promise<void>;
+  buyDownsellCredits(sessionId?: string): Promise<{ credits: number }>;
 }

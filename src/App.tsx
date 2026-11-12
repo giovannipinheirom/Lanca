@@ -24,6 +24,8 @@ const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Pri
 const OffersList = lazy(() => import("./pages/offers/OffersList"));
 const OfferPage = lazy(() => import("./pages/offers/OfferPage"));
 const Learnings = lazy(() => import("./pages/Learnings"));
+const CheckoutPage = lazy(() => import("./pages/Checkout").then((m) => ({ default: m.CheckoutPage })));
+const ThankYouPage = lazy(() => import("./pages/Checkout").then((m) => ({ default: m.ThankYouPage })));
 
 const Loading = () => <div className="flex h-full min-h-60 items-center justify-center"><Spinner /></div>;
 
@@ -42,6 +44,8 @@ export default function App() {
           <Route path="/login" element={<Login />} />
           <Route path="/p/:slug" element={<PublicPage />} />
           <Route path="/oferta" element={<Landing />} />
+          <Route path="/assinar" element={<CheckoutPage />} />
+          <Route path="/obrigado" element={<ThankYouPage />} />
           <Route path="/termos" element={<Terms />} />
           <Route path="/privacidade" element={<Privacy />} />
           <Route element={<AppLayout />}>

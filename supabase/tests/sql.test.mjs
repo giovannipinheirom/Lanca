@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql", "0029_uso_gratis_atomico.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql", "0029_uso_gratis_atomico.sql", "0030_checkout_kit.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -506,6 +506,17 @@ await asUser(USER3, async () => {
 ok((await db.query("select count(*)::int as n from events where user_id = $1 and name = 'tool_free_use_consumed' and props->>'tool' = 'criativos'", [USER3])).rows[0].n === 1, "uso grátis registra tool_free_use_consumed (1 vez)");
 const fnSrc = (await db.query("select prosrc from pg_proc where proname = 'start_generation'")).rows[0].prosrc;
 ok(fnSrc.indexOf("for update") < fnSrc.indexOf("tool_access("), "start_generation trava o perfil ANTES de contar o uso grátis (sem corrida no clique duplo)");
+
+// --- Order bump (0030): kit com as ofertas que mais subiram na última mineração ---
+await db.query("insert into payment_products (provider, external_product_id, label, grant_type) values ('stripe', 'price_kit', 'Kit', 'kit')");
+ok(true, "Pagamentos aceita o tipo kit (order bump)");
+const live = (await db.query("select count(*)::int as n from radar_offers where not sumiu")).rows[0].n;
+const kit1 = (await db.query("select grant_offer_kit($1) as n", [USER3])).rows[0].n;
+ok(kit1 === Math.min(3, live) && kit1 > 0, "kit cria até 3 ofertas do radar na conta do cliente");
+const kitOffers = (await db.query("select origem, fase, radar_ref from offers where user_id = $1", [USER3])).rows;
+ok(kitOffers.every((o) => o.origem === "radar" && o.fase === "analise" && o.radar_ref.kit === true), "ofertas do kit nascem do radar, na fase Análise");
+ok((await db.query("select grant_offer_kit($1) as n", [USER3])).rows[0].n === Math.max(0, Math.min(3, live - kit1)), "kit não repete oferta que o cliente já tem");
+await asUser(USER3, async () => { await expectError("select grant_offer_kit($1)", [USER3], /permission denied/, "cliente NÃO se dá o kit"); });
 
 // --- Medição (0028): eventos de produto e origem do cadastro ---
 const USER4 = "00000000-0000-0000-0000-000000000005";

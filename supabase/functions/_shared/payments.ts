@@ -90,12 +90,17 @@ export async function processSale(db: SupabaseClient, provider: string, n: Sale,
         must(r);
         added = r.data;
       }
+    } else if (product.grant_type === "kit" && n.action === "grant") {
+      // Order bump: as 3 ofertas que mais subiram na última mineração, criadas na conta do cliente
+      const r = await db.rpc("grant_offer_kit", { p_user: userId });
+      must(r);
+      note = ` (${r.data} ofertas do kit)`;
     } else if (product.grant_type === "credits" && n.action !== "revoke") {
       must(await db.rpc("grant_credits", { p_user: userId, p_amount: product.credits, p_reason: `Compra: ${label}`, p_ref: n.productId }));
       added = product.credits;
     }
 
-    const what = product.grant_type === "credits" ? "créditos" : `${product.grant_type} ${product.grant_value}`;
+    const what = product.grant_type === "credits" ? "créditos" : product.grant_type === "kit" ? "kit de ofertas" : `${product.grant_type} ${product.grant_value}`;
     await log("processed", `${n.action} → ${what}${note}${added ? ` (+${added} créditos)` : ""}`);
     return json({ ok: true });
   } catch (e) {

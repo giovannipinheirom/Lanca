@@ -27,12 +27,17 @@ export async function verifyStripeSignature(raw: string, header: string | null, 
   return sigs.some((s) => timingSafeEqual(s, hex));
 }
 
-export async function stripeApi<T>(path: string, init: { method?: "GET" | "POST"; form?: Record<string, string> } = {}): Promise<T> {
+export async function stripeApi<T>(path: string, init: { method?: "GET" | "POST"; form?: Record<string, string>; idempotencyKey?: string } = {}): Promise<T> {
   const key = Deno.env.get("STRIPE_SECRET_KEY");
   if (!key) throw new Error("STRIPE_SECRET_KEY não configurada");
   const r = await fetch(`https://api.stripe.com/v1/${path}`, {
     method: init.method ?? "GET",
-    headers: { Authorization: `Bearer ${key}`, ...(init.form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}) },
+    headers: {
+      Authorization: `Bearer ${key}`,
+      ...(init.form ? { "Content-Type": "application/x-www-form-urlencoded" } : {}),
+      // Cobrança que não pode repetir (downsell, upgrade): o Stripe devolve a mesma resposta no reenvio
+      ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
+    },
     body: init.form ? new URLSearchParams(init.form).toString() : undefined,
   });
   const data = await r.json();

@@ -9,7 +9,9 @@ import { GenerationCard } from "./GenerationCard";
 import { useApp } from "../state/appContext";
 import { cheapestPlanWith, creditsLabel, toolCreditsLine } from "../lib/offers";
 import type { ToolId } from "../lib/types";
-import { PLAN_COPY } from "../lib/pricing";
+import { PLAN_COPY, PRICING } from "../lib/pricing";
+import { toast } from "sonner";
+import { errorMessage } from "../lib/utils";
 import { checkoutLink, formatMoney } from "../lib/utils";
 import { Button, Card } from "./ui";
 import { TOOL_META } from "../lib/catalog";
@@ -37,6 +39,24 @@ function RadarLock({ id }: { id: ToolId }) {
 
   const click = (target: string) => trackEvent("upgrade_clicked", { tool: id, target });
   const proHref = pro?.checkout_url ? checkoutLink(pro.checkout_url, profile, "cadeado-pro") : null;
+  const { refresh } = useApp();
+  const [busy, setBusy] = useState<"pro" | "creditos" | null>(null);
+  // Assinante no cartão (Stripe): upgrade e créditos com 1 clique, sem digitar o cartão de novo
+  const oneClick = !!profile?.stripe_customer_id;
+  async function run(kind: "pro" | "creditos") {
+    click(kind);
+    setBusy(kind);
+    try {
+      if (kind === "pro") await backend.upgradeToPro();
+      else await backend.buyDownsellCredits();
+      await refresh();
+      toast.success(kind === "pro" ? "Pronto: você está no Pro." : "Créditos adicionados.");
+    } catch (e) {
+      toast.error(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
 
   return (
     <Card className="mx-auto max-w-3xl overflow-hidden">
@@ -58,14 +78,20 @@ function RadarLock({ id }: { id: ToolId }) {
         <h2 className="mt-3 font-display text-3xl font-bold">Gostou? Libere ilimitado no Pro.</h2>
         <p className="mt-2 text-base text-muted">Pro: todas as ferramentas sem cadeado e 300 créditos por mês.</p>
         <div className="mt-6 flex flex-col items-start gap-3 sm:flex-row sm:items-center sm:gap-6">
-          {proHref ? (
+          {oneClick ? (
+            <Button size="lg" loading={busy === "pro"} onClick={() => run("pro")}>{upgradeLabel(true)}</Button>
+          ) : proHref ? (
             <a href={proHref} target="_blank" rel="noreferrer" onClick={() => click("pro")}>
               <Button size="lg">{upgradeLabel(true)} <ArrowUpRight className="size-4" /></Button>
             </a>
           ) : (
             <Link to="/configuracoes?aba=plano" onClick={() => click("pro")}><Button size="lg">{upgradeLabel(true)}</Button></Link>
           )}
-          {pack && (
+          {oneClick ? (
+            <button onClick={() => run("creditos")} disabled={!!busy} className="text-sm text-primary-ink hover:underline disabled:opacity-50">
+              Comprar {PRICING.credits_20.credits} créditos por R$ {PRICING.credits_20.price_cents / 100}
+            </button>
+          ) : pack && (
             <a href={checkoutLink(pack.checkout_url!, profile, "cadeado-creditos")} target="_blank" rel="noreferrer" onClick={() => click("creditos")} className="text-sm text-primary-ink hover:underline">
               Comprar {pack.credits} créditos por {formatMoney(pack.price_cents)}
             </a>

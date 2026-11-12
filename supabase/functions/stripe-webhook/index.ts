@@ -7,6 +7,7 @@ import { adminClient, corsHeaders, json } from "../_shared/supabase.ts";
 import { processSale, type Sale } from "../_shared/payments.ts";
 import { priceOf, stripeApi, verifyStripeSignature } from "../_shared/stripe.ts";
 import { sendMetaEvent, type MetaEventInput } from "../_shared/meta.ts";
+import { PRICING } from "../_shared/pricing.ts";
 import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 // deno-lint-ignore no-explicit-any
@@ -46,7 +47,10 @@ Deno.serve(async (req) => {
       // Medição: com valor pago é Purchase; no trial (sem cobrança agora) é StartTrial. event_id = id da sessão,
       // o mesmo que a página /obrigado usa no Pixel.
       const meta: MetaEventInput = {
-        name: Number(o.amount_total ?? 0) > 0 ? "Purchase" : "StartTrial", eventId: String(o.id),
+        // Assinatura do Radar começa no trial: é StartTrial (o Purchase vem na 1ª cobrança, em invoice.paid)
+        name: o.mode === "subscription" && o.metadata?.kind === "radar" && PRICING.radar.trial_days > 0 ? "StartTrial"
+          : Number(o.amount_total ?? 0) > 0 ? "Purchase" : "StartTrial",
+        eventId: String(o.id),
         value: Number(o.amount_total ?? 0) / 100, currency: String(o.currency ?? "brl").toUpperCase(),
         email: o.customer_details?.email ?? o.customer_email, phone: o.customer_details?.phone,
         fbp: o.metadata?.fbp, fbc: o.metadata?.fbc, sourceUrl: o.metadata?.source_url, externalId: o.client_reference_id,

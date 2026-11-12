@@ -148,7 +148,7 @@ export interface PaymentProduct {
   provider: PaymentProvider;
   external_product_id: string;
   label: string;
-  grant_type: "plan" | "tool" | "credits";
+  grant_type: "plan" | "tool" | "credits" | "kit"; // kit: order bump com as 3 ofertas da semana (0030)
   grant_value: string | null;
   credits: number;
   active: boolean;

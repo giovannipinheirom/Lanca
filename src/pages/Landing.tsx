@@ -181,7 +181,11 @@ export default function Landing() {
 
   if (!saved) return <div className="flex h-screen items-center justify-center bg-bg"><Spinner /></div>;
 
-  const href = checkoutHref(c.cta_url || radar?.checkout_url);
+  // Botões: o link do admin, se houver; senão o checkout próprio (/assinar, com trial e bump). Com VITE_CHECKOUT=link
+  // (atalho Kiwify/Cakto do briefing), vai direto ao link de compra do plano.
+  const href = c.cta_url ? checkoutHref(c.cta_url)
+    : import.meta.env.VITE_CHECKOUT === "link" ? checkoutHref(radar?.checkout_url)
+      : `/assinar${typeof window !== "undefined" ? window.location.search : ""}`;
   const savings = monthly * 12 - annual;
   const trust = `${PRICING.radar.trial_days} dias grátis · Cancela em 1 clique · Garantia de ${PRICING.guarantee_days} dias`;
   const sections = [["#radar", "Radar"], ["#metodo", "Método"], ["#decisao", "Decisão"], ["#bonus", "Ferramentas"], ["#preco", "Preço"], ["#perguntas", "Dúvidas"]];

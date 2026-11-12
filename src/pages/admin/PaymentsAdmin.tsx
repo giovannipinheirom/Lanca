@@ -29,7 +29,7 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Draft; onClose: (
     if (!p.external_product_id.trim()) return toast.error("Informe o ID do produto na plataforma de pagamento");
     setSaving(true);
     try {
-      await backend.adminSavePaymentProduct({ ...p, external_product_id: p.external_product_id.trim(), grant_value: p.grant_type === "credits" ? null : p.grant_value });
+      await backend.adminSavePaymentProduct({ ...p, external_product_id: p.external_product_id.trim(), grant_value: p.grant_type === "credits" || p.grant_type === "kit" ? null : p.grant_value });
       toast.success("Produto salvo");
       onSaved();
       onClose();
@@ -58,6 +58,7 @@ function ProductForm({ initial, onClose, onSaved }: { initial: Draft; onClose: (
             <option value="plan">Um plano (assinatura)</option>
             <option value="tool">Uma ferramenta avulsa</option>
             <option value="credits">Pacote de créditos</option>
+            <option value="kit">Kit de 3 ofertas da semana (order bump)</option>
           </Select>
         </Field>
         {p.grant_type === "plan" && (
