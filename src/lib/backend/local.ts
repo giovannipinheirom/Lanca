@@ -56,6 +56,7 @@ interface DemoDb {
   postmortems: Postmortem[];
   patterns: Pattern[];
   seedVersion?: number;
+  events?: { user_id: string; name: string; props: Record<string, unknown>; created_at: string }[]; // medição (0028)
 }
 
 // Template usado para simular a criação de página no modo demonstração (por estilo)
@@ -509,7 +510,7 @@ export function createLocalBackend(): Backend {
       if (db.profiles.find((p) => p.id === acc.id)?.status === "blocked") throw new Error("Conta bloqueada. Fale com o suporte.");
       setSession(acc.id);
     },
-    async signUp(fullName, email, password) {
+    async signUp(fullName, email, password, origin) {
       await delay();
       const mail = email.trim().toLowerCase();
       if (db.accounts.some((a) => a.email === mail)) throw new Error("Já existe uma conta com este e-mail");
@@ -521,6 +522,7 @@ export function createLocalBackend(): Backend {
         id, email: mail, full_name: fullName.trim() || mail.split("@")[0], avatar_url: null,
         role: db.profiles.length === 0 ? "admin" : "user", status: "active",
         plan_id: "free", credits: free?.initial_credits ?? 0, created_at: now(),
+        heard_from: origin?.heard_from ?? null, attribution: origin?.attribution ?? {},
       });
       if (free?.initial_credits) addLedger(id, free.initial_credits, "Créditos iniciais");
       commit();
@@ -1316,6 +1318,12 @@ export function createLocalBackend(): Backend {
     },
     async openBillingPortal() {
       throw new Error("O portal de assinatura do Stripe funciona com o Supabase ligado (fora do modo demonstração).");
+    },
+    async trackEvent(name, props = {}) {
+      const u = sessionUser();
+      if (!u || !/^[a-z][a-z0-9_]{1,59}$/.test(name)) return;
+      db.events = [...(db.events ?? []).slice(-499), { user_id: u.id, name, props, created_at: now() }];
+      commit();
     },
     async cancelSubscription() {
       // Demonstração: sem Stripe, o acesso "continua" por mais 30 dias, como no fim de um período mensal

@@ -61,7 +61,7 @@ export interface Backend {
   getSessionUser(): Promise<SessionUser | null>;
   onAuthChange(cb: (user: SessionUser | null) => void): () => void;
   signIn(email: string, password: string): Promise<void>;
-  signUp(fullName: string, email: string, password: string): Promise<void>;
+  signUp(fullName: string, email: string, password: string, origin?: { heard_from?: string; attribution?: Record<string, string> }): Promise<void>;
   resetPassword(email: string): Promise<void>;
   signOut(): Promise<void>;
 
@@ -218,4 +218,6 @@ export interface Backend {
   openBillingPortal(returnUrl: string): Promise<string>;
   // Cancelar em 1 clique (§4 do briefing de 12/11): assinatura termina no fim do período pago. Devolve até quando vale.
   cancelSubscription(reason?: string): Promise<{ access_until: string | null }>;
+  // Medição (§5): evento de produto do usuário logado. Sem sessão, não grava.
+  trackEvent(name: string, props?: Record<string, unknown>): Promise<void>;
 }

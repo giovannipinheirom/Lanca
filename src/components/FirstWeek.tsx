@@ -7,6 +7,7 @@ import type { Generation, Offer } from "../lib/types";
 import { useApp } from "../state/appContext";
 import { useRadarAccess } from "../state/useRadarAccess";
 import { cn } from "../lib/utils";
+import { trackEvent } from "../lib/track";
 import { Card } from "./ui";
 
 // Primeira semana guiada no Início (estudo de caso de 11/11/2026): do radar ao anúncio no ar e aos primeiros
@@ -18,6 +19,18 @@ export function FirstWeek() {
   const [hidden, setHidden] = useState(() => { try { return localStorage.getItem(key) === "1"; } catch { return false; } });
   const [data, setData] = useState<{ offers: Offer[]; gens: Generation[] } | null>(null);
 
+  // Medição: cada passo concluído vira um evento, uma vez só
+  const doneIds = data ? firstWeekSteps(data.offers, data.gens, radarAccess).filter((s) => s.done).map((s) => s.id).join(",") : "";
+  useEffect(() => {
+    if (!doneIds) return;
+    const seenKey = `${key}:eventos`;
+    let seen: string[] = [];
+    try { seen = JSON.parse(localStorage.getItem(seenKey) ?? "[]"); } catch { /* vazio */ }
+    const fresh = doneIds.split(",").filter((id) => !seen.includes(id));
+    fresh.forEach((step) => trackEvent("onboarding_step_completed", { step }));
+    if (fresh.length) try { localStorage.setItem(seenKey, JSON.stringify([...seen, ...fresh])); } catch { /* sem armazenamento */ }
+  }, [doneIds, key]);
+
   useEffect(() => {
     if (hidden) return;
     Promise.all([backend.listOffers(), backend.listMyGenerations({ limit: 200 })])
@@ -25,8 +38,8 @@ export function FirstWeek() {
       .catch(() => setData(null));
   }, [hidden]);
 
+  const steps = data ? firstWeekSteps(data.offers, data.gens, radarAccess) : [];
   if (hidden || !data) return null;
-  const steps = firstWeekSteps(data.offers, data.gens, radarAccess);
   if (steps.every((s) => s.done)) return null;
   const current = steps.find((s) => !s.done)!;
   const left = stepsToLive(steps);

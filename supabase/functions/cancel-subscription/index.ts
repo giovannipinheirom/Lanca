@@ -32,6 +32,9 @@ Deno.serve(async (req) => {
     }
     const accessUntil = until ? new Date(until * 1000).toISOString() : null;
     await db.from("profiles").update({ plan_cancel_at: accessUntil }).eq("id", user.id);
+    const body = await req.json().catch(() => ({}));
+    const reason = typeof body.reason === "string" ? body.reason.slice(0, 120) : null;
+    await db.from("events").insert({ user_id: user.id, name: "cancel_requested", props: { reason, access_until: accessUntil } });
     return json({ access_until: accessUntil });
   } catch (e) {
     return json({ error: e instanceof Error ? e.message : "Não foi possível cancelar agora. Tente de novo." }, 500);

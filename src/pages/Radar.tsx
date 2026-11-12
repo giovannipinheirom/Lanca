@@ -14,6 +14,7 @@ import { RadarBoard } from "../components/RadarBoard";
 import { RadarChart } from "../components/RadarChart";
 import { useRadarAccess } from "../state/useRadarAccess";
 import { downloadText, radarCsv } from "../lib/exportKit";
+import { trackEvent } from "../lib/track";
 
 // Vista 3D em pedaço próprio: só baixa Three.js quem pedir a vista 3D
 const RadarRibbons = lazy(() => import("../three/RadarRibbons"));
@@ -145,6 +146,7 @@ export default function Radar() {
           link_ad_library: o.link_ad_library, anuncios_ativos: o.anuncios_ativos, ultima_data: o.ultima_data, variacao: o.variacao,
         },
       });
+      trackEvent("radar_offer_started", { offer_id: offer.id, offer_key: o.offer_key, variacao: o.variacao });
       navigate(`/ofertas/${offer.id}`);
     } catch (e) {
       toast.error(errorMessage(e));

@@ -6,9 +6,23 @@
 import { adminClient, corsHeaders, json } from "../_shared/supabase.ts";
 import { processSale, type Sale } from "../_shared/payments.ts";
 import { priceOf, stripeApi, verifyStripeSignature } from "../_shared/stripe.ts";
+import { sendMetaEvent, type MetaEventInput } from "../_shared/meta.ts";
+import type { SupabaseClient } from "jsr:@supabase/supabase-js@2";
 
 // deno-lint-ignore no-explicit-any
 type Obj = any;
+
+/**
+ * Conversão para o Meta (§5 do briefing de 12/11/2026): manda uma vez por event_id e registra em events
+ * (meta_purchase / meta_start_trial), com o resultado do envio. Falha no Meta não derruba o webhook.
+ */
+async function conversion(db: SupabaseClient, e: MetaEventInput, customer: string | null) {
+  const name = e.name === "Purchase" ? "meta_purchase" : "meta_start_trial";
+  const { data: done } = await db.from("events").select("id").eq("name", name).eq("props->>event_id", e.eventId).limit(1);
+  if (done?.length) return;
+  const r = await sendMetaEvent(e);
+  await db.from("events").insert({ user_id: null, name, props: { event_id: e.eventId, customer, value: e.value ?? null, sent: r.sent, error: r.error ?? null } });
+}
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
@@ -29,6 +43,15 @@ Deno.serve(async (req) => {
       if (o.payment_status !== "paid" && o.payment_status !== "no_payment_required") {
         return json({ ok: true, pending: true });
       }
+      // Medição: com valor pago é Purchase; no trial (sem cobrança agora) é StartTrial. event_id = id da sessão,
+      // o mesmo que a página /obrigado usa no Pixel.
+      const meta: MetaEventInput = {
+        name: Number(o.amount_total ?? 0) > 0 ? "Purchase" : "StartTrial", eventId: String(o.id),
+        value: Number(o.amount_total ?? 0) / 100, currency: String(o.currency ?? "brl").toUpperCase(),
+        email: o.customer_details?.email ?? o.customer_email, phone: o.customer_details?.phone,
+        fbp: o.metadata?.fbp, fbc: o.metadata?.fbc, sourceUrl: o.metadata?.source_url, externalId: o.client_reference_id,
+      };
+      await conversion(db, meta, o.customer ?? null);
       const items = await stripeApi<{ data: Obj[] }>(`checkout/sessions/${o.id}/line_items?limit=20`);
       for (const it of items.data) {
         sales.push({
@@ -39,6 +62,13 @@ Deno.serve(async (req) => {
     } else if (event.type === "invoice.paid") {
       // Só renovações: a primeira fatura da assinatura já foi tratada no checkout
       if (o.billing_reason !== "subscription_cycle") return json({ ok: true, ignored: "primeira fatura" });
+      // Primeira cobrança depois do trial: é o Purchase de verdade (só uma vez por cliente)
+      if (Number(o.amount_paid ?? 0) > 0 && o.customer) {
+        const { data: bought } = await db.from("events").select("id").eq("name", "meta_purchase").eq("props->>customer", String(o.customer)).limit(1);
+        if (!bought?.length) {
+          await conversion(db, { name: "Purchase", eventId: String(o.id), value: Number(o.amount_paid) / 100, currency: String(o.currency ?? "brl").toUpperCase(), email: o.customer_email, phone: o.customer_phone }, String(o.customer));
+        }
+      }
       for (const line of o.lines?.data ?? []) {
         sales.push({ action: "renew", event: event.type, email: o.customer_email, productId: priceOf(line), transaction: o.id, customerId: o.customer ?? null });
       }

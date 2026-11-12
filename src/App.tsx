@@ -6,6 +6,7 @@ import { useApp } from "./state/appContext";
 import { AppLayout, RequireAdmin } from "./components/layout/AppLayout";
 import { MENU_ORDER, TOOL_META } from "./lib/catalog";
 import { Spinner } from "./components/ui";
+import { Measurement } from "./components/Measurement";
 
 // Cada tela é carregada sob demanda: o pacote inicial fica só com o layout e o estado
 const Login = lazy(() => import("./pages/Login"));
@@ -35,6 +36,7 @@ export default function App() {
   return (
     <AppProvider>
       <BrowserRouter>
+        <Measurement />
         <Suspense fallback={<Loading />}>
         <Routes>
           <Route path="/login" element={<Login />} />

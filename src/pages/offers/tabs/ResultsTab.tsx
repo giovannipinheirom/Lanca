@@ -10,6 +10,7 @@ import { cn, errorMessage } from "../../../lib/utils";
 import { Badge, Button, Card, Field, Input, Metric, Select, Spinner } from "../../../components/ui";
 import { Section } from "./shared";
 import { brl, pct } from "./method";
+import { trackEvent } from "../../../lib/track";
 
 const FIELDS = Object.keys(FIELD_LABEL) as MetricField[];
 
@@ -39,6 +40,7 @@ function Upload({ experiment, onDone }: { experiment: Experiment; onDone: () => 
     setSaving(true);
     try {
       const r = await backend.uploadExperimentMetrics(experiment.id, parsed.rows);
+      trackEvent("csv_uploaded", { experiment_id: experiment.id, rows: parsed.rows.length });
       toast.success(`${r.inserted} ${r.inserted === 1 ? "linha nova" : "linhas novas"}${r.replaced ? `, ${r.replaced} substituídas` : ""}.`);
       reset();
       onDone();

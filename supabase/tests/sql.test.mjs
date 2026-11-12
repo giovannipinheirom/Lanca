@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -500,6 +500,25 @@ ok(paid.mode === "tool" && paid.credits_spent === 1 && (await db.query("select c
 await asUser(USER3, async () => {
   await db.query("update profiles set plan_cancel_at = now() + interval '10 years' where id = $1", [USER3]);
   ok((await db.query("select plan_cancel_at from profiles where id = $1", [USER3])).rows[0].plan_cancel_at === null, "cliente NÃO mexe na data de fim do acesso (0027)");
+});
+
+// --- Medição (0028): eventos de produto e origem do cadastro ---
+const USER4 = "00000000-0000-0000-0000-000000000005";
+await db.query(`insert into auth.users (id, email, raw_user_meta_data) values ($1, 'ads@x.com', $2)`, [USER4, JSON.stringify({ full_name: "Ads", heard_from: "Hackeado", attribution: { utm_source: "meta", utm_campaign: "radar-47", fbclid: "abc", evil: "x", utm_term: 5 } })]);
+const origin = (await db.query("select heard_from, attribution from profiles where id = $1", [USER4])).rows[0];
+ok(origin.heard_from === "Outro" && origin.attribution.utm_source === "meta" && origin.attribution.fbclid === "abc" && !("evil" in origin.attribution) && !("utm_term" in origin.attribution), "cadastro guarda UTM/fbclid limpos e a origem só da lista");
+await asUser(USER4, async () => {
+  await db.query("insert into events (user_id, name, props) values ($1, 'radar_offer_started', '{\"x\":1}')", [USER4]);
+  ok(true, "cliente grava o próprio evento");
+  await expectError("insert into events (user_id, name) values ($1, 'upgrade_clicked')", [USER], /row-level security/, "cliente NÃO grava evento em nome de outro");
+  await expectError("insert into events (user_id, name) values ($1, 'Nome Ruim!')", [USER4], /check constraint/, "nome de evento fora do padrão é recusado");
+  ok((await db.query("select * from events")).rows.length === 0, "cliente NÃO lê eventos (nem os próprios)");
+  await db.query("update profiles set heard_from = 'Anúncio', attribution = '{}' where id = $1", [USER4]);
+  const o2 = (await db.query("select heard_from, attribution from profiles where id = $1", [USER4])).rows[0];
+  ok(o2.heard_from === "Outro" && o2.attribution.utm_source === "meta", "cliente NÃO reescreve a própria origem");
+});
+await asUser(ADMIN, async () => {
+  ok((await db.query("select * from events where name = 'radar_offer_started'")).rows.length === 1, "admin lê os eventos");
 });
 
 console.log(failures ? `\n${failures} FALHA(S)` : "\nTudo certo");

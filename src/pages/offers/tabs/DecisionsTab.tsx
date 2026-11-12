@@ -7,6 +7,7 @@ import { errorMessage } from "../../../lib/utils";
 import { Button, Card, Field, Input, Select, Spinner, Textarea } from "../../../components/ui";
 import { ActionLocked, Confidence, DecisionBadge } from "./shared";
 import { DECISION_LABEL, useAction, when } from "./method";
+import { trackEvent } from "../../../lib/track";
 
 // Aba Decisões (F5, portão G4): o consultor responde DECISÃO / MOTIVO / AÇÃO / CONFIANÇA e "por que NÃO escalar?",
 // em cima dos números calculados em código. Sem dados suficientes, responde "coletar mais dados" sem gastar crédito.
@@ -30,6 +31,7 @@ export function DecisionsTab({ offer, onMoveDecision }: { offer: Offer; onMoveDe
     setRunning(true);
     try {
       const { decision } = await backend.advise({ offerId: offer.id, experimentId: expId, model });
+      trackEvent("decision_generated", { offer_id: offer.id, decisao: decision?.decisao ?? null });
       setList((l) => [decision, ...(l ?? [])]);
       toast.success(decision.decisao === "coletar_dados" ? "Ainda faltam dados: nenhum crédito foi gasto." : "O consultor respondeu.");
     } catch (e) {

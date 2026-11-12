@@ -63,8 +63,8 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       const { error } = await sb.auth.signInWithPassword({ email, password });
       if (error) throw new Error(error.message === "Invalid login credentials" ? "E-mail ou senha incorretos" : error.message);
     },
-    async signUp(fullName, email, password) {
-      const { error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName } } });
+    async signUp(fullName, email, password, origin) {
+      const { error } = await sb.auth.signUp({ email, password, options: { data: { full_name: fullName, heard_from: origin?.heard_from ?? null, attribution: origin?.attribution ?? {} } } });
       if (error) throw new Error(error.message);
     },
     async resetPassword(email) {
@@ -554,6 +554,12 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
     async openBillingPortal(returnUrl) {
       const res = await invoke<{ url: string }>(sb, "stripe-portal", { return_url: returnUrl });
       return res.url;
+    },
+    async trackEvent(name, props = {}) {
+      const { data } = await sb.auth.getSession();
+      const uid = data.session?.user.id;
+      if (!uid) return;
+      await sb.from("events").insert({ user_id: uid, name, props });
     },
     async cancelSubscription(reason) {
       return invoke<{ access_until: string | null }>(sb, "cancel-subscription", { reason: reason ?? null });

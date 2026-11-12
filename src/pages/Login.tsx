@@ -4,7 +4,8 @@ import { toast } from "sonner";
 import { backend } from "../lib/backend";
 import { useApp } from "../state/appContext";
 import { errorMessage } from "../lib/utils";
-import { Button, Field, Input } from "../components/ui";
+import { Button, Field, Input, Select } from "../components/ui";
+import { HEARD_FROM, storedAttribution } from "../lib/attribution";
 import { BrandMark } from "../components/Logo";
 
 type Mode = "login" | "signup" | "reset";
@@ -18,6 +19,7 @@ export default function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [accepted, setAccepted] = useState(false);
+  const [heard, setHeard] = useState("");
   const [loading, setLoading] = useState(false);
 
   if (ready && user) return <Navigate to={(location.state as { from?: string })?.from ?? "/"} replace />;
@@ -34,7 +36,7 @@ export default function Login() {
         await backend.signIn(email, password);
         navigate("/");
       } else if (mode === "signup") {
-        await backend.signUp(name, email, password);
+        await backend.signUp(name, email, password, { heard_from: heard || undefined, attribution: storedAttribution() as Record<string, string> });
         if (backend.mode === "supabase") toast.success("Conta criada. Se pedirmos confirmação, confira seu e-mail.");
         navigate("/");
       } else {
@@ -95,6 +97,14 @@ export default function Login() {
                   minLength={6}
                   required
                 />
+              </Field>
+            )}
+            {mode === "signup" && (
+              <Field label={`Como você conheceu o ${branding.app_name}?`}>
+                <Select className="h-12 rounded-[12px] px-4 text-base" value={heard} onChange={(e) => setHeard(e.target.value)}>
+                  <option value="">Escolher (opcional)</option>
+                  {HEARD_FROM.map((h) => <option key={h} value={h}>{h}</option>)}
+                </Select>
               </Field>
             )}
             {mode === "signup" && (

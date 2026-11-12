@@ -1192,3 +1192,18 @@ Visual continua o padrão Apple (decisão do Giovanni); Stripe em modo teste at�
   assinatura" marca `cancel_at_period_end` no Stripe e mostra "Seu acesso continua até DD/MM". Motivo opcional.
 - Atenção: o plano Teste (cadastro grátis) também tem 1 uso de cada ferramenta, como antes. Se o uso grátis deve
   ser só de quem paga a Entrada, falta decidir.
+
+**Etapa 2 — medição.**
+- Migração `0028_medicao.sql`: tabela `events` (o cliente só grava os próprios, ninguém além do admin lê),
+  `profiles.attribution` (UTM e fbclid do primeiro toque, limpos no servidor) e `profiles.heard_from` ("Como você
+  conheceu?", só valores da lista). Cadastro tem o campo novo.
+- Pixel (`src/lib/track.ts`, `components/Measurement.tsx`): só com `VITE_META_PIXEL_ID` e depois do aceite dos
+  cookies (LGPD). PageView em toda tela, ViewContent na landing, InitiateCheckout nos botões de compra; Purchase
+  na página /obrigado entra na Etapa 5 com o id da sessão como event_id.
+- API de Conversões (`_shared/meta.ts`, com teste): o `stripe-webhook` manda Purchase (com valor) ou StartTrial
+  (trial sem cobrança) no checkout, e Purchase na primeira cobrança depois do trial; uma vez por event_id,
+  registrado em `events` (meta_purchase / meta_start_trial). Segredos: META_PIXEL_ID, META_CAPI_TOKEN.
+- Eventos de produto: radar_offer_started, csv_uploaded, decision_generated, onboarding_step_completed,
+  cancel_requested (com o motivo). tool_free_use_consumed, lock_screen_viewed, upgrade_* entram nas etapas 3 e 5.
+- Falta para o aceite "compra de teste aparece deduplicada no Gerenciador de Eventos": o ID do Pixel e o token,
+  e o checkout da Etapa 5.

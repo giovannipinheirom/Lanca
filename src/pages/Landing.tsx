@@ -15,6 +15,7 @@ import { ToolReels } from "../components/landing/ToolReels";
 import { Reveal } from "../components/landing/Reveal";
 import { CreativeMarquee } from "../components/landing/CreativeMarquee";
 import { FeatureDuo } from "../components/landing/FeatureDuo";
+import { pixel } from "../lib/track";
 
 // Landing de vendas (/oferta), no formato de uma página de produto da Apple: barra fina translúcida, títulos
 // grandes e centrados, seções que alternam branco e cinza claro, blocos de 28 px e um só azul para as ações.
@@ -39,7 +40,8 @@ function ctaHref(url: string) {
 function Cta({ c, className }: { c: LandingContent; className?: string }) {
   const href = ctaHref(c.cta_url);
   const cls = cn("press inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-base text-on-primary hover:brightness-110", className);
-  return href.startsWith("/") ? <Link to={href} className={cls}>{c.cta_label}</Link> : <a href={href} className={cls}>{c.cta_label}</a>;
+  const onClick = () => pixel("InitiateCheckout", { content_name: c.cta_label });
+  return href.startsWith("/") ? <Link to={href} className={cls} onClick={onClick}>{c.cta_label}</Link> : <a href={href} className={cls} onClick={onClick}>{c.cta_label}</a>;
 }
 
 // Link de texto azul com a seta, o segundo nível de ação
@@ -125,6 +127,7 @@ export default function Landing() {
   const [webgl] = useState(hasWebGL);
   const [show3d, setShow3d] = useState(false);
   const progress = useRef(0);
+  useEffect(() => { pixel("ViewContent", { content_name: "landing" }); }, []);
   const scroller = useRef<HTMLDivElement>(null);
   const heroTrack = useRef<HTMLDivElement>(null);
 
