@@ -1,33 +1,38 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { Check, ChevronRight, Download, Minus, PenLine, Puzzle, ShieldCheck } from "lucide-react";
+import { Check, ChevronDown, ShieldCheck } from "lucide-react";
 import { useApp } from "../state/appContext";
 import { backend } from "../lib/backend";
-import { MENU_ORDER } from "../lib/catalog";
-import { creditExamplesText, creditNote, fillVars, landingPlans, withDefaults, type LandingContent } from "../lib/landing";
+import { MENU_ORDER, TOOL_META } from "../lib/catalog";
+import { fillVars, withDefaults, type LandingContent } from "../lib/landing";
 import { GATE_G5, GATE_ON_EXIT, PHASES, type OfferPhase } from "../lib/offerMethod";
+import { computeMetrics } from "../lib/economics";
+import { PLAN_RADAR, PRICING } from "../lib/pricing";
 import { cn, formatMoney } from "../lib/utils";
 import { useReducedMotion } from "../styles/motion";
-import { Spinner } from "../components/ui";
+import { Badge, Spinner } from "../components/ui";
 import { BrandMark } from "../components/Logo";
-import { ProductFilm } from "../components/landing/ProductFilm";
-import { ToolReels } from "../components/landing/ToolReels";
 import { Reveal } from "../components/landing/Reveal";
 import { CreativeMarquee } from "../components/landing/CreativeMarquee";
-import { FeatureDuo } from "../components/landing/FeatureDuo";
+import { HeroRadar } from "../components/landing/HeroRadar";
+import { RadarBoard } from "../components/RadarBoard";
+import { EXAMPLE_ROWS, MINED, OFFERS, PARAMS, SERIES } from "../components/landing/radarSample";
+import { COPYWRITERS } from "../tools/copies/options";
 import { pixel } from "../lib/track";
 
-// Landing de vendas (/oferta), no formato de uma página de produto da Apple: barra fina translúcida, títulos
-// grandes e centrados, seções que alternam branco e cinza claro, blocos de 28 px e um só azul para as ações.
-// Abre sem login, sempre no tema claro (escolha do Giovanni em 09/11/2026).
-// O 3D (a lança que se abre nas 9 ferramentas) vem num pedaço separado e só depois da primeira pintura: o maior
-// elemento da primeira tela é o título em HTML, nunca o canvas. Com "menos movimento" ou sem WebGL, fica o desenho
-// estático. Os textos vêm de Administração > Landing page.
-const SpearHero = lazy(() => import("../three/SpearHero"));
+// Landing de resposta direta (/oferta), briefing de 12/11/2026 (§7): página longa com UM preço, o do Lança Radar.
+// O Pro não aparece aqui (só no upsell). Visual no padrão Apple: barra fina translúcida, títulos grandes,
+// seções alternando branco e cinza, um só azul para as ações. Sempre no tema claro. Textos editáveis em
+// Administração > Landing page; o resto vem dos componentes reais do app.
+const ProductFilm = lazy(() => import("../components/landing/ProductFilm").then((m) => ({ default: m.ProductFilm })));
 
-// Link do botão: leva junto os parâmetros do anúncio (utm_*, src, sck, fbclid...) para o checkout
-function ctaHref(url: string) {
-  if (!url) return "/login";
+const NO_PERIOD = new Map();
+const brl = (cents: number) => `R$ ${(cents / 100).toLocaleString("pt-BR", { maximumFractionDigits: 2 })}`;
+
+// Para onde vão os botões: o link do admin, o checkout do Lança Radar ou o cadastro com o plano escolhido.
+// Leva junto os parâmetros do anúncio (utm_*, fbclid...).
+function checkoutHref(url: string | null | undefined) {
+  if (!url) return `/login?plano=${PLAN_RADAR}`;
   try {
     const u = new URL(url);
     new URLSearchParams(window.location.search).forEach((v, k) => { if (!u.searchParams.has(k)) u.searchParams.set(k, v); });
@@ -37,52 +42,25 @@ function ctaHref(url: string) {
   }
 }
 
-function Cta({ c, className }: { c: LandingContent; className?: string }) {
-  const href = ctaHref(c.cta_url);
-  const cls = cn("press inline-flex h-12 items-center justify-center rounded-full bg-primary px-7 text-base text-on-primary hover:brightness-110", className);
-  const onClick = () => pixel("InitiateCheckout", { content_name: c.cta_label });
-  return href.startsWith("/") ? <Link to={href} className={cls} onClick={onClick}>{c.cta_label}</Link> : <a href={href} className={cls} onClick={onClick}>{c.cta_label}</a>;
-}
-
-// Link de texto azul com a seta, o segundo nível de ação
-function TextLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
-  return (
-    <a href={href} className={cn("group inline-flex items-center gap-0.5 text-lg text-primary-ink hover:underline", className)}>
-      {children} <ChevronRight className="size-4 transition-transform group-hover:translate-x-0.5" />
-    </a>
+function Buy({ href, label, className, small }: { href: string; label: string; className?: string; small?: boolean }) {
+  const cls = cn(
+    "press inline-flex items-center justify-center rounded-full bg-primary text-on-primary hover:brightness-110",
+    small ? "h-7 px-3 text-xs" : "h-12 px-7 text-base",
+    className,
   );
+  const onClick = () => pixel("InitiateCheckout", { content_name: label, value: PRICING.radar.monthly_cents / 100, currency: "BRL" });
+  return href.startsWith("/") ? <Link to={href} className={cls} onClick={onClick}>{label}</Link> : <a href={href} className={cls} onClick={onClick}>{label}</a>;
 }
 
 // Cabeçalho de seção: sobretítulo, título grande e uma frase, tudo centrado
-function Head({ eyebrow, title, text }: { eyebrow?: string; title: ReactNode; text?: ReactNode }) {
+function Head({ eyebrow, title, text, id }: { eyebrow?: string; title: ReactNode; text?: ReactNode; id?: string }) {
   return (
     <div className="mx-auto max-w-4xl px-5 text-center sm:px-6">
       {eyebrow && <p className="text-lg font-semibold text-muted md:text-xl">{eyebrow}</p>}
-      <h2 className={cn("font-display text-4xl font-bold text-balance md:text-5xl lg:text-6xl", eyebrow && "mt-2")}>{title}</h2>
+      <h2 id={id} className={cn("font-display text-4xl font-bold text-balance md:text-5xl lg:text-6xl", eyebrow && "mt-2")}>{title}</h2>
       {text && <p className="mx-auto mt-5 max-w-2xl text-lg text-pretty text-muted md:text-xl">{text}</p>}
     </div>
   );
-}
-
-// Desenho estático da lança: primeira pintura, "menos movimento" e aparelhos sem WebGL
-function SpearStatic() {
-  return (
-    <svg viewBox="0 0 600 260" className="h-full w-full" aria-hidden="true">
-      <g transform="rotate(-12 300 130)">
-        {Array.from({ length: 9 }, (_, i) => (
-          <g key={i}>
-            <rect x={40 + i * 50} y={122} width={46} height={16} rx={3} fill="var(--fill)" stroke="var(--line)" />
-            <rect x={86 + i * 50} y={119} width={4} height={22} rx={2} fill="var(--line-strong)" />
-          </g>
-        ))}
-        <path d="M490 130 L560 112 L585 130 L560 148 Z" fill="none" stroke="var(--line-strong)" />
-      </g>
-    </svg>
-  );
-}
-
-function hasWebGL() {
-  try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch { return false; }
 }
 
 // O trilho do método acende fase por fase conforme a seção passa pela tela
@@ -120,17 +98,50 @@ function MethodRail() {
   );
 }
 
+// Decisão com dados: os mesmos números do cálculo do app, num exemplo (avisado)
+function DecisionCard() {
+  const m = useMemo(() => computeMetrics(EXAMPLE_ROWS, PARAMS), []);
+  const tiles: [string, string][] = [
+    ["Gasto", formatMoney(Math.round((m.gasto ?? 0) * 100))],
+    ["Vendas", String(m.vendas ?? 0)],
+    ["CPA", formatMoney(Math.round((m.cpa ?? 0) * 100))],
+    ["ROAS", (m.roas ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })],
+    ["CPA de empate", formatMoney(Math.round((m.cpa_equilibrio ?? 0) * 100))],
+  ];
+  return (
+    <div className="mx-auto max-w-5xl rounded-[28px] bg-surface p-6 md:p-10">
+      <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-5">
+        {tiles.map(([k, v]) => (
+          <div key={k}><p className="text-sm text-muted">{k}</p><p className="mt-1 font-mono text-2xl tabular md:text-3xl">{v}</p></div>
+        ))}
+      </div>
+      <div className="mt-8 border-t border-line pt-6">
+        <div className="flex flex-wrap items-center gap-2"><span className="text-sm text-muted">Consultor</span><Badge tone="brand">continuar</Badge></div>
+        <p className="mt-3 text-lg">O CPA está abaixo do de empate: sobra margem por venda. Manter o orçamento e subir dois conceitos novos do anúncio que mais vende.</p>
+        <p className="mt-3 text-sm text-muted">Por que não escalar ainda: o melhor anúncio tem 19 vendas; o critério é chegar a 50 antes de concluir.</p>
+      </div>
+      <p className="mt-6 text-xs text-muted">Exemplo com números ilustrativos. No app, eles vêm dos seus CSVs.</p>
+    </div>
+  );
+}
+
+const FAQ: [string, string][] = [
+  ["De onde vêm os dados do radar?", "Da Biblioteca de Anúncios do Meta. Toda segunda e quinta as ofertas low ticket com anúncios ativos são mineradas e entram no radar com o link de cada uma e o motivo de estar ali. A contagem é um mínimo (só o que a Biblioteca mostra): é sinal de escala, não prova de venda."],
+  ["Serve para quem está começando?", "Sim. Você não começa do zero: escolhe uma oferta que já está rodando, entende por que ela sobe, e o Método dos Portões diz o próximo passo, da análise da referência à decisão de continuar, matar ou escalar."],
+  ["O que acontece depois do uso grátis de cada ferramenta?", "O resultado fica na sua Biblioteca e a ferramenta ganha um cadeado. Para usar de novo, você libera no Pro (as ferramentas sem cadeado, com 300 créditos por mês) ou compra um pacote de 20 créditos. O radar, o método e a decisão continuam no seu plano."],
+  ["Como cancelo?", "Em Configurações › Plano › Cancelar assinatura. São dois cliques, sem e-mail nem WhatsApp, e o acesso continua até o fim do período que você já pagou."],
+  ["Funciona com Kiwify, Hotmart e Cakto?", "Sim. O app não depende da plataforma em que você vende: os números entram pelos CSVs do Gerenciador de Anúncios e da Utmify, e criativos, copies e páginas saem em arquivo comum para usar onde quiser."],
+  ["Preciso da Utmify?", "Não. Com o CSV do Gerenciador de Anúncios o app já calcula gasto, CPA e ROAS. Com o da Utmify, as vendas e o lucro por anúncio ficam mais precisos."],
+];
+
 export default function Landing() {
-  const { branding, tools, plans } = useApp();
+  const { branding, plans } = useApp();
   const [saved, setSaved] = useState<Partial<LandingContent> | null>(null);
   const reduced = useReducedMotion();
-  const [webgl] = useState(hasWebGL);
-  const [show3d, setShow3d] = useState(false);
-  const progress = useRef(0);
-  useEffect(() => { pixel("ViewContent", { content_name: "landing" }); }, []);
-  const scroller = useRef<HTMLDivElement>(null);
-  const heroTrack = useRef<HTMLDivElement>(null);
+  const [sticky, setSticky] = useState(false);
+  const radarRef = useRef<HTMLElement>(null);
 
+  useEffect(() => { pixel("ViewContent", { content_name: "landing", value: PRICING.radar.monthly_cents / 100, currency: "BRL" }); }, []);
   useEffect(() => { backend.getLanding().then(setSaved).catch(() => setSaved({})); }, []);
   useEffect(() => { document.title = branding.app_name; }, [branding.app_name]);
   // A landing é sempre clara, independentemente do tema escolhido no app
@@ -140,50 +151,45 @@ export default function Landing() {
     root.classList.remove("dark");
     return () => { if (had) root.classList.add("dark"); };
   }, []);
-  // O 3D entra depois da primeira pintura (o título é o maior elemento da tela, não o canvas)
+  // Botão fixo no rodapé do celular a partir da seção do radar
   useEffect(() => {
-    if (reduced || !webgl) return;
-    const id = window.setTimeout(() => setShow3d(true), 400);
-    return () => window.clearTimeout(id);
-  }, [reduced, webgl]);
+    const el = radarRef.current;
+    if (!el) return;
+    const io = new IntersectionObserver(([e]) => setSticky(e.isIntersecting || e.boundingClientRect.top < 0), { threshold: 0 });
+    io.observe(el);
+    return () => io.disconnect();
+  }, [saved]);
 
-  // Progresso do arremesso: 0 no topo, 1 quando a seção fixa do herói termina
-  function onScroll() {
-    const t = heroTrack.current;
-    const s = scroller.current;
-    if (!t || !s) return;
-    const max = t.offsetHeight - s.clientHeight;
-    progress.current = Math.min(1, Math.max(0, s.scrollTop / Math.max(1, max)));
-  }
+  const radar = plans.find((p) => p.id === PLAN_RADAR && p.active);
+  const monthly = radar?.price_cents ?? PRICING.radar.monthly_cents;
+  const annual = radar?.annual_price_cents ?? PRICING.radar.annual_cents;
+  const planName = radar?.name ?? PRICING.radar.name;
 
   const c = useMemo(() => {
     const base = withDefaults(saved);
-    const vars = { app: branding.app_name, mecanismo: base.mechanism_name };
+    const vars = { app: branding.app_name, mecanismo: base.mechanism_name, plano: planName, preco: brl(monthly) };
     return {
       ...base,
       headline: fillVars(base.headline, vars),
       subheadline: fillVars(base.subheadline, vars),
+      cta_label: fillVars(base.cta_label, vars),
       mechanism_text: fillVars(base.mechanism_text, vars),
       mechanism_title: fillVars(base.mechanism_title, vars),
       final_title: fillVars(base.final_title, vars),
     };
-  }, [saved, branding.app_name]);
-
-  // Sem VSL na landing (pedido de 09/11/2026), o botão e o resto da página aparecem sempre
-  const show = true;
+  }, [saved, branding.app_name, planName, monthly]);
 
   if (!saved) return <div className="flex h-screen items-center justify-center bg-bg"><Spinner /></div>;
 
-  const live = MENU_ORDER.filter((id) => tools.find((t) => t.id === id && t.enabled && !t.coming_soon));
-  const sellable = landingPlans(plans, c);
-  // Explica o que é crédito com o custo real das ferramentas (estudo de caso de 11/11/2026)
-  const pricingNote = ["Assinatura mensal no cartão.", creditNote(tools), "Recargas e plano anual também no Pix."].filter(Boolean).join(" ");
-
-  const sections = [["#demo", "Visão geral"], ["#criativos", "Criativos"], ["#ferramentas", "Ferramentas"], ["#planos", "Planos"], ["#metodo", "Método"]];
+  const href = checkoutHref(c.cta_url || radar?.checkout_url);
+  const savings = monthly * 12 - annual;
+  const trust = `${PRICING.radar.trial_days} dias grátis · Cancela em 1 clique · Garantia de ${PRICING.guarantee_days} dias`;
+  const sections = [["#radar", "Radar"], ["#metodo", "Método"], ["#decisao", "Decisão"], ["#bonus", "Ferramentas"], ["#preco", "Preço"], ["#perguntas", "Dúvidas"]];
+  const tools = MENU_ORDER.filter((id) => id !== "editor");
 
   return (
-    <div ref={scroller} onScroll={onScroll} className="relative h-screen overflow-x-hidden overflow-y-auto bg-surface text-fg" data-scroll-root>
-      {/* Barra fina e translúcida, como a navegação de uma página de produto: marca, seções em texto pequeno e o botão azul */}
+    <div className="relative h-screen overflow-x-hidden overflow-y-auto bg-surface text-fg" data-scroll-root>
+      {/* Barra fina e translúcida: marca, seções em texto pequeno e o botão azul */}
       <header className="glass hairline-b sticky top-0 z-20">
         <div className="mx-auto flex h-12 max-w-[1024px] items-center gap-6 px-4 sm:px-6">
           <a href="#" className="flex items-center gap-2">
@@ -191,197 +197,181 @@ export default function Landing() {
             <span className="font-display text-xl font-bold">{branding.app_name}</span>
           </a>
           <nav aria-label="Seções" className="ml-auto hidden items-center gap-7 text-xs text-fg/80 md:flex">
-            {sections.map(([href, label]) => (
-              <a key={href} href={href} className="transition-colors hover:text-fg">{label}</a>
-            ))}
+            {sections.map(([h, label]) => <a key={h} href={h} className="transition-colors hover:text-fg">{label}</a>)}
           </nav>
           <div className="ml-auto flex items-center gap-4 md:ml-0">
             <Link to="/login" className="text-xs text-fg/80 hover:text-fg">Entrar</Link>
-            <a href={ctaHref(c.cta_url)} className="press inline-flex h-7 items-center rounded-full bg-primary px-3 text-xs text-on-primary hover:brightness-110">{c.cta_label}</a>
+            <Buy href={href} label={`${brl(monthly)}/mês`} small />
           </div>
         </div>
       </header>
 
-      {/* Herói: a lança fica numa camada atrás do título e do subtítulo. A seção fica fixa enquanto o scroll
-          a lança para fora da tela; o texto continua no lugar, por cima. */}
-      <div ref={heroTrack} className={cn("relative", show3d ? "h-[190vh]" : "")}>
-        <section className={cn("relative isolate flex min-h-[calc(100svh-3rem)] flex-col items-center justify-center overflow-hidden px-5 py-16 text-center sm:px-6", show3d && "sticky top-12")}>
-          {/* O canvas ocupa a tela inteira: lançada, ela sai pela borda da tela, não pela borda do bloco */}
-          <div aria-hidden="true" className="absolute inset-0 -z-10">
-            {show3d ? (
-              <Suspense fallback={<SpearStatic />}>
-                <SpearHero progress={progress} />
-              </Suspense>
-            ) : (
-              <SpearStatic />
-            )}
-          </div>
-          {/* Véu da cor do fundo atrás do texto: a lança passa por baixo sem tirar a leitura do título */}
-          <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10 bg-[radial-gradient(ellipse_44%_32%_at_50%_50%,color-mix(in_srgb,var(--surface)_82%,transparent)_35%,transparent_100%)] max-sm:bg-[radial-gradient(ellipse_80%_30%_at_50%_50%,color-mix(in_srgb,var(--surface)_72%,transparent)_40%,transparent_100%)]" />
-          <h1 className="reveal-mask max-w-5xl font-display text-5xl font-bold text-balance md:text-6xl lg:text-7xl">{c.headline}</h1>
-          {c.subheadline && <p className="reveal-mask-2 mt-5 max-w-3xl text-xl text-pretty text-muted md:text-2xl">{c.subheadline}</p>}
-          {show && (
-            <div className="reveal-mask-2 mt-8 flex flex-col items-center gap-4 sm:flex-row sm:gap-7">
-              <Cta c={c} />
-              <TextLink href="#demo">Ver funcionando</TextLink>
-            </div>
-          )}
-        </section>
-      </div>
+      {/* 1. Herói: a promessa de decisão, o preço e o gráfico do radar lendo leitura a leitura */}
+      <section className="px-5 pt-14 pb-16 text-center sm:px-6 md:pt-20 md:pb-24">
+        <p className="reveal-mask text-base font-semibold text-muted md:text-lg">{c.eyebrow}</p>
+        <h1 className="reveal-mask mx-auto mt-3 max-w-5xl font-display text-5xl font-bold text-balance md:text-6xl lg:text-7xl">{c.headline}</h1>
+        <p className="reveal-mask-2 mx-auto mt-5 max-w-3xl text-xl text-pretty text-muted md:text-2xl">{c.subheadline}</p>
+        <div className="reveal-mask-2 mt-8 flex flex-col items-center gap-3">
+          <Buy href={href} label={c.cta_label} />
+          <p className="text-sm text-muted">{trust}</p>
+        </div>
+        <div className="mx-auto mt-12 max-w-3xl rounded-[28px] bg-bg p-5 md:mt-16 md:p-8"><HeroRadar reduced={reduced} /></div>
+      </section>
 
-      {/* O sistema funcionando: vídeo feito em código com os componentes reais do app (não é MP4) */}
-      <section id="demo" aria-label={`O ${branding.app_name} funcionando`} className="scroll-mt-12 bg-bg">
+      {/* 2. A dor */}
+      <section className="bg-bg">
         <Reveal className="py-20 md:py-28">
-          <Head eyebrow="Visão geral" title="Do radar à decisão, na tela de verdade." />
-          <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16"><ProductFilm reduced={reduced} /></div>
-        </Reveal>
-        {/* Estudo de caso de 11/11/2026: o medo é ficar preso e receber texto genérico. Três garantias, com o que existe. */}
-        <Reveal className="pb-20 md:pb-28">
-          <Head title={<span id="sem-prender">Encaixa no que você já usa.</span>} text="O que sai do app é seu, em arquivo comum, e você usa só a parte que quiser." />
-          <ul className="mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:mt-14 md:grid-cols-3">
-            {[
-              { icon: Download, title: "Tudo sai em arquivo comum", text: "Criativos em PNG, vídeo em MP4, página em HTML, radar em planilha e a copy já nos campos do Gerenciador do Meta. A oferta inteira baixa num .zip." },
-              { icon: Puzzle, title: "Use só a parte que quiser", text: "Só o radar, só as ferramentas ou o fluxo inteiro. Nada obriga a trocar o Canva, o CapCut ou o seu checkout." },
-              { icon: PenLine, title: "Sem cara de IA", text: "Cole seus textos em Sua voz e a IA escreve do seu jeito. Frase pronta é marcada antes de publicar, e prova que não existe fica [INSERIR ...]." },
-            ].map(({ icon: Icon, title, text }) => (
-              <li key={title} className="rounded-[28px] bg-surface p-8">
-                <Icon className="size-6 text-primary-ink" />
-                <p className="mt-5 font-display text-xl font-bold">{title}</p>
-                <p className="mt-2 text-base text-muted">{text}</p>
+          <Head title={c.pain_title} />
+          <ol className="mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:grid-cols-2">
+            {c.pains.map((p, i) => (
+              <li key={i} className="flex gap-5 rounded-[28px] bg-surface p-7 text-lg">
+                <span className="font-display text-2xl font-bold text-muted tabular">{i + 1}</span>
+                <span>{p}</span>
               </li>
             ))}
-          </ul>
+          </ol>
         </Reveal>
       </section>
 
-      {show && (
-        <>
-          {/* Blocos lado a lado: Criativos e Páginas, Edição de vídeo embaixo, com peças reais da plataforma */}
-          <section>
-            <Reveal className="py-20 md:py-28">
-              <Head title={<>Do criativo ao vídeo e à página, sem sair do {branding.app_name}.</>} />
-              <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16"><FeatureDuo reduced={reduced} appName={branding.app_name} /></div>
-            </Reveal>
-          </section>
-
-          {/* Criativos de verdade, gerados na plataforma, num carrossel infinito */}
-          <section id="criativos" className="scroll-mt-12 bg-bg">
-            <Reveal className="py-20 md:py-28">
-              <Head eyebrow="Feitos na plataforma" title="Criativos que saíram daqui." text={<>Peças geradas nas ferramentas do {branding.app_name}, prontas para anunciar.</>} />
-              <div className="mt-12 md:mt-16"><CreativeMarquee reduced={reduced} /></div>
-            </Reveal>
-          </section>
-
-          {c.show_tools && (
-            <section id="ferramentas" className="scroll-mt-12">
-              <Reveal className="py-20 md:py-28">
-                <Head
-                  eyebrow="Ferramentas de IA"
-                  title={<>As {live.length} ferramentas, já com o DNA da oferta.</>}
-                  text="Cada uma começa sabendo o avatar, a dor e o mecanismo da oferta, e cada peça sai ligada a uma hipótese para testar."
-                />
-                <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16">
-                  <ToolReels reduced={reduced} items={live.map((id) => { const t = tools.find((x) => x.id === id)!; return { id, name: t.name, description: t.description }; })} />
-                </div>
-              </Reveal>
-            </section>
-          )}
-
-          {/* Três passos, em blocos */}
-          <section className="bg-bg">
-            <div className="mx-auto grid max-w-6xl gap-4 px-4 py-20 sm:px-6 md:grid-cols-3 md:py-28">
-              {c.steps.map((s, i) => (
-                <Reveal key={i} delay={i * 0.12} className="rounded-[28px] bg-surface p-8 md:p-10">
-                  <p className="font-display text-5xl font-bold text-primary-ink tabular">{i + 1}</p>
-                  <h3 className="mt-6 font-display text-2xl font-bold md:text-3xl">{s.title}</h3>
-                  <p className="mt-3 text-base text-muted">{s.text}</p>
-                </Reveal>
-              ))}
+      {/* 3. Radar: o porquê de cada oferta, com dados reais de uma mineração (anunciantes ocultos) */}
+      <section id="radar" ref={radarRef} className="scroll-mt-12">
+        <Reveal className="py-20 md:py-28">
+          <Head title="Veja quem está subindo, leitura a leitura." text="Cada oferta vem com o porquê: só o que foi medido, com etiqueta de fato, hipótese ou alerta. Um clique em Começar esta oferta e ela entra no seu trilho." />
+          <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6">
+            <div className="rounded-[28px] bg-bg p-4 md:p-6">
+              <RadarBoard offers={OFFERS.slice(0, 4)} series={SERIES} period={NO_PERIOD} chartKeys={[]} showChartToggle={false} highlight={null} basing={null}
+                onToggle={() => {}} onFocus={() => {}} revealActions openWhy={OFFERS[0].offer_key} blurAdvertiser
+                onBase={() => { pixel("InitiateCheckout", { content_name: "radar-começar-oferta" }); window.location.assign(href); }} />
             </div>
-          </section>
+            <p className="mt-3 text-center text-xs text-muted">Ofertas reais da mineração de {new Date(`${MINED}T12:00:00`).toLocaleDateString("pt-BR")}; anunciantes ocultos.</p>
+          </div>
+        </Reveal>
+      </section>
 
-          {sellable.length > 0 && (
-            <section id="planos" className="scroll-mt-12">
-              <Reveal className="py-20 md:py-28">
-                <Head title="Escolha o seu plano." text={pricingNote} />
-                <div className={cn("mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:mt-16 md:grid-cols-2", sellable.length > 2 && "lg:grid-cols-3")}>
-                  {sellable.map((p) => {
-                    const n = live.filter((id) => p.tools.includes(id)).length;
-                    // Destaque: o plano marcado como destaque no admin (ou, sem nenhum, o mais caro mostrado)
-                    const star = sellable.some((x) => x.highlight) ? p.highlight : p === sellable[sellable.length - 1];
-                    return (
-                      <div key={p.id} className={cn("relative flex flex-col rounded-[28px] bg-bg p-8", star && "shadow-[inset_0_0_0_2px_var(--primary)]")}>
-                        {star && <span className="mb-4 self-start rounded-full bg-primary/12 px-2.5 py-0.5 text-xs font-medium text-primary-ink">Recomendado</span>}
-                        <p className="font-display text-2xl font-bold">{p.name}</p>
-                        <p className="mt-3 font-display text-4xl font-bold tabular">{formatMoney(p.price_cents)}<span className="text-base font-normal text-muted"> /mês</span></p>
-                        <ul className="mt-6 flex-1 space-y-3 border-t border-line-strong pt-6 text-sm">
-                          <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> {n >= live.length ? `As ${live.length} ferramentas` : `${n} ferramentas`}</li>
-                          {!p.byok && p.monthly_credits > 0 && (
-                            <li className="flex gap-2.5">
-                              <Check className="mt-0.5 size-4 shrink-0 text-primary-ink" />
-                              <span>
-                                {p.monthly_credits} créditos por mês
-                                {/* Créditos traduzidos em entregas, pelo custo real de cada ferramenta */}
-                                {creditExamplesText(p.monthly_credits, tools) && <span className="block text-muted">{creditExamplesText(p.monthly_credits, tools)}</span>}
-                              </span>
-                            </li>
-                          )}
-                          {(p.tools as string[]).includes("analise") && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Fluxo da oferta com análise e modelagem</li>}
-                          {(p.tools as string[]).includes("consultor") && <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Consultor e aprendizados</li>}
-                          {p.radar ? (
-                            <li className="flex gap-2.5"><Check className="mt-0.5 size-4 shrink-0 text-primary-ink" /> Radar de ofertas inteiro, 2x por semana</li>
-                          ) : (
-                            // O que o plano não tem fica escrito, para ninguém comprar no escuro
-                            <li className="flex gap-2.5 text-muted"><Minus className="mt-0.5 size-4 shrink-0" /> Sem o radar de ofertas</li>
-                          )}
-                        </ul>
-                        <Link to="/login" className={cn("press mt-8 inline-flex h-11 items-center justify-center rounded-full text-base", star ? "bg-primary text-on-primary hover:brightness-110" : "text-primary-ink shadow-[inset_0_0_0_1px_var(--primary)] hover:bg-primary hover:text-on-primary")}>
-                          Assinar o {p.name}
-                        </Link>
-                      </div>
-                    );
-                  })}
-                </div>
-              </Reveal>
-            </section>
-          )}
+      {/* 4. Método dos Portões */}
+      <section id="metodo" className="scroll-mt-12 bg-bg">
+        <Reveal className="py-20 md:py-28">
+          <Head eyebrow={c.mechanism_name} title={c.mechanism_title} text={c.mechanism_text} />
+          <div className="mx-auto mt-12 max-w-5xl px-5 sm:px-6 md:mt-16"><MethodRail /></div>
+        </Reveal>
+      </section>
 
-          {/* Dor e método ficam no fim (pedido de 09/11/2026): antes vêm o produto funcionando, os criativos e as ferramentas */}
-          <section className="bg-bg">
-            <Reveal className="py-20 md:py-28">
-              <Head title={c.pain_title} />
-              <ol className="mx-auto mt-12 grid max-w-6xl gap-4 px-4 sm:px-6 md:grid-cols-2">
-                {c.pains.map((p, i) => (
-                  <li key={i} className="flex gap-5 rounded-[28px] bg-surface p-7 text-lg">
-                    <span className="font-display text-2xl font-bold text-muted tabular">{i + 1}</span>
-                    <span>{p}</span>
-                  </li>
-                ))}
-              </ol>
-            </Reveal>
-          </section>
+      {/* 5. Decisão com dados */}
+      <section id="decisao" className="scroll-mt-12">
+        <Reveal className="py-20 md:py-28">
+          <Head title="Decida com os seus números." text="Suba os CSVs do Gerenciador e da Utmify. O app calcula CPA, ROAS e lucro, e diz: continuar, matar ou escalar, com motivo." />
+          <div className="mt-12 px-4 sm:px-6"><div className="mx-auto max-w-5xl rounded-[28px] bg-bg p-2 md:p-3"><DecisionCard /></div></div>
+        </Reveal>
+      </section>
 
-          {/* Método: o trilho com os portões (o diferencial do produto) */}
-          <section id="metodo" className="scroll-mt-12">
-            <Reveal className="py-20 md:py-28">
-              <Head eyebrow={c.mechanism_name} title={c.mechanism_title} text={c.mechanism_text} />
-              <div className="mx-auto mt-12 max-w-5xl px-5 sm:px-6 md:mt-16"><MethodRail /></div>
-            </Reveal>
-          </section>
+      {/* 6. Bônus: as 10 ferramentas, 1 uso grátis de cada */}
+      <section id="bonus" className="scroll-mt-12 bg-bg">
+        <Reveal className="py-20 md:py-28">
+          <Head title="E mais: prove as ferramentas de IA na sua oferta." text="Cada ferramenta tem 1 uso grátis, já com o DNA da oferta. Gostou de uma? Ela fica ilimitada no Pro." />
+          <ul className="mx-auto mt-12 grid max-w-6xl grid-cols-2 gap-3 px-4 sm:px-6 md:grid-cols-3 lg:grid-cols-5">
+            {tools.map((id) => {
+              const Icon = TOOL_META[id].icon;
+              return (
+                <li key={id} className="rounded-[18px] bg-surface p-4">
+                  <Icon className="size-6" />
+                  <p className="mt-3 font-medium">{TOOL_META[id].menuLabel}</p>
+                  <p className="mt-2 flex flex-wrap gap-1.5 text-xs"><span className="rounded-full bg-primary/12 px-2 py-0.5 text-primary-ink">1 grátis</span><span className="rounded-full bg-fill px-2 py-0.5 text-muted">ilimitado no Pro</span></p>
+                </li>
+              );
+            })}
+            <li className="rounded-[18px] bg-surface p-4">
+              <Check className="size-6 text-primary-ink" />
+              <p className="mt-3 font-medium">Editor de Vídeo</p>
+              <p className="mt-2 text-xs text-muted">Liberado no plano, sem gastar crédito</p>
+            </li>
+          </ul>
+          <p className="mx-auto mt-8 max-w-3xl px-5 text-center text-base text-muted">
+            O Robô de Copy escreve no estilo de {COPYWRITERS.slice(0, 7).map((w) => w.name).join(", ")} e da escola brasileira de lançamento, na sua voz e sem frase pronta.
+          </p>
+        </Reveal>
+      </section>
 
-          <section className="bg-bg">
-            <Reveal className="py-24 md:py-32">
-              <Head title={c.final_title} />
-              <div className="mt-9 flex flex-col items-center gap-5 px-5">
-                <Cta c={c} />
-                <p className="flex max-w-md items-start gap-2 text-left text-sm text-muted"><ShieldCheck className="mt-0.5 size-4 shrink-0" /> {c.guarantee}</p>
-              </div>
-            </Reveal>
-          </section>
-        </>
-      )}
+      {/* 7. Prova: o fluxo inteiro na tela e criativos que saíram daqui */}
+      <section aria-labelledby="prova" className="scroll-mt-12">
+        <Reveal className="py-20 md:py-28">
+          <Head id="prova" title="Do radar à decisão, na tela de verdade." />
+          <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6 md:mt-16">
+            <Suspense fallback={<div className="flex h-80 items-center justify-center"><Spinner /></div>}>
+              <ProductFilm reduced={reduced} />
+            </Suspense>
+          </div>
+        </Reveal>
+        <div className="pb-20 md:pb-28">
+          <p className="mb-6 text-center font-display text-2xl font-bold">Criativos que saíram daqui</p>
+          <CreativeMarquee reduced={reduced} />
+        </div>
+      </section>
 
-      <footer className="bg-bg">
+      {/* 8. A oferta: um preço só */}
+      <section id="preco" className="scroll-mt-12 bg-bg">
+        <Reveal className="py-20 md:py-28">
+          <Head title={`${planName}.`} text="Tudo o que você precisa para escolher a oferta certa e decidir com dados." />
+          <div className="mx-auto mt-12 max-w-xl px-4 sm:px-6">
+            <div className="rounded-[28px] bg-surface p-8 shadow-[inset_0_0_0_2px_var(--primary)] md:p-10">
+              <ul className="space-y-3 text-base">
+                {[
+                  "Radar de ofertas, atualizado toda segunda e quinta, com o porquê de cada uma",
+                  "Método dos Portões: 7 fases e 5 portões para cada oferta",
+                  "Decisão com seus CSVs: CPA, ROAS, lucro e o que fazer",
+                  "1 uso grátis de cada ferramenta de IA, e o Editor de Vídeo liberado",
+                  "Exportação em CSV e .zip: tudo é seu",
+                ].map((t) => <li key={t} className="flex gap-3"><Check className="mt-1 size-4 shrink-0 text-primary-ink" />{t}</li>)}
+              </ul>
+              <p className="mt-8 font-display text-5xl font-bold tabular">{brl(monthly)}<span className="text-lg font-normal text-muted">/mês</span></p>
+              {annual > 0 && savings > 0 && <p className="mt-2 text-base text-muted">ou {brl(annual)} por ano, economia de {brl(savings)}</p>}
+              <Buy href={href} label={c.cta_label} className="mt-8 w-full" />
+              <p className="mt-3 text-center text-sm text-muted">{trust}</p>
+            </div>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 9. Garantia */}
+      <section>
+        <Reveal className="py-16 md:py-20">
+          <div className="mx-auto flex max-w-3xl flex-col items-center gap-4 px-5 text-center">
+            <ShieldCheck className="size-10 text-primary-ink" />
+            <p className="font-display text-3xl font-bold">{PRICING.guarantee_days} dias incondicionais.</p>
+            <p className="text-lg text-muted">Cancela em 1 clique dentro do app, sem e-mail nem WhatsApp. Se não gostar nos primeiros {PRICING.guarantee_days} dias, devolvemos 100% do valor.</p>
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 10. Perguntas */}
+      <section id="perguntas" className="scroll-mt-12 bg-bg">
+        <Reveal className="py-20 md:py-28">
+          <Head title="Perguntas frequentes." />
+          <div className="mx-auto mt-12 max-w-3xl divide-y divide-line px-4 sm:px-6">
+            {FAQ.map(([q, a]) => (
+              <details key={q} className="group py-5">
+                <summary className="flex cursor-pointer list-none items-center justify-between gap-4 text-lg font-medium [&::-webkit-details-marker]:hidden">
+                  {q}
+                  <ChevronDown className="size-5 shrink-0 text-muted transition-transform group-open:rotate-180" />
+                </summary>
+                <p className="mt-3 text-base text-muted">{a}</p>
+              </details>
+            ))}
+          </div>
+        </Reveal>
+      </section>
+
+      {/* 11. Chamada final */}
+      <section>
+        <Reveal className="py-24 md:py-32">
+          <Head title={c.final_title} />
+          <div className="mt-9 flex flex-col items-center gap-3 px-5">
+            <Buy href={href} label={c.cta_label} />
+            <p className="text-sm text-muted">{trust}</p>
+          </div>
+        </Reveal>
+      </section>
+
+      <footer className={cn("bg-bg", sticky && "pb-20 md:pb-0")}>
         <div className="mx-auto flex max-w-[1024px] flex-wrap items-center justify-between gap-4 border-t border-line-strong px-4 py-5 text-xs text-muted sm:px-6">
           <p>Copyright © {new Date().getFullYear()} {branding.app_name}. Todos os direitos reservados.</p>
           <nav className="flex divide-x divide-line-strong">
@@ -391,6 +381,11 @@ export default function Landing() {
           </nav>
         </div>
       </footer>
+
+      {/* Celular: botão fixo no rodapé a partir da seção do radar */}
+      <div className={cn("glass-bar fixed inset-x-0 bottom-0 z-30 border-t border-line p-3 transition-transform duration-300 md:hidden", sticky ? "translate-y-0" : "translate-y-full")} aria-hidden={!sticky}>
+        <Buy href={href} label={`${planName} — ${brl(monthly)}/mês`} className="w-full" />
+      </div>
     </div>
   );
 }

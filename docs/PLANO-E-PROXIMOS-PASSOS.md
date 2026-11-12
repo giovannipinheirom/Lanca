@@ -1218,3 +1218,15 @@ Visual continua o padrão Apple (decisão do Giovanni); Stripe em modo teste at�
   resultado primeiro, "Gostou? Libere ilimitado no Pro", botão "Liberar no Pro — 1º mês R$ 97" e "Comprar 20
   créditos por R$ 27" (quando o pacote tem link). Eventos lock_screen_viewed e upgrade_clicked. O botão do Pro
   vai para o link do plano até a Etapa 5 trocar pelo upgrade de 1 clique.
+
+**Etapa 4 — landing de resposta direta.** `/oferta` nas 11 seções do briefing, com um preço só (o do Lança Radar,
+lido do banco): herói com o gráfico do radar lendo leitura a leitura (`components/landing/HeroRadar.tsx`,
+ilustrativo e avisado), a dor, o radar com o porquê (dados reais de 08/11, anunciantes ocultos e sem o link da
+Biblioteca; "Começar esta oferta" leva ao checkout), Método dos Portões, decisão com dados (exemplo avisado),
+bônus com as ferramentas ("1 grátis" / "ilimitado no Pro") e os estilos do Robô de Copy, prova (o vídeo do fluxo,
+carregado sob demanda, e os criativos), oferta (R$ 47/mês ou R$ 397/ano, economia calculada), garantia, FAQ e a
+chamada final. Botão fixo no rodapé do celular a partir do radar. A lança 3D e a tabela de planos saíram (o
+three.js não carrega mais na landing). Lighthouse mobile no build: desempenho 90, acessibilidade 96.
+Os botões vão para o link do admin, o link de compra do Radar ou o cadastro com `?plano=radar`; a Etapa 5 troca
+pelo checkout com trial. Teste A/B do título (variante "Lance sua próxima oferta low ticket em 1 dia") fica para
+depois do Pixel funcionar.

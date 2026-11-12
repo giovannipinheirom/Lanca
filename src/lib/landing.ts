@@ -36,9 +36,10 @@ export const LANDING_DEFAULTS: LandingContent = {
   cta_delay_seconds: 0,
   eyebrow: "Para quem vende low ticket no Meta Ads",
   // Estudo de caso de 11/11/2026: a compra vem de errar menos na escolha da oferta; a geração é consequência
-  headline: "Escolha a oferta certa antes de gastar no Meta",
-  subheadline: "O {app} mostra as ofertas low ticket que estão escalando, ajuda você a decidir qual lançar e com qual ângulo, e só então gera copy, página e vídeo com o DNA dela, em português e prontos para editar.",
-  cta_label: "Começar agora",
+  headline: "Escolha a oferta certa antes de gastar no Meta.",
+  // Briefing de 12/11/2026 (§7): página de resposta direta com um preço só, o da Entrada
+  subheadline: "O radar das ofertas low ticket que estão subindo, atualizado toda segunda e quinta, e o método para decidir o que matar e o que escalar.",
+  cta_label: "Quero o {plano} — {preco}/mês",
   cta_url: "",
   pain_title: "Onde o low ticket costuma dar errado",
   pains: [
@@ -49,7 +50,7 @@ export const LANDING_DEFAULTS: LandingContent = {
     "Escalar no impulso, ou matar cedo demais, sem um critério escrito",
   ],
   mechanism_name: "Método dos Portões",
-  mechanism_title: "Uma oferta, sete fases e cinco portões",
+  mechanism_title: "Cada oferta anda por fases. Você sempre sabe o que falta.",
   mechanism_text: "Cada oferta no {app} anda por fases, da análise da referência à decisão, e atravessa cinco portões com checklist: evidência (G1), Offer Gate (G2), pronto para o ar (G3), decisão com dados (G4) e pós-mortem (G5). Você sempre sabe onde cada oferta está e o que falta. O que ganhou e o que perdeu vira padrão para a próxima.",
   steps: [
     { title: "Radar", text: "As ofertas que estão subindo, atualizadas duas vezes por semana, com o link da Biblioteca." },
@@ -58,10 +59,10 @@ export const LANDING_DEFAULTS: LandingContent = {
   ],
   show_tools: true,
   // Estudo de caso de 09/11/2026: a landing mostra só dois planos, para não pôr preços vizinhos lado a lado.
-  // 11/11/2026: entrada + plano principal (o que tem o radar e o destaque), os dois comparados no estudo.
-  plan_ids: ["basico", "premium"],
+  // 12/11/2026: um preço só na página, o do Lança Radar; o Pro aparece só no upsell
+  plan_ids: ["radar"],
   plan_labels: { basico: "Essencial" },
-  final_title: "Sua próxima oferta começa pelo radar",
+  final_title: "Sua próxima oferta começa pelo radar.",
   guarantee: "Garantia incondicional de 7 dias: se não gostar, devolvemos 100% do valor.",
 };
 
@@ -78,8 +79,9 @@ export function withDefaults(saved: Partial<LandingContent> | null | undefined):
   return Object.fromEntries((Object.keys(LANDING_DEFAULTS) as (keyof LandingContent)[]).map((k) => [k, pick(k)])) as unknown as LandingContent;
 }
 
-export function fillVars(text: string, vars: { app: string; mecanismo: string }) {
-  return text.split("{app}").join(vars.app).split("{mecanismo}").join(vars.mecanismo);
+export function fillVars(text: string, vars: { app: string; mecanismo: string; plano?: string; preco?: string }) {
+  return text.split("{app}").join(vars.app).split("{mecanismo}").join(vars.mecanismo)
+    .split("{plano}").join(vars.plano ?? vars.app).split("{preco}").join(vars.preco ?? "");
 }
 
 export interface LandingPlan { id: string; price_cents: number; active: boolean; name: string }

@@ -90,9 +90,11 @@ export interface RadarBoardProps {
   revealActions?: boolean;
   /** Abre a lista de motivos de uma oferta (vídeo da landing). */
   openWhy?: string | null;
+  /** Esconde o nome do anunciante (landing pública) */
+  blurAdvertiser?: boolean;
 }
 
-export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase, revealActions, openWhy }: RadarBoardProps) {
+export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase, revealActions, openWhy, blurAdvertiser }: RadarBoardProps) {
   const max = Math.max(1, ...offers.map((o) => o.anuncios_ativos));
   const byKey = new Map(series.lines.map((l) => [l.key, l.points]));
 
@@ -150,7 +152,10 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
 
               <div className="min-w-0">
                 <p className="truncate font-medium">{o.oferta}</p>
-                <p className="truncate text-sm text-muted">{o.anunciante}{o.nicho ? <> · {o.nicho}</> : null}</p>
+                <p className="truncate text-sm text-muted">
+                  {blurAdvertiser ? <><span aria-hidden="true" className="blur-[5px] select-none">{o.anunciante}</span><span className="sr-only">anunciante oculto</span></> : o.anunciante}
+                  {o.nicho ? <> · {o.nicho}</> : null}
+                </p>
                 {/* Por que esta oferta: a leitura e o motivo mais forte; a lista inteira abre embaixo */}
                 <p className="mt-1.5 text-sm">
                   <span className={cn("font-medium", why.strong ? "text-primary-ink" : "text-fg")}>{why.verdict}</span>
@@ -192,9 +197,12 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                   )}
                   <div className={cn("flex items-center gap-3 transition-opacity duration-150", !revealActions && "lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100")}>
                     <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => onBase(o)} data-film-target={i === 0 ? "modelar" : undefined} title="Cria a oferta com o DNA desta referência">Começar esta oferta</Button>
-                    <a href={o.link_ad_library} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-muted hover:text-fg">
-                      Biblioteca <ArrowUpRight className="size-3.5" /><span className="sr-only">(abre em nova aba)</span>
-                    </a>
+                    {/* Com o anunciante oculto (landing pública), o link da Biblioteca entregaria quem é */}
+                    {!blurAdvertiser && (
+                      <a href={o.link_ad_library} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-muted hover:text-fg">
+                        Biblioteca <ArrowUpRight className="size-3.5" /><span className="sr-only">(abre em nova aba)</span>
+                      </a>
+                    )}
                   </div>
                 </div>
               </div>
