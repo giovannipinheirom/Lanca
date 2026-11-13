@@ -5,8 +5,9 @@ import { dnaCompleteness, PHASES } from "./offerMethod";
 import type { Generation, Offer } from "./types";
 
 export interface FirstWeekStep {
-  id: "oferta" | "dna" | "anuncio" | "no_ar" | "numeros";
+  id: "oferta" | "dna" | "criativo" | "copy" | "pagina" | "portao" | "no_ar";
   title: string;
+  short: string; // rótulo curto para a linha dos passos na tela larga
   text: string;
   done: boolean;
   href: string;
@@ -14,7 +15,6 @@ export interface FirstWeekStep {
 }
 
 const phaseIndex = (f: string) => PHASES.findIndex((p) => p.id === f);
-const AD_TOOLS = new Set(["criativos", "copies", "videos", "carrosseis"]);
 
 /** A oferta que o caminho acompanha: a mais adiantada no trilho (empate: a mais recente). */
 export function focusOffer(offers: Offer[]): Offer | null {
@@ -23,51 +23,50 @@ export function focusOffer(offers: Offer[]): Offer | null {
   return [...live].sort((a, b) => phaseIndex(b.fase) - phaseIndex(a.fase) || b.created_at.localeCompare(a.created_at))[0];
 }
 
+// Onboarding guiado por 1 oferta (briefing de 12/11/2026, §6): Radar → Começar esta oferta → DNA → 1º criativo →
+// copy → página → Portões, até o anúncio no ar. Cada ferramenta abre ligada à oferta (?oferta=), então o uso
+// grátis já sai com o DNA (nicho, avatar, dor, mecanismo e Sua voz).
 export function firstWeekSteps(offers: Offer[], gens: Generation[], radarAccess: boolean): FirstWeekStep[] {
   const o = focusOffer(offers);
   const at = o ? phaseIndex(o.fase) : -1;
   const base = o ? `/ofertas/${o.id}` : "/ofertas";
-  const hasAd = !!o && gens.some((g) => g.offer_id === o.id && AD_TOOLS.has(g.tool_id));
+  const made = (tool: string) => !!o && gens.some((g) => g.offer_id === o.id && g.tool_id === tool);
+  const tool = (path: string) => (o ? `${path}?oferta=${o.id}` : "/ofertas");
   return [
     {
-      id: "oferta",
+      id: "oferta", short: "Oferta",
       title: radarAccess ? "Escolha uma oferta no radar" : "Crie sua primeira oferta",
-      text: radarAccess ? "Abra o radar, leia o porquê de cada uma e clique em Começar esta oferta." : "Do zero ou a partir de uma referência que você já acompanha.",
+      text: radarAccess ? "Abra o radar, veja por que cada uma está subindo e clique em Começar esta oferta." : "Do zero ou a partir de uma referência que você já acompanha.",
       done: !!o,
       href: radarAccess ? "/radar" : "/ofertas",
       cta: radarAccess ? "Abrir o radar" : "Criar oferta",
     },
     {
-      id: "dna",
+      id: "dna", short: "DNA",
       title: "Complete o DNA",
-      text: "Promessa, avatar, dor e mecanismo, e cole textos seus em Sua voz: é o que tira a cara de IA das peças.",
+      text: "Avatar, dor e mecanismo (a Análise preenche boa parte) e cole textos seus em Sua voz: é o que tira a cara de IA das peças.",
       done: !!o && dnaCompleteness(o.dna ?? {}) >= 0.5,
       href: `${base}?aba=dna`,
       cta: "Abrir o DNA",
     },
+    { id: "criativo", short: "Criativo", title: "Gere o 1º criativo", text: "Seu uso grátis de Criativos, já com o DNA da oferta.", done: made("criativos"), href: tool("/criativos"), cta: "Criar o criativo" },
+    { id: "copy", short: "Copy", title: "Escreva a copy", text: "Seu uso grátis do Robô de Copy: texto principal, variações e títulos para o anúncio.", done: made("copies"), href: tool("/copies"), cta: "Escrever a copy" },
+    { id: "pagina", short: "Página", title: "Monte a página", text: "Seu uso grátis de Páginas: a página de vendas da oferta, pronta para editar.", done: made("paginas"), href: tool("/paginas"), cta: "Criar a página" },
     {
-      id: "anuncio",
-      title: "Gere o primeiro anúncio",
-      text: "Copy e criativo de dentro da oferta, cada um com a hipótese que vai testar.",
-      done: hasAd,
-      href: `${base}?aba=criacao`,
-      cta: "Criar o anúncio",
+      id: "portao", short: "G1",
+      title: "Passe pelo 1º portão",
+      text: "Confira a evidência da referência (G1) e leve a oferta para a modelagem.",
+      done: at > phaseIndex("analise"),
+      href: base,
+      cta: "Abrir a oferta",
     },
     {
-      id: "no_ar",
+      id: "no_ar", short: "No ar",
       title: "Coloque no ar",
       text: "Confira checkout e pixel, baixe o kit e suba no Gerenciador do Meta.",
       done: at >= phaseIndex("em_teste"),
       href: `${base}?aba=pre_lancamento`,
       cta: "Conferir antes de subir",
-    },
-    {
-      id: "numeros",
-      title: "Traga os primeiros números",
-      text: "Suba o CSV do Gerenciador: CPA e ROAS saem do código e o consultor diz se continua, mata ou escala.",
-      done: at >= phaseIndex("decisao"),
-      href: `${base}?aba=resultados`,
-      cta: "Subir os números",
     },
   ];
 }

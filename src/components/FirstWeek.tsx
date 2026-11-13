@@ -56,7 +56,7 @@ export function FirstWeek() {
         <button onClick={hide} className="absolute top-4 right-4 rounded-full p-1.5 text-muted hover:bg-fill hover:text-fg" aria-label="Esconder a primeira semana" title="Esconder">
           <X className="size-4" />
         </button>
-        <h2 id="primeira-semana" className="pr-10 font-display text-2xl font-bold">Sua primeira semana</h2>
+        <h2 id="primeira-semana" className="pr-10 font-display text-2xl font-bold">Sua primeira oferta, do radar ao ar</h2>
         <p className="mt-1 text-base text-muted">
           {left > 0
             ? `${left === 1 ? "Falta 1 passo" : `Faltam ${left} passos`} para o seu primeiro anúncio no ar.`
@@ -64,16 +64,18 @@ export function FirstWeek() {
           <span className="sr-only"> {done} de {steps.length} passos feitos.</span>
         </p>
 
-        <ol className="mt-5 grid gap-2 md:grid-cols-5 md:gap-3">
+        <ol className="mt-5 grid gap-2 md:grid-cols-4 md:gap-3 xl:grid-cols-7">
           {steps.map((s, i) => {
             const now = s === current;
             return (
-              <li key={s.id} aria-current={now ? "step" : undefined} className={cn("rounded-[14px] p-3.5 md:p-3", now ? "bg-primary/8 ring-1 ring-primary/30" : "bg-fill/50")}>
+              <li key={s.id} aria-current={now ? "step" : undefined} className={cn("min-w-0 rounded-[14px] p-3.5 md:p-2.5", now ? "bg-primary/8 ring-1 ring-primary/30" : "bg-fill/50")}>
                 <div className="flex items-center gap-2">
                   <span className={cn("flex size-6 shrink-0 items-center justify-center rounded-full text-xs tabular", s.done ? "bg-success text-white" : now ? "bg-primary text-on-primary" : "bg-fill text-muted")}>
                     {s.done ? <Check className="size-3.5" /> : i + 1}
                   </span>
-                  <p className={cn("text-sm font-medium", s.done && "text-muted line-through decoration-line-strong")}>{s.title}</p>
+                  <p className={cn("text-sm font-medium", s.done && "text-muted line-through decoration-line-strong")}>
+                    <span className="md:hidden">{s.title}</span><span className="hidden whitespace-nowrap md:inline">{s.short}</span>
+                  </p>
                 </div>
                 {/* No celular o detalhe fica dentro do passo; na tela larga, numa faixa embaixo dos cinco */}
                 {now && (

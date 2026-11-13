@@ -1253,3 +1253,13 @@ Administração > Pagamentos (provedor Stripe: plano radar; plano radar com 12 m
 Secrets: STRIPE_SECRET_KEY (sk_test), STRIPE_WEBHOOK_SECRET, SITE_URL=https://lanca-nine.vercel.app. Publicar
 `checkout` e `stripe-webhook` (ambos `--no-verify-jwt`). Conferir no teste se a conta cobra o bump junto com o
 trial (item único na primeira fatura); se não cobrar, o bump vira um pagamento separado.
+
+**Etapa 6 — onboarding guiado por 1 oferta.** O caminho do Início (`src/lib/firstWeek.ts`, com teste) segue o
+briefing: oferta do radar → DNA (com Sua voz) → 1º criativo → copy → página → portão G1 → no ar, com "Faltam N
+passos para o seu primeiro anúncio no ar". Os passos de ferramenta abrem com `?oferta=<id>`, então o uso grátis
+de cada uma sai ligado à oferta e com o DNA no prompt. Nada a configurar antes do passo 1.
+
+**Pendências da Entrada (dependem do Giovanni):** criar os preços no Stripe teste e cadastrar em Pagamentos;
+secrets (Stripe, Meta Pixel/CAPI, SITE_URL); publicar as funções `checkout`, `cancel-subscription` e
+`stripe-webhook` e rodar as migrações 0026 a 0030 (produção só com confirmação); `VITE_META_PIXEL_ID` na Vercel;
+validar no teste se o bump é cobrado junto com o trial. Itens v1.1 (§8) não foram iniciados.

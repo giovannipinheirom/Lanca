@@ -12,36 +12,34 @@ const gen = (g: Partial<Generation>): Generation => ({
 });
 const fullDna = { produto: "a", promessa: "b", avatar: "c", dor: "d", desejo: "e", mecanismo: "f", angulo: "g" };
 
-describe("primeira semana", () => {
-  it("conta nova: tudo por fazer, 4 passos até o ar, começando pelo radar", () => {
+describe("onboarding guiado por 1 oferta", () => {
+  it("conta nova: começa pelo radar, 7 passos e todos até o anúncio no ar por fazer", () => {
     const s = firstWeekSteps([], [], true);
-    expect(s.map((x) => x.done)).toEqual([false, false, false, false, false]);
+    expect(s.map((x) => x.id)).toEqual(["oferta", "dna", "criativo", "copy", "pagina", "portao", "no_ar"]);
+    expect(s.every((x) => !x.done)).toBe(true);
     expect(s[0].href).toBe("/radar");
-    expect(stepsToLive(s)).toBe(4);
+    expect(stepsToLive(s)).toBe(7);
   });
 
   it("sem o radar no plano, o primeiro passo é criar a oferta", () => {
     expect(firstWeekSteps([], [], false)[0]).toMatchObject({ title: "Crie sua primeira oferta", href: "/ofertas" });
   });
 
-  it("acompanha a oferta mais adiantada e lê o progresso dela", () => {
-    const a = offer({ id: "a", fase: "criacao", dna: fullDna });
-    const b = offer({ id: "b", fase: "analise", created_at: "2026-11-11" });
-    expect(focusOffer([b, a])?.id).toBe("a");
-    const s = firstWeekSteps([a, b], [gen({ offer_id: "a", tool_id: "copies" }), gen({ offer_id: "b" })], true);
-    expect(s.map((x) => x.done)).toEqual([true, true, true, false, false]);
-    expect(s[3].href).toBe("/ofertas/a?aba=pre_lancamento");
-    expect(stepsToLive(s)).toBe(1);
+  it("cada ferramenta abre ligada à oferta e conta só o que foi gerado para ela", () => {
+    const a = offer({ id: "a", fase: "analise", dna: fullDna });
+    const s = firstWeekSteps([a], [gen({ offer_id: "a", tool_id: "criativos" }), gen({ offer_id: "a", tool_id: "copies" }), gen({ offer_id: "outra", tool_id: "paginas" })], true);
+    expect(s.map((x) => x.done)).toEqual([true, true, true, true, false, false, false]);
+    expect(s.find((x) => x.id === "pagina")?.href).toBe("/paginas?oferta=a");
+    expect(stepsToLive(s)).toBe(3);
   });
 
-  it("gerar fora da oferta não conta como anúncio dela; em teste já está no ar", () => {
-    const a = offer({ id: "a", fase: "em_teste", dna: fullDna });
-    const s = firstWeekSteps([a], [gen({ offer_id: null })], true);
-    expect(s.find((x) => x.id === "anuncio")?.done).toBe(false);
-    expect(s.find((x) => x.id === "no_ar")?.done).toBe(true);
+  it("passar do G1 conclui o portão; em teste já está no ar", () => {
+    expect(firstWeekSteps([offer({ fase: "modelagem" })], [], true).find((x) => x.id === "portao")?.done).toBe(true);
+    expect(firstWeekSteps([offer({ fase: "em_teste" })], [], true).find((x) => x.id === "no_ar")?.done).toBe(true);
   });
 
-  it("oferta arquivada não conta", () => {
+  it("acompanha a oferta mais adiantada; arquivada não conta", () => {
+    expect(focusOffer([offer({ id: "b", fase: "analise", created_at: "2026-11-11" }), offer({ id: "a", fase: "criacao" })])?.id).toBe("a");
     expect(focusOffer([offer({ archived_at: "2026-11-11" })])).toBeNull();
   });
 });
