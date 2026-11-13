@@ -219,7 +219,7 @@ export default function Landing() {
           <Buy href={href} label={c.cta_label} />
           <p className="text-sm text-muted">{trust}</p>
         </div>
-        <div className="mx-auto mt-12 max-w-3xl rounded-[28px] bg-bg p-5 md:mt-16 md:p-8"><HeroRadar reduced={reduced} /></div>
+        <div className="mx-auto mt-12 max-w-4xl md:mt-16"><HeroRadar reduced={reduced} /></div>
       </section>
 
       {/* 2. A dor */}

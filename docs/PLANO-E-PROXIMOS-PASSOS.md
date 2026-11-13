@@ -1263,3 +1263,8 @@ de cada uma sai ligado à oferta e com o DNA no prompt. Nada a configurar antes 
 secrets (Stripe, Meta Pixel/CAPI, SITE_URL); publicar as funções `checkout`, `cancel-subscription` e
 `stripe-webhook` e rodar as migrações 0026 a 0030 (produção só com confirmação); `VITE_META_PIXEL_ID` na Vercel;
 validar no teste se o bump é cobrado junto com o trial. Itens v1.1 (§8) não foram iniciados.
+
+**Herói igual à 1ª cena do vídeo (13/11/2026, pedido do Giovanni).** O gráfico da mineração foi extraído para
+`components/landing/MiningChart.tsx` (+ `miningData.ts`) e é o mesmo no vídeo e no herói (`HeroRadar.tsx`):
+varredura leitura a leitura, etiquetas, área sob a linha que lidera e a câmera que aproxima e abre, em loop de
+7 s com pausa no fim; parado no fim com "menos movimento".

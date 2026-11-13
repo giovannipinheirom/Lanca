@@ -11,6 +11,8 @@ import { cn } from "../../lib/utils";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
 import { DUR, EASE } from "../../styles/motion";
 import { EXAMPLE_ROWS, OFFERS, PARAMS, SERIES } from "./radarSample";
+import { MiningChartCard } from "./MiningChart";
+import { mineCamera } from "./miningData";
 
 // "Vídeo" da landing feito em código, não em MP4: a tela do Lança montada com os componentes reais do app
 // (painel do radar, trilho de fases, Button, PageHeader) e o mesmo cálculo de economia, animados numa linha do
@@ -56,113 +58,11 @@ const NO_PERIOD = new Map();
 
 // ---------- Abertura: a mineração acompanhando quem sobe (gráfico ilustrativo) ----------
 
-const M_DATES = ["13/10", "16/10", "20/10", "23/10", "27/10", "30/10", "03/11", "06/11"];
-const M_SERIES: { name: string; pts: number[]; lead?: boolean; nova?: boolean; falling?: boolean }[] = [
-  { name: "Calendário escolar", pts: [8, 12, 19, 27, 41, 58, 79, 100], lead: true },
-  { name: "Doces sem forno", pts: [30, 34, 37, 45, 48, 52, 57, 61] },
-  { name: "Estudo bíblico", pts: [0, 0, 0, 0, 4, 11, 22, 36], nova: true },
-  { name: "Kit de Natal", pts: [2, 3, 5, 9, 13, 18, 22, 27] },
-  { name: "Planilha financeira", pts: [18, 19, 21, 20, 22, 23, 22, 21] },
-  { name: "Dieta low carb", pts: [44, 41, 36, 31, 25, 19, 14, 9], falling: true },
-];
-const CW = 730; // largura útil do gráfico (SVG), sobra espaço à direita para as etiquetas
-const CH = 360; // altura útil
-const CX0 = 40;
-const CY0 = 24;
-const MAXV = 110;
-const mx = (k: number) => CX0 + (k / (M_DATES.length - 1)) * CW;
-const my = (v: number) => CY0 + CH - (v / MAXV) * CH;
-/** Ponta de uma série no instante r (0 a 1 do eixo): posição e valor interpolados. */
-function headAt(pts: number[], r: number) {
-  const f = clamp01(r) * (pts.length - 1);
-  const k = Math.min(pts.length - 2, Math.floor(f));
-  const v = pts[k] + (pts[k + 1] - pts[k]) * (f - k);
-  return { x: CX0 + (f / (pts.length - 1)) * CW, y: my(v), v };
-}
-// Onde o gráfico fica na tela virtual (para a câmera mirar a ponta da linha que lidera)
-const CHART_LEFT = 284;
-const CHART_TOP = 214;
-const mineReveal = (p: number) => seg(p, 0.06, 0.78);
-
-/** Câmera da abertura: aproxima na ponta da linha que lidera enquanto ela sobe, depois abre de novo. */
-function mineCamera(p: number, shift = 0) {
-  const h = headAt(M_SERIES[0].pts, mineReveal(p));
-  const z = 1 + 0.95 * seg(p, 0.08, 0.42) - 0.95 * seg(p, 0.8, 0.97);
-  return { transformOrigin: `${CHART_LEFT - shift + h.x}px ${CHART_TOP + h.y}px`, transform: `scale(${z.toFixed(4)})` };
-}
-
 function MineracaoScene({ p }: { p: number }) {
-  const r = mineReveal(p);
-  const clipW = CX0 + r * CW;
-  const heads = M_SERIES.map((s) => ({ s, h: headAt(s.pts, r) }));
-  // Etiquetas sem se sobrepor: ordena pela altura e afasta no mínimo 26 px
-  const sorted = [...heads].sort((a, b) => a.h.y - b.h.y);
-  let lastY = -Infinity;
-  const labelY = new Map<string, number>();
-  for (const it of sorted) { const y = Math.max(it.h.y, lastY + 26); labelY.set(it.s.name, y); lastY = y; }
-  const leadPath = M_SERIES[0].pts.map((v, k) => `${k ? "L" : "M"}${mx(k)},${my(v)}`).join(" ");
-  const pulse = (p * 6) % 1;
-  const reading = Math.min(M_DATES.length, 1 + Math.floor(r * (M_DATES.length - 1) + 0.001));
   return (
     <div className="px-8 pt-7">
       <Head eyebrow="Radar de ofertas · mineração toda segunda e quinta" title="Quem está subindo, leitura a leitura" />
-      <div className="rounded-2xl border border-line bg-surface p-6">
-        <div className="mb-3 flex items-baseline justify-between">
-          <p className="text-sm font-medium">Anúncios ativos por mineração</p>
-          <p className="font-mono text-xs text-muted">leitura {String(reading).padStart(2, "0")} de {M_DATES.length} · {M_DATES[reading - 1]}</p>
-        </div>
-        <svg width={CX0 + CW + 150} height={CY0 + CH + 34} className="block overflow-visible">
-          <defs>
-            <linearGradient id="film-lead" x1="0" x2="0" y1="0" y2="1">
-              <stop offset="0" stopColor="var(--fg)" stopOpacity="0.16" />
-              <stop offset="1" stopColor="var(--fg)" stopOpacity="0" />
-            </linearGradient>
-            <clipPath id="film-reveal"><rect x="0" y="0" width={clipW} height={CY0 + CH + 4} /></clipPath>
-          </defs>
-          {[0, 25, 50, 75, 100].map((v) => (
-            <g key={v}>
-              <line x1={CX0} x2={CX0 + CW} y1={my(v)} y2={my(v)} stroke="var(--line)" strokeDasharray="2 6" />
-              <text x={CX0 - 10} y={my(v) + 4} textAnchor="end" className="fill-muted font-mono text-[11px]">{v}</text>
-            </g>
-          ))}
-          {M_DATES.map((d, k) => (
-            <text key={d} x={mx(k)} y={CY0 + CH + 24} textAnchor="middle" className={cn("font-mono text-[11px]", k < reading ? "fill-fg" : "fill-muted")}>{d}</text>
-          ))}
-          <g clipPath="url(#film-reveal)">
-            <path d={`${leadPath} L${mx(M_DATES.length - 1)},${CY0 + CH} L${CX0},${CY0 + CH} Z`} fill="url(#film-lead)" />
-            {M_SERIES.map((s) => (
-              <polyline
-                key={s.name}
-                points={s.pts.map((v, k) => `${mx(k)},${my(v)}`).join(" ")}
-                fill="none"
-                stroke="var(--fg)"
-                strokeOpacity={s.lead ? 1 : s.falling ? 0.35 : 0.5}
-                strokeWidth={s.lead ? 3.5 : 2}
-                strokeDasharray={s.falling ? "6 6" : undefined}
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            ))}
-          </g>
-          {/* Linha de varredura: a mineração do momento */}
-          <line x1={clipW} x2={clipW} y1={CY0 - 6} y2={CY0 + CH} stroke="var(--fg)" strokeOpacity="0.25" />
-          {heads.map(({ s, h }) => (
-            <g key={s.name} opacity={s.nova && h.v < 0.5 ? 0 : 1}>
-              {s.lead && <circle cx={h.x} cy={h.y} r={6 + pulse * 14} fill="none" stroke="var(--fg)" strokeOpacity={0.5 * (1 - pulse)} />}
-              <circle cx={h.x} cy={h.y} r={s.lead ? 6 : 4} fill={s.lead ? "var(--fg)" : "var(--bg)"} stroke="var(--fg)" strokeWidth="2" />
-              <line x1={h.x + 8} x2={h.x + 18} y1={h.y} y2={labelY.get(s.name)!} stroke="var(--line-strong)" />
-              <foreignObject x={h.x + 20} y={labelY.get(s.name)! - 12} width="190" height="24">
-                <div className={cn("inline-flex h-6 items-center gap-1.5 rounded-full border px-2.5 text-[11px] whitespace-nowrap", s.lead ? "border-fg bg-fg text-bg" : "border-line bg-bg text-fg")}>
-                  <span className="font-medium">{s.name}</span>
-                  <span className="font-mono tabular">{Math.round(h.v)}</span>
-                  {s.nova && <span className="font-mono opacity-70">nova</span>}
-                  {s.falling && <span className="font-mono opacity-70">caindo</span>}
-                </div>
-              </foreignObject>
-            </g>
-          ))}
-        </svg>
-      </div>
+      <MiningChartCard p={p} />
     </div>
   );
 }
