@@ -57,7 +57,11 @@ export function HeroRadar({ reduced }: { reduced: boolean }) {
           </div>
         </div>
       </div>
-      <figcaption className="mt-3 text-center text-xs text-muted">Ilustrativo: anúncios ativos por leitura, segunda e quinta.</figcaption>
+      {/* O mecanismo, dito uma vez e com etiqueta de hipótese (ajuste de 13/11/2026): o sinal de escala, sem nome */}
+      <figcaption className="mt-4 text-center">
+        <p className="text-base text-fg">Quem mantém mais anúncios no ar a cada semana está, provavelmente, vendendo.</p>
+        <p className="mt-1 text-xs text-muted">Hipótese, não prova de venda. Gráfico ilustrativo: anúncios ativos por leitura, segunda e quinta.</p>
+      </figcaption>
     </figure>
   );
 }

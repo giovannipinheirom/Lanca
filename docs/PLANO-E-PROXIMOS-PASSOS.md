@@ -1268,3 +1268,10 @@ validar no teste se o bump é cobrado junto com o trial. Itens v1.1 (§8) não f
 `components/landing/MiningChart.tsx` (+ `miningData.ts`) e é o mesmo no vídeo e no herói (`HeroRadar.tsx`):
 varredura leitura a leitura, etiquetas, área sob a linha que lidera e a câmera que aproxima e abre, em loop de
 7 s com pausa no fim; parado no fim com "menos movimento".
+
+**Mecanismo da página (13/11/2026).** O mecanismo é o sinal de escala, mostrado e não nomeado: abaixo do gráfico
+do herói, "Quem mantém mais anúncios no ar a cada semana está, provavelmente, vendendo." (com a etiqueta de
+hipótese). O "Método dos Portões" saiu da vitrine (sem sobretítulo, sem siglas no texto, "Fases" no menu); o nome
+continua dentro do app. A seção do radar abre com "A oferta que mais ganhou anúncios esta semana", o mesmo ângulo
+sugerido para os anúncios do próprio Lança. Se o admin salvou outro texto da seção em Administração > Landing
+page, vale o salvo.

@@ -127,7 +127,7 @@ function DecisionCard() {
 
 const FAQ: [string, string][] = [
   ["De onde vêm os dados do radar?", "Da Biblioteca de Anúncios do Meta. Toda segunda e quinta as ofertas low ticket com anúncios ativos são mineradas e entram no radar com o link de cada uma e o motivo de estar ali. A contagem é um mínimo (só o que a Biblioteca mostra): é sinal de escala, não prova de venda."],
-  ["Serve para quem está começando?", "Sim. Você não começa do zero: escolhe uma oferta que já está rodando, entende por que ela sobe, e o Método dos Portões diz o próximo passo, da análise da referência à decisão de continuar, matar ou escalar."],
+  ["Serve para quem está começando?", "Sim. Você não começa do zero: escolhe uma oferta que já está rodando, entende por que ela sobe, e as fases da oferta dizem o próximo passo, da análise da referência à decisão de continuar, matar ou escalar."],
   ["O que acontece depois do uso grátis de cada ferramenta?", "O resultado fica na sua Biblioteca e a ferramenta ganha um cadeado. Para usar de novo, você libera no Pro (as ferramentas sem cadeado, com 300 créditos por mês) ou compra um pacote de 20 créditos. O radar, o método e a decisão continuam no seu plano."],
   ["Como cancelo?", "Em Configurações › Plano › Cancelar assinatura. São dois cliques, sem e-mail nem WhatsApp, e o acesso continua até o fim do período que você já pagou."],
   ["Funciona com Kiwify, Hotmart e Cakto?", "Sim. O app não depende da plataforma em que você vende: os números entram pelos CSVs do Gerenciador de Anúncios e da Utmify, e criativos, copies e páginas saem em arquivo comum para usar onde quiser."],
@@ -188,7 +188,7 @@ export default function Landing() {
       : `/assinar${typeof window !== "undefined" ? window.location.search : ""}`;
   const savings = monthly * 12 - annual;
   const trust = `${PRICING.radar.trial_days} dias grátis · Cancela em 1 clique · Garantia de ${PRICING.guarantee_days} dias`;
-  const sections = [["#radar", "Radar"], ["#metodo", "Método"], ["#decisao", "Decisão"], ["#bonus", "Ferramentas"], ["#preco", "Preço"], ["#perguntas", "Dúvidas"]];
+  const sections = [["#radar", "Radar"], ["#metodo", "Fases"], ["#decisao", "Decisão"], ["#bonus", "Ferramentas"], ["#preco", "Preço"], ["#perguntas", "Dúvidas"]];
   const tools = MENU_ORDER.filter((id) => id !== "editor");
 
   return (
@@ -240,7 +240,7 @@ export default function Landing() {
       {/* 3. Radar: o porquê de cada oferta, com dados reais de uma mineração (anunciantes ocultos) */}
       <section id="radar" ref={radarRef} className="scroll-mt-12">
         <Reveal className="py-20 md:py-28">
-          <Head title="Veja quem está subindo, leitura a leitura." text="Cada oferta vem com o porquê: só o que foi medido, com etiqueta de fato, hipótese ou alerta. Um clique em Começar esta oferta e ela entra no seu trilho." />
+          <Head eyebrow="A oferta que mais ganhou anúncios esta semana" title="Veja quem está subindo, leitura a leitura." text="Cada oferta vem com o porquê: só o que foi medido, com etiqueta de fato, hipótese ou alerta. Um clique em Começar esta oferta e ela entra no seu trilho." />
           <div className="mx-auto mt-12 max-w-6xl px-4 sm:px-6">
             <div className="rounded-[28px] bg-bg p-4 md:p-6">
               <RadarBoard offers={OFFERS.slice(0, 4)} series={SERIES} period={NO_PERIOD} chartKeys={[]} showChartToggle={false} highlight={null} basing={null}
@@ -252,10 +252,11 @@ export default function Landing() {
         </Reveal>
       </section>
 
-      {/* 4. Método dos Portões */}
+      {/* 4. As fases da oferta: o que fazer depois de escolher. O nome do método fica dentro do app; aqui o
+          mecanismo é o sinal de escala, mostrado no gráfico (ajuste de 13/11/2026) */}
       <section id="metodo" className="scroll-mt-12 bg-bg">
         <Reveal className="py-20 md:py-28">
-          <Head eyebrow={c.mechanism_name} title={c.mechanism_title} text={c.mechanism_text} />
+          <Head title={c.mechanism_title} text={c.mechanism_text} />
           <div className="mx-auto mt-12 max-w-5xl px-5 sm:px-6 md:mt-16"><MethodRail /></div>
         </Reveal>
       </section>
@@ -320,7 +321,7 @@ export default function Landing() {
               <ul className="space-y-3 text-base">
                 {[
                   "Radar de ofertas, atualizado toda segunda e quinta, com o porquê de cada uma",
-                  "Método dos Portões: 7 fases e 5 portões para cada oferta",
+                  "As fases de cada oferta, com o que falta para a próxima",
                   "Decisão com seus CSVs: CPA, ROAS, lucro e o que fazer",
                   "1 uso grátis de cada ferramenta de IA, e o Editor de Vídeo liberado",
                   "Exportação em CSV e .zip: tudo é seu",

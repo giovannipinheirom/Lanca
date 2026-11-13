@@ -51,7 +51,8 @@ export const LANDING_DEFAULTS: LandingContent = {
   ],
   mechanism_name: "Método dos Portões",
   mechanism_title: "Cada oferta anda por fases. Você sempre sabe o que falta.",
-  mechanism_text: "Cada oferta no {app} anda por fases, da análise da referência à decisão, e atravessa cinco portões com checklist: evidência (G1), Offer Gate (G2), pronto para o ar (G3), decisão com dados (G4) e pós-mortem (G5). Você sempre sabe onde cada oferta está e o que falta. O que ganhou e o que perdeu vira padrão para a próxima.",
+  // 13/11/2026: sem siglas nem nome de método; o mecanismo da página é o sinal de escala do radar
+  mechanism_text: "Da análise da referência à decisão de continuar, matar ou escalar: cada fase tem um checklist curto e o {app} mostra o que falta para a próxima. O que ganhou e o que perdeu vira padrão para a próxima oferta.",
   steps: [
     { title: "Radar", text: "As ofertas que estão subindo, atualizadas duas vezes por semana, com o link da Biblioteca." },
     { title: "Oferta", text: "Análise da referência, modelagem da sua oferta e o DNA dela em todas as ferramentas." },
