@@ -22,7 +22,7 @@ import { METHOD_ACTIONS } from "../types";
 import { computeMetrics, factLines, metricsByAd } from "../economics";
 import { mockAdvice, mockAnalysis, mockBuild, seedKnowledge } from "./demoMethod";
 import type { OfferPhase } from "../offerMethod";
-import { computeRadarOffers, offerKey, type MiningRun, type RadarSnapshot } from "../radar";
+import { computeRadarOffers, offerKey, type MiningRun, type RadarSnapshot, type RadarWatch } from "../radar";
 
 interface DemoDb {
   accounts: { id: string; email: string; pwHash: string }[];
@@ -46,6 +46,7 @@ interface DemoDb {
   influencers: Influencer[];
   miningRuns: MiningRun[];
   snapshots: RadarSnapshot[];
+  radarWatch?: (RadarWatch & { user_id: string })[]; // Minha lista (0031)
   offers: Offer[];
   offerEvents: OfferEvent[];
   actions: MethodAction[];
@@ -1075,6 +1076,26 @@ export function createLocalBackend(): Backend {
     },
     async listRadarSnapshots() {
       return hasRadar() ? [...db.snapshots].sort((a, b) => (a.data < b.data ? -1 : 1)) : [];
+    },
+    async listRadarWatch() {
+      const id = me().id;
+      return (db.radarWatch ?? []).filter((w) => w.user_id === id).map(({ user_id: _u, ...w }) => { void _u; return w; })
+        .sort((a, b) => (a.updated_at < b.updated_at ? 1 : -1));
+    },
+    async saveRadarWatch(key, patch) {
+      const id = me().id;
+      db.radarWatch = db.radarWatch ?? [];
+      let w = db.radarWatch.find((x) => x.user_id === id && x.offer_key === key);
+      if (!w) { w = { user_id: id, offer_key: key, status: "acompanhando", nota: "", created_at: now(), updated_at: now() }; db.radarWatch.push(w); }
+      Object.assign(w, patch, { updated_at: now() }, patch.nota !== undefined ? { nota: patch.nota.slice(0, 2000) } : {});
+      commit();
+      const { user_id: _u, ...out } = w; void _u;
+      return out;
+    },
+    async removeRadarWatch(key) {
+      const id = me().id;
+      db.radarWatch = (db.radarWatch ?? []).filter((x) => !(x.user_id === id && x.offer_key === key));
+      commit();
     },
     async adminListMiningRuns() {
       requireAdmin();

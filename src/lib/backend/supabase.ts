@@ -6,7 +6,7 @@ import type {
   Experiment, ExperimentMetric, Hypothesis, KnowledgeDoc, MethodAction, Offer, OfferDecision, OfferEvent, Pattern, Postmortem,
 } from "../types";
 import type { Metrics } from "../economics";
-import { offerKey, type RadarOffer, type RadarSnapshot, type RadarStatus } from "../radar";
+import { offerKey, type RadarOffer, type RadarSnapshot, type RadarStatus, type RadarWatch } from "../radar";
 import type { LandingContent } from "../landing";
 import { GenerationError, type AdminUser, type Branding, type Carousel, type CarouselScript, type CreditPack, type CopyAngle, type CopyVariation, type Generation, type Influencer, type VideoStatus, type Page, type PageEditResult, type Plan, type Profile, type Provider, type Template, type ThumbDna, type Tool, type ToolId, type YoutubeVideo } from "../types";
 
@@ -403,11 +403,21 @@ export function createSupabaseBackend(url: string, anonKey: string): Backend {
       const out: RadarSnapshot[] = [];
       for (let from = 0; ; from += 1000) {
         const page = must(await sb.from("mining_snapshots")
-          .select("data, oferta, anunciante, page_id, nicho, anuncios_ativos, familias_vivas, variantes_14d, idade_dias, preco, link_ad_library, offer_key")
+          .select("data, oferta, anunciante, page_id, nicho, anuncios_ativos, familias_vivas, variantes_14d, idade_dias, preco, link_ad_library, link_anuncio, url_destino, offer_key")
           .order("data").order("id").range(from, from + 999)) as RadarSnapshot[];
         out.push(...page.map((r) => ({ ...r, preco: r.preco == null ? null : Number(r.preco) })));
         if (page.length < 1000) return out;
       }
+    },
+    async listRadarWatch() {
+      return must(await sb.from("radar_watch").select("offer_key, status, nota, created_at, updated_at").eq("user_id", await uid()).order("updated_at", { ascending: false })) as RadarWatch[];
+    },
+    async saveRadarWatch(offerKey, patch) {
+      const row = { user_id: await uid(), offer_key: offerKey, updated_at: new Date().toISOString(), ...patch, ...(patch.nota !== undefined ? { nota: patch.nota.slice(0, 2000) } : {}) };
+      return must(await sb.from("radar_watch").upsert(row, { onConflict: "user_id,offer_key" }).select("offer_key, status, nota, created_at, updated_at").single()) as RadarWatch;
+    },
+    async removeRadarWatch(offerKey) {
+      must(await sb.from("radar_watch").delete().eq("user_id", await uid()).eq("offer_key", offerKey));
     },
     async adminListMiningRuns() {
       return must(await sb.from("mining_runs").select("*").order("created_at", { ascending: false }).limit(50));

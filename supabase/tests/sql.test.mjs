@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql", "0029_uso_gratis_atomico.sql", "0030_checkout_kit.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql", "0029_uso_gratis_atomico.sql", "0030_checkout_kit.sql", "0031_radar_completo.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -517,6 +517,23 @@ const kitOffers = (await db.query("select origem, fase, radar_ref from offers wh
 ok(kitOffers.every((o) => o.origem === "radar" && o.fase === "analise" && o.radar_ref.kit === true), "ofertas do kit nascem do radar, na fase Análise");
 ok((await db.query("select grant_offer_kit($1) as n", [USER3])).rows[0].n === Math.max(0, Math.min(3, live - kit1)), "kit não repete oferta que o cliente já tem");
 await asUser(USER3, async () => { await expectError("select grant_offer_kit($1)", [USER3], /permission denied/, "cliente NÃO se dá o kit"); });
+
+// --- Radar completo (0031): link do anúncio, site de destino e Minha lista ---
+await asUser(ADMIN, async () => {
+  await db.query("update mining_snapshots set link_anuncio = 'https://www.facebook.com/ads/library/?id=99', url_destino = 'https://guia.exemplo.com/oferta' where oferta = 'Guia X'");
+  ok(true, "mineração aceita o link do anúncio e o site de destino");
+  await expectError("update mining_snapshots set link_anuncio = 'https://evil.com/x' where oferta = 'Guia X'", [], /check constraint/, "link do anúncio fora da Biblioteca é recusado");
+  await expectError("update mining_snapshots set url_destino = 'javascript:alert(1)' where oferta = 'Guia X'", [], /check constraint/, "destino que não é http(s) é recusado");
+});
+await asUser(USER3, async () => {
+  await db.query("insert into radar_watch (user_id, offer_key, status, nota) values ($1, '123:guia x', 'testando', 'subindo forte')", [USER3]);
+  ok((await db.query("select * from radar_watch")).rows.length === 1, "cliente salva oferta na Minha lista");
+  await expectError("insert into radar_watch (user_id, offer_key) values ($1, '123:outra')", [USER], /row-level security/, "cliente NÃO salva na lista de outro");
+  await expectError("update radar_watch set status = 'ganhando' where offer_key = '123:guia x'", [], /check constraint/, "status fora da lista é recusado");
+});
+await asUser(USER, async () => {
+  ok((await db.query("select * from radar_watch")).rows.length === 0, "cliente NÃO vê a lista de outro");
+});
 
 // --- Medição (0028): eventos de produto e origem do cadastro ---
 const USER4 = "00000000-0000-0000-0000-000000000005";

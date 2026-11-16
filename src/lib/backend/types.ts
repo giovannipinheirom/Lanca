@@ -45,7 +45,7 @@ import type {
   Pattern, Postmortem,
 } from "../types";
 import type { MetricRow, Metrics } from "../economics";
-import type { MiningRun, RadarOffer, RadarRow, RadarSnapshot, RadarStatus } from "../radar";
+import type { MiningRun, RadarOffer, RadarRow, RadarSnapshot, RadarStatus, RadarWatch, WatchStatus } from "../radar";
 
 export interface SessionUser {
   id: string;
@@ -169,6 +169,10 @@ export interface Backend {
   radarStatus(): Promise<RadarStatus>;
   listRadarOffers(): Promise<RadarOffer[]>;
   listRadarSnapshots(): Promise<RadarSnapshot[]>;
+  // Minha lista do radar (0031): só as do próprio cliente
+  listRadarWatch(): Promise<RadarWatch[]>;
+  saveRadarWatch(offerKey: string, patch: { status?: WatchStatus; nota?: string }): Promise<RadarWatch>;
+  removeRadarWatch(offerKey: string): Promise<void>;
   adminListMiningRuns(): Promise<MiningRun[]>;
   /** Grava as linhas já validadas (upsert por data + oferta). */
   adminUploadMining(file: { name: string; notes: string }, rows: RadarRow[]): Promise<{ inserted: number; replaced: number }>;

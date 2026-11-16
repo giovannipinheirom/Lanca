@@ -6,6 +6,9 @@ export const RADAR_HEADER = [
   "data", "oferta", "anunciante", "page_id", "nicho", "anuncios_ativos",
   "familias_vivas", "variantes_14d", "idade_dias", "preco", "link_ad_library",
 ] as const;
+/** Colunas opcionais no fim (16/11/2026): um anúncio da oferta na Biblioteca e o site de destino dele. */
+export const RADAR_HEADER_EXTRA = ["link_anuncio", "url_destino"] as const;
+export const RADAR_HEADER_FULL = [...RADAR_HEADER, ...RADAR_HEADER_EXTRA] as const;
 
 export const AD_LIBRARY_PREFIX = "https://www.facebook.com/ads/library/";
 
@@ -21,6 +24,8 @@ export interface RadarRow {
   idade_dias: number | null;
   preco: number | null;
   link_ad_library: string;
+  link_anuncio?: string | null;
+  url_destino?: string | null;
 }
 
 export interface RadarSnapshot extends RadarRow {
@@ -48,6 +53,19 @@ export interface RadarOffer {
   primeira_data: string;
   nova: boolean;
   sumiu: boolean;
+  link_anuncio?: string | null; // o mais recente que veio na mineração
+  url_destino?: string | null;
+}
+
+/** Minha lista (0031): oferta do radar que o cliente acompanha, com status e nota. */
+export type WatchStatus = "acompanhando" | "testando" | "descartada";
+export const WATCH_LABEL: Record<WatchStatus, string> = { acompanhando: "Acompanhando", testando: "Testando", descartada: "Descartada" };
+export interface RadarWatch {
+  offer_key: string;
+  status: WatchStatus;
+  nota: string;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface RadarStatus {
@@ -129,21 +147,23 @@ export function parseRadarCsv(text: string, today: Date = new Date()): { rows: R
   if (!records.length) return { rows: [], errors: [{ line: 1, message: "Arquivo vazio." }] };
 
   const header = records[0].fields.map((h) => h.trim());
-  if (header.join(",") !== RADAR_HEADER.join(",")) {
+  const full = header.join(",") === RADAR_HEADER_FULL.join(",");
+  if (!full && header.join(",") !== RADAR_HEADER.join(",")) {
     const sep = header.length === 1 && header[0].includes(";") ? " O arquivo parece usar ponto e vírgula; o separador é a vírgula." : "";
-    return { rows: [], errors: [{ line: 1, message: `Cabeçalho diferente do esperado. Use exatamente: ${RADAR_HEADER.join(",")}.${sep}` }] };
+    return { rows: [], errors: [{ line: 1, message: `Cabeçalho diferente do esperado. Use exatamente: ${RADAR_HEADER.join(",")} (e, se tiver, ,${RADAR_HEADER_EXTRA.join(",")} no fim).${sep}` }] };
   }
+  const cols: readonly string[] = full ? RADAR_HEADER_FULL : RADAR_HEADER;
 
   const todayIso = isoDate(today);
   const rows: RadarRow[] = [];
   const seen = new Map<string, number>();
 
   for (const { fields, line } of records.slice(1)) {
-    if (fields.length !== RADAR_HEADER.length) {
-      errors.push({ line, message: `Esperava ${RADAR_HEADER.length} colunas e veio ${fields.length}. Nome com vírgula precisa ir entre aspas.` });
+    if (fields.length !== cols.length) {
+      errors.push({ line, message: `Esperava ${cols.length} colunas e veio ${fields.length}. Nome com vírgula precisa ir entre aspas.` });
       continue;
     }
-    const v = Object.fromEntries(RADAR_HEADER.map((h, i) => [h, fields[i].trim()])) as Record<(typeof RADAR_HEADER)[number], string>;
+    const v = Object.fromEntries(cols.map((h, i) => [h, fields[i].trim()])) as Record<(typeof RADAR_HEADER_FULL)[number], string>;
     const problems: string[] = [];
 
     const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v.data);
@@ -182,6 +202,12 @@ export function parseRadarCsv(text: string, today: Date = new Date()): { rows: R
     if (!v.link_ad_library) problems.push("link_ad_library vazio");
     else if (!v.link_ad_library.startsWith(AD_LIBRARY_PREFIX)) problems.push("link_ad_library precisa ser da Biblioteca de Anúncios (https://www.facebook.com/ads/library/...)");
 
+    // Opcionais: o link de um anúncio (da Biblioteca) e o site de destino dele
+    const linkAnuncio = v.link_anuncio || null;
+    if (linkAnuncio && (!linkAnuncio.startsWith(AD_LIBRARY_PREFIX) || linkAnuncio.length > 500)) problems.push("link_anuncio precisa ser da Biblioteca de Anúncios (https://www.facebook.com/ads/library/...)");
+    const destino = v.url_destino || null;
+    if (destino && (!/^https?:\/\/\S+$/.test(destino) || destino.length > 500)) problems.push(`url_destino "${destino.slice(0, 60)}" precisa ser um endereço começando com https://`);
+
     if (problems.length) {
       errors.push({ line, message: problems.join("; ") });
       continue;
@@ -196,6 +222,7 @@ export function parseRadarCsv(text: string, today: Date = new Date()): { rows: R
       data: v.data, oferta: v.oferta, anunciante: v.anunciante, page_id: v.page_id, nicho: v.nicho,
       anuncios_ativos: anuncios!, familias_vivas: familias, variantes_14d: variantes, idade_dias: idade, preco,
       link_ad_library: v.link_ad_library,
+      ...(full ? { link_anuncio: linkAnuncio, url_destino: destino } : {}),
     });
   }
   return { rows, errors };
@@ -223,6 +250,8 @@ export function computeRadarOffers(snapshots: RadarSnapshot[]): RadarOffer[] {
       primeira_data: sorted[sorted.length - 1].data,
       nova: sorted[sorted.length - 1].data === last && prevRun !== null,
       sumiu: cur.data < last,
+      link_anuncio: sorted.find((x) => x.link_anuncio)?.link_anuncio ?? null,
+      url_destino: sorted.find((x) => x.url_destino)?.url_destino ?? null,
     };
   });
 }
