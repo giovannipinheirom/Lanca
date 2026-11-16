@@ -8,6 +8,12 @@ import { cn, initials } from "../../lib/utils";
 import { Badge, Button, Kbd, Modal, Odometer } from "../ui";
 import { CommandPalette } from "./CommandPalette";
 import { NewOfferModal } from "../offers/NewOfferModal";
+import { backend } from "../../lib/backend";
+import { computeRadarOffers, fmtDay } from "../../lib/radar";
+import { watchChanges, watchSummary, type WatchChange } from "../../lib/radarInsights";
+import { hasNewReading, radarSeen } from "../../lib/radarSeen";
+import { useRadarAccess } from "../../state/useRadarAccess";
+import { radarOfferHref } from "../../state/useRadarData";
 import { TabStrip } from "./TabStrip";
 
 function useClickOutside(onOutside: () => void) {
@@ -76,18 +82,60 @@ function ModelSelector() {
   );
 }
 
+// Sino: mineração nova desde a última visita ao radar e o que mudou nas ofertas da Minha lista (16/11/2026)
 function Notifications() {
   const [open, setOpen] = useState(false);
   const ref = useClickOutside(() => setOpen(false));
+  const access = useRadarAccess();
+  const navigate = useNavigate();
+  const [last, setLast] = useState<string | null>(null);
+  const [changes, setChanges] = useState<WatchChange[] | null>(null);
+  useEffect(() => { backend.radarStatus().then((st) => setLast(st.last_date)).catch(() => {}); }, []);
+  const fresh = access && hasNewReading(last, radarSeen());
+  useEffect(() => {
+    if (!open || !access || changes) return;
+    Promise.all([backend.listRadarSnapshots(), backend.listRadarWatch()])
+      .then(([sn, w]) => setChanges(watchChanges(computeRadarOffers(sn), w).filter((c) => c.kind !== "estavel")))
+      .catch(() => setChanges([]));
+  }, [open, access, changes]);
+  const go = (to: string) => { setOpen(false); navigate(to); };
   return (
     <div ref={ref} className="relative">
-      <button onClick={() => setOpen((o) => !o)} className={iconBtn} aria-label="Notificações" aria-expanded={open}>
+      <button onClick={() => setOpen((o) => !o)} className={cn(iconBtn, "relative")} aria-label={fresh ? "Notificações: mineração nova" : "Notificações"} aria-expanded={open}>
         <Bell className="size-[18px]" />
+        {fresh && <span className="absolute top-1.5 right-1.5 size-2 rounded-full bg-primary ring-2 ring-[var(--bg)]" aria-hidden="true" />}
       </button>
       {open && (
-        <div className={cn(menuPanel, "w-72 p-4")}>
+        <div className={cn(menuPanel, "w-80 p-4")}>
           <p className="font-display text-base font-bold">Notificações</p>
-          <p className="mt-1.5 text-sm text-muted">Nada novo. Gerações concluídas e atualizações do radar aparecem aqui.</p>
+          {!access ? (
+            <p className="mt-1.5 text-sm text-muted">Nada novo. Gerações concluídas e atualizações do radar aparecem aqui.</p>
+          ) : (
+            <div className="mt-2 space-y-3 text-sm">
+              {fresh && last && (
+                <button onClick={() => go("/radar")} className="block w-full rounded-[10px] bg-primary/8 p-3 text-left hover:bg-primary/12">
+                  <span className="font-medium">Mineração nova: {fmtDay(last, { weekday: "long", day: "numeric", month: "long" })}</span>
+                  <span className="block text-muted">Veja as 3 da semana e o que subiu.</span>
+                </button>
+              )}
+              {changes === null ? (
+                <p className="text-muted">Carregando…</p>
+              ) : changes.length ? (
+                <>
+                  <p className="font-medium">{watchSummary(changes)}</p>
+                  <ul className="space-y-1">
+                    {changes.slice(0, 6).map((c) => (
+                      <li key={c.offer_key}>
+                        <button onClick={() => go(radarOfferHref(c.offer_key))} className={cn("text-left hover:underline", c.kind === "subiu" ? "text-primary-ink" : c.kind === "sumiu" || c.kind === "caiu" ? "text-danger" : "")}>{c.text}</button>
+                      </li>
+                    ))}
+                  </ul>
+                </>
+              ) : (
+                !fresh && <p className="text-muted">Nada novo. Salve ofertas na Minha lista do radar para saber o que cada uma fez a cada mineração.</p>
+              )}
+            </div>
+          )}
         </div>
       )}
     </div>

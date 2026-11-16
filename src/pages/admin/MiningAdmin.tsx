@@ -2,7 +2,7 @@ import { useEffect, useRef, useState, type DragEvent } from "react";
 import { toast } from "sonner";
 import { FileUp } from "lucide-react";
 import { backend } from "../../lib/backend";
-import { parseRadarCsv, RADAR_HEADER, type CsvError, type MiningRun, type RadarRow } from "../../lib/radar";
+import { parseRadarCsv, RADAR_HEADER, RADAR_HEADER_EXTRA, type CsvError, type MiningRun, type RadarRow } from "../../lib/radar";
 import { errorMessage } from "../../lib/utils";
 import { Badge, Button, Card, Field, Input } from "../../components/ui";
 
@@ -85,7 +85,8 @@ export default function MiningAdmin() {
             </div>
             <input ref={inputRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => pick(e.target.files?.[0])} />
           </div>
-          <p className="mt-3 font-mono text-xs break-all text-muted">{RADAR_HEADER.join(",")}</p>
+          <p className="mt-3 font-mono text-xs break-all text-muted">{RADAR_HEADER.join(",")}<span className="text-primary-ink">,{RADAR_HEADER_EXTRA.join(",")}</span></p>
+          <p className="mt-1 text-xs text-muted">As duas últimas são opcionais: o link de um anúncio da oferta na Biblioteca e o site para onde ele leva. Sem elas, o CSV antigo continua valendo.</p>
         </Card>
 
         {parsed && (

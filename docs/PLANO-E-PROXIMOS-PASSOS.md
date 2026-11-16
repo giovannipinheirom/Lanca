@@ -1275,3 +1275,20 @@ hipótese). O "Método dos Portões" saiu da vitrine (sem sobretítulo, sem sigl
 continua dentro do app. A seção do radar abre com "A oferta que mais ganhou anúncios esta semana", o mesmo ângulo
 sugerido para os anúncios do próprio Lança. Se o admin salvou outro texto da seção em Administração > Landing
 page, vale o salvo.
+
+## Radar completo (16/11/2026)
+O plano Lança Radar vende Início, Minhas ofertas, Radar, Aprendizados e Biblioteca; as ferramentas ficam como
+upsell. O radar virou gestão:
+- **As 3 da semana:** curadoria pronta (leitura forte, 7 dias ou mais, uma por nicho), com os números e o porquê.
+- **Painéis:** Subindo, Entraram agora, Mais tempo no ar, Mais testadas, Esfriando, Sumiram, Todas (com contagem).
+- **Filtros:** busca, nicho, período, "subindo há N leituras", idade, faixa de preço, mínimo de anúncios e
+  ordenação por qualquer coluna; exportação da lista filtrada.
+- **Página da oferta** (`/radar/<oferta>`): veredito, links (um anúncio, site de destino, todos os anúncios),
+  8 indicadores (pico, alta desde que entrou, leituras subindo, mudanças de preço...), gráfico por métrica, o
+  porquê com etiquetas, tabela leitura por leitura e as do mesmo nicho.
+- **Minha lista:** salvar, status (acompanhando, testando, descartada) e nota; "Começar esta oferta" passa para
+  testando. **Nichos:** total de anúncios por nicho, tendência e destaque. **Comparar:** 2 a 4 lado a lado.
+- **Alertas:** o sino acende com mineração nova e lista o que mudou nas ofertas da Minha lista; aviso no topo do
+  radar. E-mail fica para quando houver envio de e-mail no app.
+- **Camada 2 (mínima):** colunas opcionais `link_anuncio` e `url_destino` no CSV (migração 0031); o CSV antigo
+  continua valendo. Cálculos em `src/lib/radarInsights.ts` (com teste).

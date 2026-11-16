@@ -1,20 +1,24 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
-import { Info, Lock, Download } from "lucide-react";
+import { BellRing, Info, Lock, Download } from "lucide-react";
 import { useApp } from "../state/appContext";
-import { backend } from "../lib/backend";
 import {
   fmtDay, isoDate, METRIC_LABEL, nextMiningDate, periodChange, radarSeries, radarSummary,
-  type RadarMetric, type RadarOffer, type RadarSnapshot, type RadarStatus,
+  type RadarMetric, type RadarOffer, type RadarStatus,
 } from "../lib/radar";
+import { applyFilters, nicheTrends, PANELS, panelOffers, SORT_LABEL, sortOffers, watchChanges, watchSummary, weeklyPicks, type PanelId, type RadarFilters, type SortKey } from "../lib/radarInsights";
+import { createOfferFromRadar, radarOfferHref, useRadarData } from "../state/useRadarData";
+import { WeeklyPicks } from "../components/radar/WeeklyPicks";
+import { WatchList } from "../components/radar/WatchList";
+import { NicheView } from "../components/radar/NicheView";
+import { CompareView } from "../components/radar/CompareView";
 import { cn, errorMessage, formatMoney } from "../lib/utils";
-import { Button, Card, EmptyState, Input, PageHeader, Select, Spinner } from "../components/ui";
+import { Button, Card, EmptyState, Input, PageHeader, Select, Spinner, Tabs } from "../components/ui";
 import { RadarBoard } from "../components/RadarBoard";
 import { RadarChart } from "../components/RadarChart";
-import { useRadarAccess } from "../state/useRadarAccess";
 import { downloadText, radarCsv } from "../lib/exportKit";
-import { trackEvent } from "../lib/track";
+import { markRadarSeen } from "../lib/radarSeen";
 
 // Vista 3D em pedaço próprio: só baixa Three.js quem pedir a vista 3D
 const RadarRibbons = lazy(() => import("../three/RadarRibbons"));
@@ -116,15 +120,27 @@ function LockedRadar({ status }: { status: RadarStatus | null }) {
   );
 }
 
+type Tab = "ofertas" | "lista" | "nichos" | "comparar";
+const STREAKS = [{ value: "", label: "Qualquer sequência" }, { value: "2", label: "Subindo há 2+ leituras" }, { value: "3", label: "Subindo há 3+ leituras" }, { value: "4", label: "Subindo há 4+ leituras" }];
+const AGES = [{ value: "", label: "Qualquer idade" }, { value: "0-7", label: "Até 7 dias no ar" }, { value: "7-30", label: "7 a 30 dias" }, { value: "30-", label: "Mais de 30 dias" }];
+const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v.replace(",", "."))) ? null : Number(v.replace(",", ".")));
+
 export default function Radar() {
-  const access = useRadarAccess();
-  const [status, setStatus] = useState<RadarStatus | null>(null);
-  const [offers, setOffers] = useState<RadarOffer[] | null>(null);
-  const [snaps, setSnaps] = useState<RadarSnapshot[]>([]);
+  const { access, status, snaps: snapsOrNull, offers, points, watch, watched, saveWatch, toggleWatch } = useRadarData();
+  const snaps = useMemo(() => snapsOrNull ?? [], [snapsOrNull]);
+  const [tab, setTab] = useState<Tab>("ofertas");
+  const [panel, setPanel] = useState<PanelId>("subindo");
   const [nicho, setNicho] = useState("");
   const [period, setPeriod] = useState("60");
   const [metric, setMetric] = useState<RadarMetric>("anuncios_ativos");
   const [q, setQ] = useState("");
+  const [precoMin, setPrecoMin] = useState("");
+  const [precoMax, setPrecoMax] = useState("");
+  const [minAds, setMinAds] = useState("");
+  const [age, setAge] = useState("");
+  const [streak, setStreak] = useState("");
+  const [sort, setSort] = useState<SortKey | "">("");
+  const [compare, setCompare] = useState<string[]>([]);
   const [picked, setPicked] = useState<string[] | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [view, setView] = useState<"2d" | "3d">(readView);
@@ -132,35 +148,21 @@ export default function Radar() {
   useEffect(() => { try { localStorage.setItem("lanca-radar-view", view); } catch { /* sem armazenamento */ } }, [view]);
   const [basing, setBasing] = useState<string | null>(null);
   const navigate = useNavigate();
+  // O sino do topo avisa de mineração nova até a pessoa abrir o radar
+  useEffect(() => { if (status?.last_date) markRadarSeen(status.last_date); }, [status?.last_date]);
 
-  // "Usar como base": cria uma oferta do cliente ligada a esta linha do radar (com o retrato da linha de hoje)
+  // "Começar esta oferta": cria uma oferta do cliente ligada a esta linha do radar (com o retrato da linha de hoje)
   async function startFromRadar(o: RadarOffer) {
     setBasing(o.offer_key);
     try {
-      const offer = await backend.createOffer({
-        nome: o.oferta,
-        origem: "radar",
-        dna: o.nicho ? { nicho: o.nicho } : {},
-        radar_ref: {
-          offer_key: o.offer_key, oferta: o.oferta, anunciante: o.anunciante, page_id: o.page_id, nicho: o.nicho,
-          link_ad_library: o.link_ad_library, anuncios_ativos: o.anuncios_ativos, ultima_data: o.ultima_data, variacao: o.variacao,
-        },
-      });
-      trackEvent("radar_offer_started", { offer_id: offer.id, offer_key: o.offer_key, variacao: o.variacao });
-      navigate(`/ofertas/${offer.id}`);
+      const id = await createOfferFromRadar(o);
+      if (watched.has(o.offer_key)) await saveWatch(o.offer_key, { status: "testando" });
+      navigate(`/ofertas/${id}`);
     } catch (e) {
       toast.error(errorMessage(e));
       setBasing(null);
     }
   }
-
-  useEffect(() => {
-    backend.radarStatus().then(setStatus).catch(() => setStatus(null));
-    if (!access) return;
-    Promise.all([backend.listRadarOffers(), backend.listRadarSnapshots()])
-      .then(([o, s]) => { setOffers(o); setSnaps(s); })
-      .catch(() => setOffers([]));
-  }, [access]);
 
   const from = useMemo(() => {
     if (period === "all" || !status?.last_date) return undefined;
@@ -171,32 +173,34 @@ export default function Radar() {
 
   const nichos = useMemo(() => [...new Set((offers ?? []).map((o) => o.nicho).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR")), [offers]);
   const change = useMemo(() => periodChange(snaps, from), [snaps, from]);
+  const [ageMin, ageMax] = age ? age.split("-").map((x) => (x === "" ? null : Number(x))) : [null, null];
+  const filters: RadarFilters = { q, nicho, precoMin: num(precoMin), precoMax: num(precoMax), minAnuncios: num(minAds), idadeMin: ageMin, idadeMax: ageMax, streakMin: streak ? Number(streak) : null };
+  const filtered = applyFilters((offers ?? []).filter((o) => !from || o.ultima_data >= from), filters, points);
+  const counts = Object.fromEntries(PANELS.map((pn) => [pn.id, panelOffers(filtered, pn.id).length])) as Record<PanelId, number>;
+  const visible = sortOffers(panelOffers(filtered, panel), sort || null, points);
+  const picks = useMemo(() => weeklyPicks(offers ?? [], points), [offers, points]);
+  const changes = useMemo(() => watchChanges(offers ?? [], watch), [offers, watch]);
+  const trends = useMemo(() => nicheTrends(snaps, offers ?? []), [snaps, offers]);
+  const activeFilters = [precoMin, precoMax, minAds, age, streak, nicho, q].filter(Boolean).length;
 
-  const visible = useMemo(() => {
-    const n = q.trim().toLowerCase();
-    return (offers ?? [])
-      .filter((o) => (!nicho || o.nicho === nicho) && (!n || `${o.oferta} ${o.anunciante}`.toLowerCase().includes(n)))
-      .filter((o) => !from || o.ultima_data >= from)
-      .sort((a, b) => Number(a.sumiu) - Number(b.sumiu) || (b.variacao ?? -Infinity) - (a.variacao ?? -Infinity) || b.anuncios_ativos - a.anuncios_ativos);
-  }, [offers, nicho, q, from]);
-
-  // No gráfico: o que a pessoa marcou ou, por padrão, as que mais subiram
-  const chartKeys = useMemo(() => {
-    const keys = picked ?? visible.filter((o) => !o.sumiu).slice(0, 6).map((o) => o.offer_key);
-    return keys.filter((k) => visible.some((o) => o.offer_key === k)).slice(0, MAX_LINES);
-  }, [picked, visible]);
-
-  const series = useMemo(() => radarSeries(snaps, metric, chartKeys, from), [snaps, metric, chartKeys, from]);
-  const summary = useMemo(() => radarSummary(visible), [visible]);
-  const runs = useMemo(() => new Set(snaps.map((s) => s.data)).size, [snaps]);
+  // No gráfico: o que a pessoa marcou ou, por padrão, as primeiras do painel
+  const chartKeys = (picked ?? visible.filter((o) => !o.sumiu).slice(0, 6).map((o) => o.offer_key)).filter((k) => visible.some((o) => o.offer_key === k)).slice(0, MAX_LINES);
+  const series = radarSeries(snaps, metric, chartKeys, from);
+  const summary = radarSummary(filtered);
+  const runs = new Set(snaps.map((s) => s.data)).size;
   const hasChart = series.dates.length > 1;
-  // Histórico de cada faixa do painel: anúncios ativos de todas as ofertas visíveis
-  const boardSeries = useMemo(() => radarSeries(snaps, "anuncios_ativos", visible.map((o) => o.offer_key), from), [snaps, visible, from]);
+  const boardSeries = radarSeries(snaps, "anuncios_ativos", visible.map((o) => o.offer_key), from);
   const highlight = focus ?? summary.top?.offer_key ?? null;
 
   function toggle(key: string) {
     const cur = picked ?? chartKeys;
     setPicked(cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key].slice(-MAX_LINES));
+  }
+  function toggleCompare(o: RadarOffer) {
+    setCompare((c) => (c.includes(o.offer_key) ? c.filter((k) => k !== o.offer_key) : c.length >= 4 ? (toast.info("Compare até 4 ofertas por vez."), c) : [...c, o.offer_key]));
+  }
+  function clearFilters() {
+    setPrecoMin(""); setPrecoMax(""); setMinAds(""); setAge(""); setStreak(""); setNicho(""); setQ("");
   }
 
   return (
@@ -204,7 +208,7 @@ export default function Radar() {
       <PageHeader
         eyebrow="Radar de ofertas"
         title="O que está escalando"
-        subtitle="Ofertas low ticket com anúncios ativos na Biblioteca de Anúncios do Meta, e quanto cada uma subiu desde a mineração anterior."
+        subtitle="Ofertas low ticket com anúncios ativos na Biblioteca de Anúncios do Meta, leitura a leitura, com o porquê de cada uma."
         actions={<UpdatedStamp status={status} />}
       />
 
@@ -215,74 +219,137 @@ export default function Radar() {
       ) : offers.length === 0 ? (
         <EmptyState icon={<Info className="size-5" />} title="Nenhuma mineração ainda" text="O radar aparece aqui depois que o admin sobe o primeiro CSV em Administração > Mineração." />
       ) : (
-        <div className="space-y-6">
-          <Readout count={visible.length} runs={runs} last={status?.last_date ?? null} summary={summary} />
+        <div className="space-y-8">
+          <Readout count={filtered.length} runs={runs} last={status?.last_date ?? null} summary={summary} />
 
-          <div className="flex flex-wrap items-end gap-2">
-            <Select aria-label="Nicho" value={nicho} onChange={(e) => setNicho(e.target.value)} className="w-auto min-w-40">
-              <option value="">Todos os nichos</option>
-              {nichos.map((n) => <option key={n} value={n}>{n}</option>)}
-            </Select>
-            <Select aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-auto">
-              {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-            </Select>
-            {hasChart && (
-              <Select aria-label="Eixo vertical" value={metric} onChange={(e) => setMetric(e.target.value as RadarMetric)} className="w-auto">
-                {(Object.keys(METRIC_LABEL) as RadarMetric[]).map((m) => <option key={m} value={m}>{METRIC_LABEL[m]}</option>)}
-              </Select>
-            )}
-            <Input aria-label="Buscar oferta" placeholder="Buscar oferta ou anunciante" value={q} onChange={(e) => setQ(e.target.value)} className="w-auto min-w-56 flex-1 sm:flex-none" />
-            {picked && <Button variant="ghost" size="sm" onClick={() => setPicked(null)}>Voltar às que mais subiram</Button>}
-            {/* Exportar sem prender: a lista filtrada, com a leitura e os motivos, vai para a planilha */}
-            <Button variant="ghost" size="sm" className="ml-auto" disabled={!visible.length} onClick={() => downloadText(`radar-${status?.last_date ?? "ofertas"}.csv`, radarCsv(visible, boardSeries), "text/csv;charset=utf-8")}>
-              <Download className="size-4" /> Exportar CSV
-            </Button>
-          </div>
-
-          {/* Gráfico só com duas minerações ou mais: com uma, seria um ponto solto */}
-          {hasChart && (
-            <Card className="p-4 md:p-5">
-              <div className="mb-2 flex items-baseline justify-between gap-3">
-                <p className="text-sm font-medium">{METRIC_LABEL[metric]} por mineração</p>
-                <div className="flex items-center gap-3">
-                  <p className="hidden font-mono text-xs text-muted sm:block">{chartKeys.length} de {visible.length} ofertas · marque pelo número</p>
-                  <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Vista do gráfico">
-                    {(["2d", "3d"] as const).map((v) => (
-                      <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v === "3d" && !webgl} title={v === "3d" && !webgl ? "Este aparelho não tem WebGL" : undefined}
-                        className={cn("h-7 rounded-full px-2.5 font-mono text-xs disabled:opacity-40", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{v}</button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              {view === "3d" && webgl ? (
-                <Suspense fallback={<div className="flex h-[340px] items-center justify-center"><Spinner /></div>}>
-                  <RadarRibbons series={series} focus={highlight} onFocus={setFocus} label={`Vista 3D de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`} />
-                </Suspense>
-              ) : (
-                <RadarChart
-                  series={series}
-                  focus={highlight}
-                  onFocus={setFocus}
-                  label={`Gráfico de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`}
-                />
-              )}
-            </Card>
+          {/* O que mudou na sua lista desde a leitura anterior */}
+          {watchSummary(changes) && (
+            <button onClick={() => setTab("lista")} className="flex w-full flex-wrap items-center gap-3 rounded-[14px] bg-primary/8 px-4 py-3 text-left text-sm hover:bg-primary/12">
+              <BellRing className="size-4 text-primary-ink" />
+              <span className="flex-1"><span className="font-medium">{watchSummary(changes)}</span> <span className="text-muted">{changes.filter((c) => c.kind !== "estavel").slice(0, 2).map((c) => c.text).join(" · ")}</span></span>
+              <span className="text-primary-ink">Ver a lista</span>
+            </button>
           )}
 
-          <RadarBoard
-            offers={visible}
-            series={boardSeries}
-            period={change}
-            chartKeys={chartKeys}
-            showChartToggle={hasChart}
-            highlight={highlight}
-            basing={basing}
-            onToggle={toggle}
-            onFocus={setFocus}
-            onBase={startFromRadar}
+          <WeeklyPicks picks={picks} points={points} watched={watched} onWatch={toggleWatch} onStart={startFromRadar} basing={basing} />
+
+          <Tabs<Tab>
+            value={tab}
+            onChange={setTab}
+            items={[
+              { value: "ofertas", label: "Ofertas" },
+              { value: "lista", label: `Minha lista${watch.length ? ` · ${watch.length}` : ""}` },
+              { value: "nichos", label: "Nichos" },
+              { value: "comparar", label: `Comparar${compare.length ? ` · ${compare.length}` : ""}` },
+            ]}
           />
-          {visible.length === 0 && <p className="text-sm text-muted">Nenhuma oferta com esses filtros.</p>}
-          <p className="font-mono text-xs text-muted">A contagem é um mínimo (só o que carregou na Biblioteca de Anúncios). É sinal de escala, não prova de venda.</p>
+
+          {tab === "lista" && <WatchList watch={watch} offers={offers} points={points} onSave={saveWatch} onRemove={toggleWatch} />}
+          {tab === "nichos" && <NicheView niches={trends.niches} onPick={(n) => { setNicho(n === "Sem nicho" ? "" : n); setPanel("todas"); setTab("ofertas"); }} />}
+          {tab === "comparar" && <CompareView keys={compare} offers={offers} snaps={snaps} points={points} onRemove={(k) => setCompare((c) => c.filter((x) => x !== k))} />}
+
+          {tab === "ofertas" && (
+            <div className="space-y-5">
+              {/* Painéis prontos */}
+              <div className="scroll-thin -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+                <div className="flex min-w-max gap-1.5" role="tablist" aria-label="Painéis do radar">
+                  {PANELS.map((pn) => (
+                    <button key={pn.id} role="tab" aria-selected={panel === pn.id} title={pn.hint} onClick={() => { setPanel(pn.id); setPicked(null); }}
+                      className={cn("press h-8 rounded-full px-3.5 text-sm whitespace-nowrap", panel === pn.id ? "bg-fg text-bg" : "bg-fill text-fg hover:brightness-95")}>
+                      {pn.label} <span className={cn("tabular", panel === pn.id ? "opacity-70" : "text-muted")}>{counts[pn.id]}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <p className="-mt-2 text-sm text-muted">{PANELS.find((pn) => pn.id === panel)?.hint}</p>
+
+              {/* Filtros */}
+              <div className="flex flex-wrap items-end gap-2">
+                <Input aria-label="Buscar oferta" placeholder="Buscar oferta, anunciante ou nicho" value={q} onChange={(e) => setQ(e.target.value)} className="w-auto min-w-56 flex-1 sm:flex-none" />
+                <Select aria-label="Nicho" value={nicho} onChange={(e) => setNicho(e.target.value)} className="w-auto min-w-40">
+                  <option value="">Todos os nichos</option>
+                  {nichos.map((n) => <option key={n} value={n}>{n}</option>)}
+                </Select>
+                <Select aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-auto">
+                  {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </Select>
+                <Select aria-label="Sequência de alta" value={streak} onChange={(e) => setStreak(e.target.value)} className="w-auto">
+                  {STREAKS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </Select>
+                <Select aria-label="Idade da oferta" value={age} onChange={(e) => setAge(e.target.value)} className="w-auto">
+                  {AGES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                </Select>
+                <Input aria-label="Preço mínimo" inputMode="decimal" placeholder="Preço de" value={precoMin} onChange={(e) => setPrecoMin(e.target.value)} className="w-24" />
+                <Input aria-label="Preço máximo" inputMode="decimal" placeholder="até" value={precoMax} onChange={(e) => setPrecoMax(e.target.value)} className="w-20" />
+                <Input aria-label="Mínimo de anúncios ativos" inputMode="numeric" placeholder="Mín. anúncios" value={minAds} onChange={(e) => setMinAds(e.target.value)} className="w-32" />
+                <Select aria-label="Ordenar" value={sort} onChange={(e) => setSort(e.target.value as SortKey | "")} className="w-auto">
+                  <option value="">Ordem do painel</option>
+                  {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
+                </Select>
+                {activeFilters > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}>Limpar filtros ({activeFilters})</Button>}
+                {picked && <Button variant="ghost" size="sm" onClick={() => setPicked(null)}>Voltar ao gráfico padrão</Button>}
+                {/* Exportar sem prender: a lista filtrada, com a leitura e os motivos, vai para a planilha */}
+                <Button variant="ghost" size="sm" className="ml-auto" disabled={!visible.length} onClick={() => downloadText(`radar-${status?.last_date ?? "ofertas"}.csv`, radarCsv(visible, boardSeries), "text/csv;charset=utf-8")}>
+                  <Download className="size-4" /> Exportar CSV
+                </Button>
+              </div>
+
+              {/* Gráfico só com duas minerações ou mais: com uma, seria um ponto solto */}
+              {hasChart && chartKeys.length > 0 && (
+                <Card className="p-4 md:p-5">
+                  <div className="mb-2 flex flex-wrap items-baseline justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                      <Select aria-label="Eixo vertical" value={metric} onChange={(e) => setMetric(e.target.value as RadarMetric)} className="h-8 w-auto text-sm">
+                        {(Object.keys(METRIC_LABEL) as RadarMetric[]).map((m) => <option key={m} value={m}>{METRIC_LABEL[m]}</option>)}
+                      </Select>
+                      <p className="text-sm font-medium">por mineração</p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <p className="hidden font-mono text-xs text-muted sm:block">{chartKeys.length} de {visible.length} ofertas · marque pelo número</p>
+                      <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Vista do gráfico">
+                        {(["2d", "3d"] as const).map((v) => (
+                          <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v === "3d" && !webgl} title={v === "3d" && !webgl ? "Este aparelho não tem WebGL" : undefined}
+                            className={cn("h-7 rounded-full px-2.5 font-mono text-xs disabled:opacity-40", view === v ? "bg-surface-2 text-fg" : "text-muted hover:text-fg")}>{v}</button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                  {view === "3d" && webgl ? (
+                    <Suspense fallback={<div className="flex h-[340px] items-center justify-center"><Spinner /></div>}>
+                      <RadarRibbons series={series} focus={highlight} onFocus={setFocus} label={`Vista 3D de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`} />
+                    </Suspense>
+                  ) : (
+                    <RadarChart series={series} focus={highlight} onFocus={setFocus} label={`Gráfico de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`} />
+                  )}
+                </Card>
+              )}
+
+              <RadarBoard
+                offers={visible}
+                series={boardSeries}
+                period={change}
+                chartKeys={chartKeys}
+                showChartToggle={hasChart}
+                highlight={highlight}
+                basing={basing}
+                onToggle={toggle}
+                onFocus={setFocus}
+                onBase={startFromRadar}
+                detailHref={(o) => radarOfferHref(o.offer_key)}
+                watched={watched}
+                onWatch={toggleWatch}
+                compared={new Set(compare)}
+                onCompare={toggleCompare}
+              />
+              {visible.length === 0 && <p className="text-sm text-muted">Nenhuma oferta neste painel com esses filtros.</p>}
+              {compare.length > 0 && (
+                <button onClick={() => setTab("comparar")} className="glass-bar sticky bottom-4 z-10 mx-auto flex items-center gap-2 rounded-full px-5 py-2.5 text-sm shadow-[var(--shadow-float)]">
+                  Comparar {compare.length} {compare.length === 1 ? "oferta" : "ofertas"} <span className="text-primary-ink">Abrir</span>
+                </button>
+              )}
+              <p className="font-mono text-xs text-muted">A contagem é um mínimo (só o que carregou na Biblioteca de Anúncios). É sinal de escala, não prova de venda.</p>
+            </div>
+          )}
         </div>
       )}
     </div>

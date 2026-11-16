@@ -510,6 +510,8 @@ export interface OfferRadarRef {
   anuncios_ativos: number;
   ultima_data: string;
   variacao: number | null;
+  link_anuncio?: string | null; // um anúncio da oferta na Biblioteca (0031)
+  url_destino?: string | null; // site de destino desse anúncio (0031)
 }
 
 export interface Offer {

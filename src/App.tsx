@@ -18,6 +18,7 @@ const Settings = lazy(() => import("./pages/Settings"));
 const Admin = lazy(() => import("./pages/admin/Admin"));
 const PublicPage = lazy(() => import("./pages/PublicPage"));
 const Landing = lazy(() => import("./pages/Landing"));
+const RadarOfferPage = lazy(() => import("./pages/RadarOfferPage"));
 const Radar = lazy(() => import("./pages/Radar"));
 const Terms = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Terms })));
 const Privacy = lazy(() => import("./pages/Legal").then((m) => ({ default: m.Privacy })));
@@ -52,6 +53,7 @@ export default function App() {
             <Route index element={<Dashboard />} />
             <Route path="biblioteca" element={<Library />} />
             <Route path="radar" element={<Radar />} />
+            <Route path="radar/:key" element={<RadarOfferPage />} />
             <Route path="ofertas" element={<OffersList />} />
             <Route path="ofertas/:id" element={<OfferPage />} />
             <Route path="aprendizados" element={<Learnings />} />

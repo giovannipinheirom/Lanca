@@ -94,3 +94,13 @@ describe("radar completo", () => {
     expect(computeRadarOffers([{ ...ok.rows[0], offer_key: "1:guia" }])[0].url_destino).toBe("https://guia.exemplo.com");
   });
 });
+
+describe("sino do radar", () => {
+  it("acende com mineração mais nova que a última vista", async () => {
+    const { hasNewReading } = await import("./radarSeen");
+    expect(hasNewReading("2026-11-09", null)).toBe(true);
+    expect(hasNewReading("2026-11-09", "2026-11-05")).toBe(true);
+    expect(hasNewReading("2026-11-09", "2026-11-09")).toBe(false);
+    expect(hasNewReading(null, null)).toBe(false);
+  });
+});

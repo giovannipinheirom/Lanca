@@ -1,4 +1,5 @@
-import { ArrowUpRight } from "lucide-react";
+import { Link } from "react-router-dom";
+import { ArrowUpRight, Bookmark, BookmarkCheck } from "lucide-react";
 import { meterFill, radarSignal, radarWhy, type ReasonKind, type RadarOffer, type RadarSeries } from "../lib/radar";
 import { cn, formatMoney } from "../lib/utils";
 import { Button } from "./ui";
@@ -92,9 +93,15 @@ export interface RadarBoardProps {
   openWhy?: string | null;
   /** Esconde o nome do anunciante (landing pública) */
   blurAdvertiser?: boolean;
+  /** Radar completo: página da oferta, Minha lista e comparação */
+  detailHref?: (o: RadarOffer) => string;
+  watched?: Set<string>;
+  onWatch?: (o: RadarOffer) => void;
+  compared?: Set<string>;
+  onCompare?: (o: RadarOffer) => void;
 }
 
-export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase, revealActions, openWhy, blurAdvertiser }: RadarBoardProps) {
+export function RadarBoard({ offers, series, period, chartKeys, showChartToggle, highlight, basing, onToggle, onFocus, onBase, revealActions, openWhy, blurAdvertiser, detailHref, watched, onWatch, compared, onCompare }: RadarBoardProps) {
   const max = Math.max(1, ...offers.map((o) => o.anuncios_ativos));
   const byKey = new Map(series.lines.map((l) => [l.key, l.points]));
 
@@ -151,7 +158,11 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
               )}
 
               <div className="min-w-0">
-                <p className="truncate font-medium">{o.oferta}</p>
+                {detailHref ? (
+                  <Link to={detailHref(o)} className="block truncate font-medium hover:text-primary-ink hover:underline">{o.oferta}</Link>
+                ) : (
+                  <p className="truncate font-medium">{o.oferta}</p>
+                )}
                 <p className="truncate text-sm text-muted">
                   {blurAdvertiser ? <><span aria-hidden="true" className="blur-[5px] select-none">{o.anunciante}</span><span className="sr-only">anunciante oculto</span></> : o.anunciante}
                   {o.nicho ? <> · {o.nicho}</> : null}
@@ -197,6 +208,19 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                   )}
                   <div className={cn("flex items-center gap-3 transition-opacity duration-150", !revealActions && "lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100")}>
                     <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => onBase(o)} data-film-target={i === 0 ? "modelar" : undefined} title="Cria a oferta com o DNA desta referência">Começar esta oferta</Button>
+                    {onWatch && (
+                      <button type="button" onClick={() => onWatch(o)} aria-pressed={watched?.has(o.offer_key)}
+                        className={cn("inline-flex items-center gap-1 text-sm whitespace-nowrap", watched?.has(o.offer_key) ? "text-primary-ink" : "text-muted hover:text-fg")}>
+                        {watched?.has(o.offer_key) ? <BookmarkCheck className="size-3.5" /> : <Bookmark className="size-3.5" />}
+                        {watched?.has(o.offer_key) ? "Na lista" : "Salvar"}
+                      </button>
+                    )}
+                    {onCompare && (
+                      <button type="button" onClick={() => onCompare(o)} aria-pressed={compared?.has(o.offer_key)}
+                        className={cn("text-sm whitespace-nowrap", compared?.has(o.offer_key) ? "text-primary-ink" : "text-muted hover:text-fg")}>
+                        {compared?.has(o.offer_key) ? "Comparando" : "Comparar"}
+                      </button>
+                    )}
                     {/* Com o anunciante oculto (landing pública), o link da Biblioteca entregaria quem é */}
                     {!blurAdvertiser && (
                       <a href={o.link_ad_library} target="_blank" rel="noreferrer noopener" className="inline-flex items-center gap-1 text-sm whitespace-nowrap text-muted hover:text-fg">

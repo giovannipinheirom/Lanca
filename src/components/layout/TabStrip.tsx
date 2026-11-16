@@ -26,6 +26,7 @@ function describe(tab: AppTab): { label: string; icon: Icon } {
   const page = PAGES[tab.path];
   if (page) return { label: tab.title ?? page.label, icon: page.icon };
   if (tab.path.startsWith("/ofertas/")) return { label: tab.title ?? "Oferta", icon: Crosshair };
+  if (tab.path.startsWith("/radar/")) return { label: tab.title ?? "Oferta do radar", icon: Radar };
   return { label: tab.title ?? tab.path, icon: File };
 }
 
