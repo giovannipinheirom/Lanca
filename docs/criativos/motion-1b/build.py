@@ -48,6 +48,12 @@ html,body {{ width:1080px; height:1920px; overflow:hidden; background:var(--bg);
 .foot {{ position:absolute; left:110px; right:150px; top:1150px; text-align:center; font-size:30px; color:var(--muted); }}
 .blob {{ position:absolute; border-radius:50%; filter:blur(120px); }}
 .ground {{ position:absolute; inset:0; }}
+.phone {{ position:absolute; left:240px; width:600px; height:1500px; border-radius:84px; background:#111; padding:16px; box-shadow:0 40px 120px rgba(0,0,0,.22); }}
+.screen {{ position:relative; width:568px; height:1468px; border-radius:68px; overflow:hidden; background:#F5F5F7; }}
+.screen img {{ position:absolute; left:0; top:0; width:568px; }}
+.tag {{ position:absolute; background:#fff; border-radius:28px; padding:22px 30px; font-size:36px; font-weight:700; box-shadow:0 20px 60px rgba(0,0,0,.16); z-index:5; }}
+.tag.big {{ font-size:52px; line-height:1.1; color:#0071E3; }}
+.ring {{ position:absolute; border:5px solid #0071E3; border-radius:40px; box-shadow:0 0 0 10px rgba(0,113,227,.18); }}
 </style>
 </head>
 <body>
@@ -116,65 +122,27 @@ html,body {{ width:1080px; height:1920px; overflow:hidden; background:var(--bg);
   </div>
 </div>
 
-<!-- 6 -->
+<!-- 6 radar no celular -->
 <div id="s6" class="clip scene" data-start="20.8" data-duration="4.5" data-track-index="1" style="z-index:4">
-  <div id="s6t" class="h3" style="position:absolute;left:110px;right:150px;top:300px;text-align:center">{W("As que estão subindo,<br/>[toda segunda e quinta.]")}</div>
-  <img id="s6c3" src="assets/pick3.png" style="position:absolute;left:330px;top:540px;width:460px;border-radius:30px;box-shadow:0 30px 80px rgba(0,0,0,.12)"/>
-  <img id="s6c2" src="assets/pick2.png" style="position:absolute;left:300px;top:515px;width:490px;border-radius:30px;box-shadow:0 30px 80px rgba(0,0,0,.12)"/>
-  <img id="s6c1" src="assets/pick1.png" style="position:absolute;left:270px;top:490px;width:520px;border-radius:30px;box-shadow:0 30px 80px rgba(0,0,0,.16)"/>
+  <div id="s6t" class="h3" style="position:absolute;left:110px;right:150px;top:270px;text-align:center">{W("As que estão subindo,<br/>[toda segunda e quinta.]")}</div>
+  <div id="ph6" class="phone" style="top:500px"><div class="screen"><img id="im6" src="assets/m-radar.png"/></div></div>
+  <div id="tag6" class="tag" style="left:110px;top:1060px">Subindo há 2 leituras</div>
 </div>
 
-<!-- 7 -->
-<div id="s7" class="clip scene" data-start="24.9" data-duration="4.4" data-track-index="0" style="z-index:3">
-  <div id="s7w" style="position:absolute;inset:0">
-    <div style="position:absolute;left:110px;right:150px;top:300px;text-align:center">
-      <div class="h3 muted" style="font-size:44px">{W("Marcenaria +2.000 projetos")}</div>
-      <div class="h1" style="font-size:150px;margin-top:6px"><span id="s7n" style="font-variant-numeric:tabular-nums">120</span> <span class="muted" style="font-size:58px">anúncios</span></div>
-      <div id="s7d" class="chip" style="margin-top:12px;background:#E8F1FD;color:var(--blue)">120 → 230 em 8 dias</div>
-    </div>
-    <div class="panel" style="position:absolute;left:100px;right:140px;top:690px;height:430px;padding:40px">
-      <svg width="760" height="350" viewBox="0 0 860 380">
-        <defs><linearGradient id="fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0071E3" stop-opacity=".22"/><stop offset="1" stop-color="#0071E3" stop-opacity="0"/></linearGradient></defs>
-        <g stroke="#EDEDF0" stroke-width="2"><line x1="0" y1="20" x2="860" y2="20"/><line x1="0" y1="120" x2="860" y2="120"/><line x1="0" y1="220" x2="860" y2="220"/><line x1="0" y1="320" x2="860" y2="320"/></g>
-        <path id="s7area" d="M20,207 L225,188 L430,92 L635,176 L840,44 L840,320 L20,320 Z" fill="url(#fill)"/>
-        <path id="s7line" d="M20,207 L225,188 L430,92 L635,176 L840,44" fill="none" stroke="#0071E3" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
-        <circle id="s7dot" cx="840" cy="44" r="18" fill="#0071E3"/>
-        <g font-size="32" fill="#6E6E73" font-family="Inter"><text x="0" y="372">08/10</text><text x="195" y="372">11/10</text><text x="400" y="372">28/10</text><text x="605" y="372">08/11</text><text x="770" y="372">16/11</text></g>
-      </svg>
-    </div>
-    <div id="s7f" class="foot">Anúncios ativos são sinal, não prova de venda.</div>
-  </div>
+<!-- 7+8 a oferta: números e o porquê -->
+<div id="s7" class="clip scene" data-start="24.9" data-duration="7.4" data-track-index="0" style="z-index:3">
+  <div id="s7t" class="h3" style="position:absolute;left:110px;right:150px;top:270px;text-align:center">{W("Com os [números] de cada uma…")}</div>
+  <div id="s8t" class="h3" style="position:absolute;left:110px;right:150px;top:270px;text-align:center">{W("…e o [porquê] de estar escalando.")}</div>
+  <div id="ph7" class="phone" style="top:500px"><div class="screen"><img id="im7" src="assets/m-oferta.png"/></div></div>
+  <div id="tag7" class="tag big" style="right:120px;top:640px">+110 anúncios<br/><span style="font-size:30px;font-weight:600;color:#6E6E73">em 8 dias</span></div>
+  <div id="tag8" class="tag" style="left:100px;top:960px"><span class="chip" style="font-size:26px;padding:4px 14px;background:#FFF1E0;color:#C25E00">hipótese</span> Vale abrir o destino</div>
+  <div id="s7f" class="foot" style="top:420px">Anúncios ativos são sinal, não prova de venda.</div>
 </div>
 
-<!-- 8 -->
-<div id="s8" class="clip scene" data-start="28.9" data-duration="3.4" data-track-index="1" style="z-index:4">
-  <div id="s8w" style="position:absolute;inset:0">
-    <div style="position:absolute;left:110px;right:150px;top:320px">
-      <div id="r1" class="listrow">Subindo</div><div id="r2" class="listrow">Esfriando</div><div id="r3" class="listrow">Saiu do ar</div>
-    </div>
-    <div class="panel" style="position:absolute;left:110px;right:150px;top:740px;height:330px;padding:46px">
-      <div style="font-size:34px;color:var(--muted)">Por que está aqui</div>
-      <div id="w1" style="position:absolute;left:46px;right:46px;top:120px;font-size:46px;font-weight:600;line-height:1.3">+110 anúncios desde a leitura anterior <span class="chip" style="font-size:28px;padding:6px 18px;background:#FFF1E0;color:var(--orange)">hipótese</span></div>
-      <div id="w2" style="position:absolute;left:46px;right:46px;top:120px;font-size:46px;font-weight:600;line-height:1.3;opacity:0">Perdeu mais de 20% dos anúncios</div>
-      <div id="w3" style="position:absolute;left:46px;right:46px;top:120px;font-size:46px;font-weight:600;line-height:1.3;opacity:0">Não apareceu na última mineração</div>
-    </div>
-    <div class="foot">Anúncios ativos são sinal, não prova de venda.</div>
-  </div>
-</div>
-
-<!-- 9 -->
-<div id="s9" class="clip scene" data-start="32.0" data-duration="3.3" data-track-index="0" style="z-index:3">
-  <div id="s9w" style="position:absolute;inset:0">
-    <div style="position:absolute;left:110px;right:150px;top:320px;display:flex;align-items:center;justify-content:center;gap:40px">
-      <div class="toggle" id="s9tg"><div class="knob" id="s9k"></div></div><div class="h3">Modelagem</div>
-    </div>
-    <div class="panel" style="position:absolute;left:110px;right:150px;top:520px;padding:48px">
-      <div id="m1" style="font-size:40px;font-weight:700">Promessa</div><div id="k1" class="skel" style="width:85%;margin-top:18px"></div>
-      <div id="m2" style="font-size:40px;font-weight:700;margin-top:44px">Mecanismo</div><div id="k2" class="skel" style="width:70%;margin-top:18px"></div>
-      <div id="m3" style="font-size:40px;font-weight:700;margin-top:44px">Ângulos</div><div id="k3" class="skel" style="width:78%;margin-top:18px"></div>
-    </div>
-    <div class="h2" style="position:absolute;left:110px;right:150px;top:1010px;text-align:center;font-size:68px">{W("A IA modela a [sua versão.]")}</div>
-  </div>
+<!-- 9 a oferta entra na trilha -->
+<div id="s9" class="clip scene" data-start="32.0" data-duration="3.3" data-track-index="1" style="z-index:4">
+  <div id="s9t" class="h3" style="position:absolute;left:110px;right:150px;top:270px;text-align:center">{W("E a IA te ajuda a<br/>[modelar a sua versão.]")}</div>
+  <div id="ph9" class="phone" style="top:500px"><div class="screen"><img id="im9" src="assets/m-trilha.png"/><div id="ring9" class="ring" style="left:14px;top:244px;width:296px;height:62px"></div></div></div>
 </div>
 
 <!-- 10 -->
@@ -189,7 +157,7 @@ html,body {{ width:1080px; height:1920px; overflow:hidden; background:var(--bg);
   <div class="stage" style="color:#fff">
     <div id="s11icon" style="width:190px;height:190px;border-radius:50px;background:#fff;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 352 533" width="84" fill="#0071E3"><polygon points="{BOLT}"/></svg></div>
     <div class="h1" style="margin-top:50px">{W("Lança Radar")}</div>
-    <div style="margin-top:36px;font-size:52px;font-weight:600">{W("3 dias grátis · R$ 47/mês")}</div>
+    <div style="margin-top:36px;font-size:52px;font-weight:600">{W("R$ 47/mês")}</div>
   </div>
 </div>
 
@@ -253,52 +221,38 @@ tl.to("#s5a, #s5 .h2", {{ opacity: 0, filter: "blur(10px)", duration: .25 }}, 20
   .to("#s5icon", {{ scale: 16, borderRadius: 0, duration: .55, ease: IN }}, 20.45)
   .to("#s5", {{ opacity: 0, duration: .25 }}, 20.95);
 
-// 6 as 3 da semana
+// 6 radar no celular: sobe de baixo e rola até as 3 da semana
 words("#s6t", 20.95);
-tl.from("#s6c3", {{ y: 1100, rotation: 12, duration: .8, ease: X }}, 21.2)
-  .from("#s6c2", {{ y: 1100, rotation: -10, duration: .8, ease: X }}, 21.38)
-  .from("#s6c1", {{ y: 1100, rotation: 6, duration: .8, ease: X }}, 21.56)
-  .to("#s6c3", {{ x: 170, rotation: 7, duration: .7, ease: P4 }}, 22.5)
-  .to("#s6c2", {{ x: 85, rotation: 3.5, duration: .7, ease: P4 }}, 22.5)
-  .to("#s6t", {{ opacity: 0, filter: "blur(10px)", duration: .25 }}, 24.6)
-  .to("#s6c1", {{ scale: 3.2, opacity: 0, filter: "blur(20px)", duration: .55, ease: IN }}, 24.6)
-  .to("#s6c2, #s6c3", {{ opacity: 0, filter: "blur(12px)", duration: .3 }}, 24.6);
+tl.from("#ph6", {{ y: 1500, rotation: 4, duration: .9, ease: X }}, 21.1)
+  .to("#im6", {{ y: -760, duration: 1.4, ease: IO }}, 22.0)
+  .from("#tag6", {{ scale: .5, opacity: 0, x: -40, duration: .5, ease: "back.out(2)" }}, 23.2)
+  .to("#im6", {{ y: -1060, duration: 1.0, ease: IO }}, 23.6)
+  .to("#s6t, #tag6", {{ opacity: 0, filter: "blur(10px)", duration: .25 }}, 24.6)
+  .to("#ph6", {{ scale: 2.6, opacity: 0, filter: "blur(18px)", duration: .55, ease: IN }}, 24.6);
 
-// 7 120 -> 230
-tl.from("#s7w", {{ scale: .82, opacity: 0, filter: "blur(18px)", duration: .6, ease: X }}, 24.95);
-words("#s7", 25.1);
-const n = {{ v: 120 }}, nEl = document.getElementById("s7n");
-const line = document.getElementById("s7line"); line.style.strokeDasharray = 1100; line.style.strokeDashoffset = 1100;
-tl.to(line, {{ strokeDashoffset: 0, duration: 2.3, ease: IO }}, 25.4)
-  .from("#s7area", {{ opacity: 0, duration: 1.2 }}, 26.3)
-  .to(n, {{ v: 230, duration: 2.3, ease: IO, onUpdate: () => nEl.textContent = Math.round(n.v) }}, 25.4)
-  .from("#s7dot", {{ scale: 0, transformOrigin: "50% 50%", duration: .5, ease: "back.out(3)" }}, 27.6)
-  .from("#s7d", {{ scale: .6, opacity: 0, duration: .45, ease: "back.out(2)" }}, 27.7)
+// 7 números da oferta
+tl.from("#ph7", {{ scale: .7, opacity: 0, filter: "blur(18px)", duration: .7, ease: X }}, 24.95);
+words("#s7t", 25.1);
+tl.to("#im7", {{ y: -380, duration: 1.2, ease: IO }}, 25.7)
+  .from("#tag7", {{ scale: .4, opacity: 0, x: 60, duration: .6, ease: "back.out(2)" }}, 26.4)
+  .to("#im7", {{ y: -900, duration: 1.3, ease: IO }}, 27.3)
   .from("#s7f", {{ opacity: 0, duration: .5 }}, 25.8)
-  .to("#s7w", {{ x: -1200, filter: "blur(18px)", duration: .32, ease: IN }}, 28.9);
+  .to("#s7t .w", {{ opacity: 0, filter: "blur(10px)", duration: .2, stagger: .03 }}, 28.75)
+  .to("#tag7", {{ x: 400, opacity: 0, filter: "blur(10px)", duration: .3, ease: IN }}, 28.75);
+// 8 o porquê (mesmo celular segue rolando)
+words("#s8t", 29.0);
+tl.to("#im7", {{ y: -1440, duration: 1.3, ease: IO }}, 29.0)
+  .from("#tag8", {{ scale: .5, opacity: 0, x: -40, duration: .5, ease: "back.out(2)" }}, 30.1)
+  .to("#im7", {{ y: -1640, duration: 1.0, ease: IO }}, 30.8)
+  .to("#ph7", {{ x: -1200, rotation: -6, filter: "blur(18px)", duration: .35, ease: IN }}, 31.95)
+  .to("#s8t, #tag8, #s7f", {{ opacity: 0, filter: "blur(10px)", duration: .25 }}, 31.95);
 
-// 8 subindo / esfriando / saiu do ar
-tl.from("#s8w", {{ x: 1200, filter: "blur(18px)", duration: .55, ease: X }}, 28.95);
-const rows = ["#r1", "#r2", "#r3"], cols = ["#0071E3", "#C25E00", "#D70015"], ws = ["#w1", "#w2", "#w3"];
-rows.forEach((r, i) => {{
-  const t = 29.4 + i * .95;
-  tl.to(r, {{ color: cols[i], x: 24, duration: .35, ease: P4 }}, t);
-  if (i > 0) tl.to(rows[i - 1], {{ color: "#C7C7CC", x: 0, duration: .3 }}, t)
-    .to(ws[i - 1], {{ opacity: 0, y: -24, filter: "blur(8px)", duration: .2 }}, t)
-    .fromTo(ws[i], {{ opacity: 0, y: 24, filter: "blur(8px)" }}, {{ opacity: 1, y: 0, filter: "blur(0px)", duration: .35, ease: P4 }}, t + .08);
-}});
-tl.from("#w1", {{ opacity: 0, y: 24, filter: "blur(8px)", duration: .35, ease: P4 }}, 29.5)
-  .to("#s8w", {{ opacity: 0, filter: "blur(12px)", scale: .96, duration: .22 }}, 32.0);
-
-// 9 modelagem
-tl.from("#s9w", {{ opacity: 0, filter: "blur(14px)", scale: 1.04, duration: .35, ease: X }}, 32.05)
-  .to("#s9k", {{ x: 84, duration: .35, ease: "back.out(2)" }}, 32.45)
-  .to("#s9tg", {{ backgroundColor: "#34C759", duration: .3 }}, 32.45);
-["1", "2", "3"].forEach((k, i) => {{
-  tl.from("#m" + k, {{ opacity: 0, x: -30, duration: .35, ease: P4 }}, 32.75 + i * .28)
-    .from("#k" + k, {{ scaleX: 0, transformOrigin: "0 50%", duration: .5, ease: P4 }}, 32.85 + i * .28);
-}});
-words("#s9", 33.35);
+// 9 a oferta entra na trilha
+tl.from("#ph9", {{ x: 1200, rotation: 6, filter: "blur(18px)", duration: .6, ease: X }}, 32.05);
+words("#s9t", 32.25);
+tl.from("#ring9", {{ scale: 1.4, opacity: 0, duration: .45, ease: "back.out(2)" }}, 32.8)
+  .to("#ring9", {{ opacity: 0, duration: .25 }}, 33.9)
+  .to("#im9", {{ y: -780, duration: 1.1, ease: IO }}, 33.9);
 
 // 10 poupa tempo
 tl.from("#s10g", {{ opacity: 0, duration: .35, ease: IO }}, 34.9);
