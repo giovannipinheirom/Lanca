@@ -54,6 +54,13 @@ html,body {{ width:1080px; height:1920px; overflow:hidden; background:var(--bg);
 .tag {{ position:absolute; background:#fff; border-radius:28px; padding:22px 30px; font-size:36px; font-weight:700; box-shadow:0 20px 60px rgba(0,0,0,.16); z-index:5; }}
 .tag.big {{ font-size:52px; line-height:1.1; color:#0071E3; }}
 .lbl {{ position:absolute; left:0; top:0; font-weight:700; white-space:nowrap; z-index:6; }}
+.laptop {{ position:absolute; left:72px; width:936px; z-index:2; }}
+.lid {{ background:#1C1C1E; border-radius:30px 30px 10px 10px; padding:18px 18px 24px; box-shadow:0 40px 100px rgba(0,0,0,.20); }}
+.scr {{ position:relative; width:900px; height:562px; overflow:hidden; border-radius:6px; background:#F5F5F7; }}
+.zoom {{ position:absolute; left:0; top:0; width:900px; height:562px; transform-origin:0 0; }}
+.zoom img {{ display:block; width:900px; height:562px; }}
+.base {{ height:28px; margin:0 -44px; background:linear-gradient(#E3E3E8,#B8B8BE); border-radius:2px 2px 34px 34px; position:relative; }}
+.base::after {{ content:""; position:absolute; left:50%; top:0; width:150px; height:10px; margin-left:-75px; background:#C9C9CF; border-radius:0 0 10px 10px; }}
 .ring {{ position:absolute; border:5px solid #0071E3; border-radius:40px; box-shadow:0 0 0 10px rgba(0,113,227,.18); }}
 </style>
 </head>
@@ -126,8 +133,8 @@ html,body {{ width:1080px; height:1920px; overflow:hidden; background:var(--bg);
 <!-- 6 radar no celular -->
 <div id="s6" class="clip scene" data-start="20.8" data-duration="4.5" data-track-index="1" style="z-index:4">
   <div id="s6t" class="h3" style="position:absolute;left:110px;right:150px;top:270px;text-align:center">{W("As que estão subindo,<br/>[toda segunda e quinta.]")}</div>
-  <div id="ph6" class="phone" style="top:450px"><div class="screen"><img id="im6" src="assets/m-radar.png"/></div></div>
-  <div id="tag6" class="tag" style="left:110px;top:960px">Subindo há 2 leituras</div>
+  <div id="lp6" class="laptop" style="top:540px"><div class="lid"><div class="scr"><div id="z6" class="zoom"><img src="assets/d-radar0.png"/></div></div></div><div class="base"></div></div>
+  <div id="tag6" class="tag" style="left:110px;top:1150px">Subindo há 2 leituras</div>
 </div>
 
 <!-- 7 gráfico da mineração, solto no vídeo -->
@@ -151,14 +158,14 @@ html,body {{ width:1080px; height:1920px; overflow:hidden; background:var(--bg);
 <!-- 8 o porquê, no celular -->
 <div id="s8" class="clip scene" data-start="28.9" data-duration="3.4" data-track-index="1" style="z-index:4">
   <div id="s8t" class="h3" style="position:absolute;left:110px;right:150px;top:270px;text-align:center">{W("…e o [porquê] de estar escalando.")}</div>
-  <div id="ph8" class="phone" style="top:450px"><div class="screen"><img id="im8" src="assets/m-oferta.png"/></div></div>
-  <div id="tag8" class="tag" style="left:90px;top:900px"><span class="chip" style="font-size:26px;padding:4px 14px;background:#FFF1E0;color:#C25E00">hipótese</span> Vale abrir o destino</div>
+  <div id="lp8" class="laptop" style="top:540px"><div class="lid"><div class="scr"><div id="z8" class="zoom"><img src="assets/d-oferta0.png"/></div></div></div><div class="base"></div></div>
+  <div id="tag8" class="tag" style="left:110px;top:1150px"><span class="chip" style="font-size:26px;padding:4px 14px;background:#FFF1E0;color:#C25E00">hipótese</span> Vale abrir o destino</div>
 </div>
 
 <!-- 9 a oferta entra na trilha -->
 <div id="s9" class="clip scene" data-start="32.0" data-duration="3.3" data-track-index="1" style="z-index:4">
   <div id="s9t" class="h3" style="position:absolute;left:110px;right:150px;top:270px;text-align:center">{W("E a IA te ajuda a<br/>[modelar a sua versão.]")}</div>
-  <div id="ph9" class="phone" style="top:450px"><div class="screen"><img id="im9" src="assets/m-trilha.png"/><div id="ring9" class="ring" style="left:8px;top:170px;width:214px;height:46px"></div></div></div>
+  <div id="lp9" class="laptop" style="top:540px"><div class="lid"><div class="scr"><div id="z9" class="zoom"><img src="assets/d-trilha0.png"/><div id="ring9" class="ring" style="left:174px;top:158px;width:152px;height:34px;border-width:3px;border-radius:20px;box-shadow:0 0 0 6px rgba(0,113,227,.18)"></div></div></div></div><div class="base"></div></div>
 </div>
 
 <!-- 10 -->
@@ -173,7 +180,8 @@ html,body {{ width:1080px; height:1920px; overflow:hidden; background:var(--bg);
   <div class="stage" style="color:#fff">
     <div id="s11icon" style="width:190px;height:190px;border-radius:50px;background:#fff;display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 352 533" width="84" fill="#0071E3"><polygon points="{BOLT}"/></svg></div>
     <div class="h1" style="margin-top:50px">{W("Lança Radar")}</div>
-    <div style="margin-top:36px;font-size:52px;font-weight:600">{W("R$ 47/mês")}</div>
+    <div style="margin-top:36px;font-size:56px;font-weight:700">{W("por apenas R$ 47/mês.")}</div>
+    <div style="margin-top:18px;font-size:46px;font-weight:500;opacity:.9">{W("Um dia de oferta validada.")}</div>
   </div>
 </div>
 
@@ -188,9 +196,9 @@ tl.to("#blobA", {{ x: 700, y: 500, duration: 40, ease: "none" }}, 0)
   .to("#blobB", {{ x: -650, y: -700, duration: 40, ease: "none" }}, 0);
 
 // 1 gancho: já na tela no quadro 0, as palavras seguintes entram
-tl.from("#s1 .h1:first-child .w", {{ opacity: .25, filter: "blur(6px)", duration: .5, stagger: .1, ease: P4 }}, 0);
-words("#s1 .h1:last-child", 1.3, {{ stagger: .1 }});
-tl.fromTo("#chato", {{ rotation: 0 }}, {{ keyframes: [{{ rotation: -7, duration: .07 }}, {{ rotation: 6, duration: .07 }}, {{ rotation: -4, duration: .07 }}, {{ rotation: 0, duration: .1 }}] }}, 2.2)
+tl.from("#s1 .h1:first-child .w", {{ opacity: .25, filter: "blur(6px)", duration: .3, stagger: .06, ease: P4 }}, 0);
+words("#s1 .h1:last-child", 0.45, {{ stagger: .055, duration: .32 }});
+tl.fromTo("#chato", {{ rotation: 0 }}, {{ keyframes: [{{ rotation: -7, duration: .07 }}, {{ rotation: 6, duration: .07 }}, {{ rotation: -4, duration: .07 }}, {{ rotation: 0, duration: .1 }}] }}, 1.0)
   .to("#s1w", {{ y: -520, opacity: 0, filter: "blur(16px)", duration: .4, ease: IN }}, 3.85);
 
 // 2 busca, cartões caindo, horas
@@ -239,12 +247,11 @@ tl.to("#s5a, #s5 .h2", {{ opacity: 0, filter: "blur(10px)", duration: .25 }}, 20
 
 // 6 radar no celular: sobe de baixo e rola até as 3 da semana
 words("#s6t", 20.95);
-tl.from("#ph6", {{ y: 1500, rotation: 4, duration: .9, ease: X }}, 21.1)
-  .to("#im6", {{ y: -538, duration: 1.4, ease: IO }}, 22.0)
-  .from("#tag6", {{ scale: .5, opacity: 0, x: -40, duration: .5, ease: "back.out(2)" }}, 23.2)
-  .to("#im6", {{ y: -750, duration: 1.0, ease: IO }}, 23.6)
+tl.from("#lp6", {{ y: 1300, rotationX: 25, duration: .9, ease: X }}, 21.1)
+  .to("#z6", {{ x: -345, y: -281, scale: 1.5, duration: 1.3, ease: IO }}, 22.1)
+  .from("#tag6", {{ scale: .5, opacity: 0, x: -40, duration: .5, ease: "back.out(2)" }}, 23.0)
   .to("#s6t, #tag6", {{ opacity: 0, filter: "blur(10px)", duration: .25 }}, 24.6)
-  .to("#ph6", {{ scale: 2.6, opacity: 0, filter: "blur(18px)", duration: .55, ease: IN }}, 24.6);
+  .to("#lp6", {{ scale: 2.6, opacity: 0, filter: "blur(18px)", duration: .55, ease: IN }}, 24.6);
 
 // 7 gráfico: a data corre e as linhas se desenham com nome e valor na ponta
 words("#s7t", 25.0);
@@ -280,21 +287,18 @@ tl.fromTo(pr, {{ x: X0c - 4 }}, {{ x: X1c, duration: 2.9, ease: "power1.inOut", 
   .to("#chart", {{ x: -1200, filter: "blur(18px)", duration: .32, ease: IN }}, 28.85);
 
 // 8 o porquê, no celular
-tl.from("#ph8", {{ x: 1200, rotation: 6, filter: "blur(18px)", duration: .6, ease: X }}, 28.95);
+tl.from("#lp8", {{ x: 1200, rotation: 4, filter: "blur(18px)", duration: .6, ease: X }}, 28.95);
 words("#s8t", 29.05);
-tl.set("#im8", {{ y: -560 }}, 28.9)
-  .to("#im8", {{ y: -1020, duration: 1.2, ease: IO }}, 29.5)
+tl.to("#z8", {{ x: -900, y: -563, scale: 2, duration: 1.3, ease: IO }}, 29.5)
   .from("#tag8", {{ scale: .5, opacity: 0, x: -40, duration: .5, ease: "back.out(2)" }}, 30.3)
-  .to("#im8", {{ y: -1160, duration: .9, ease: IO }}, 30.9)
-  .to("#ph8", {{ x: -1200, rotation: -6, filter: "blur(18px)", duration: .35, ease: IN }}, 31.95)
+  .to("#lp8", {{ x: -1200, rotation: -6, filter: "blur(18px)", duration: .35, ease: IN }}, 31.95)
   .to("#s8t, #tag8", {{ opacity: 0, filter: "blur(10px)", duration: .25 }}, 31.95);
 
 // 9 a oferta entra na trilha
-tl.from("#ph9", {{ x: 1200, rotation: 6, filter: "blur(18px)", duration: .6, ease: X }}, 32.05);
+tl.from("#lp9", {{ x: 1200, rotation: 4, filter: "blur(18px)", duration: .6, ease: X }}, 32.05);
 words("#s9t", 32.25);
 tl.from("#ring9", {{ scale: 1.4, opacity: 0, duration: .45, ease: "back.out(2)" }}, 32.8)
-  .to("#ring9", {{ opacity: 0, duration: .25 }}, 33.9)
-  .to("#im9", {{ y: -552, duration: 1.1, ease: IO }}, 33.9);
+  .to("#z9", {{ x: -270, y: -49, scale: 1.6, duration: 1.2, ease: IO }}, 33.7);
 
 // 10 poupa tempo
 tl.from("#s10g", {{ opacity: 0, duration: .35, ease: IO }}, 34.9);
