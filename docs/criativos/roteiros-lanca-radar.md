@@ -29,7 +29,7 @@ Dados que os roteiros usam (relatório de 16/11, Biblioteca de Anúncios, Brasil
 
 ## 1. "Minerar é chato pra caralho" — dor do tempo, papo reto
 
-**Para quem:** quem já minera sozinho e cansou. **Duração:** 30 s. **Tom:** conversa entre amigos, falado para a
+**Para quem:** quem já minera sozinho e cansou. **Duração:** 44 s (corte para 30 s tirando 25–29 s e 38–41 s). **Tom:** conversa entre amigos, falado para a
 câmera, sem cara de anúncio. **Formato:** rosto + cortes para a tela do app.
 
 | Tempo | Imagem | Texto na tela | Fala |
@@ -39,9 +39,18 @@ câmera, sem cara de anúncio. **Formato:** rosto + cortes para a tela do app.
 | 8–11 s | Rosto, dando de ombros | …que às vezes nem compensa modelar | "…que às vezes nem compensa modelar." |
 | 11–15 s | Corte: abrindo a mesma página da Biblioteca de novo, contando anúncio no dedo | Ainda tá rodando? | "E o pior: você ainda tem que ficar voltando na biblioteca pra ver se o anúncio parou de rodar ou não." |
 | 15–20 s | Rosto, mais leve | Eu parei de fazer isso | "Eu parei. Agora eu abro o Lança Radar e tá tudo lá." |
-| 20–25 s | Tela: As 3 da semana → o gráfico leitura a leitura → etiqueta "Saiu do ar" | Quem sobe, quem cai, quem saiu do ar | "Segunda e quinta ele me mostra quem tá subindo, quem tá esfriando e quem saiu do ar. Com o porquê." |
-| 25–28 s | Rosto | Sem caçar, sem conferir na mão | "Não fico mais caçando nem conferindo na mão." |
-| 28–30 s | Tela final | **3 dias grátis · R$ 47/mês** | "Testa 3 dias grátis. Link aqui embaixo." |
+| 20–25 s | Tela: As 3 da semana → o gráfico leitura a leitura → etiqueta "Saiu do ar" | Quem sobe, quem cai, quem saiu do ar | "Segunda e quinta ele me mostra quem tá subindo, quem tá esfriando e quem saiu do ar." |
+| 25–29 s | Rosto, inclinando para a câmera | **E não é qualquer oferta** | "E não é qualquer oferta, não." |
+| 29–34 s | Tela: página da oferta (números, "Por que está aqui", "O que isso sugere") | Os números + por que tá escalando | "Cada uma vem com os números dela e o porquê de estar escalando." |
+| 34–38 s | Tela: Modelagem da oferta gerando promessa, mecanismo e ângulos | A IA monta a sua versão | "E a IA te ajuda a modelar a sua versão, com o DNA da oferta." |
+| 38–41 s | Rosto | Poupa tempo de verdade | "Poupa tempo de verdade." |
+| 41–44 s | Tela final | **3 dias grátis · R$ 47/mês** | "Testa 3 dias grátis. Link aqui embaixo." |
+
+**Por que a fala da IA está assim (e não "a IA entrega os números"):** os números do radar vêm da contagem na
+Biblioteca, calculados pelo app, não pela IA, e o "por que escalou" é um sinal marcado como hipótese. Dizer que a IA
+"entrega os números" ou "sabe por que escalou" seria prometer o que o produto não faz (e contraria a regra de a IA
+nunca inventar número). O que a IA faz de verdade é a Análise e a Modelagem com o DNA da oferta. No plano Radar, a
+Modelagem tem 1 uso grátis; depois, créditos ou o Pro.
 
 **Atenção ao palavrão:** na legenda, deixe censurado (`c*****lho`) ou use um bipe no áudio. O Meta costuma reduzir a
 entrega de anúncio com palavrão explícito no texto. Se quiser uma versão segura para escalar, troque por "chato
