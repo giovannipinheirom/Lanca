@@ -10,6 +10,7 @@ import {
 import { applyFilters, nicheTrends, PANELS, panelOffers, SORT_LABEL, sortOffers, watchChanges, watchSummary, weeklyPicks, type PanelId, type RadarFilters, type SortKey } from "../lib/radarInsights";
 import { createOfferFromRadar, radarOfferHref, useRadarData } from "../state/useRadarData";
 import { WeeklyPicks } from "../components/radar/WeeklyPicks";
+import { NichePicker } from "../components/radar/NichePicker";
 import { WatchList } from "../components/radar/WatchList";
 import { NicheView } from "../components/radar/NicheView";
 import { CompareView } from "../components/radar/CompareView";
@@ -141,6 +142,11 @@ export default function Radar() {
   const [streak, setStreak] = useState("");
   const [sort, setSort] = useState<SortKey | "">("");
   const [compare, setCompare] = useState<string[]>([]);
+  const { profile } = useApp();
+  const mine = useMemo(() => profile?.nichos_interesse ?? [], [profile?.nichos_interesse]);
+  const [onlyMine, setOnlyMine] = useState(false);
+  const [editingNiches, setEditingNiches] = useState(false);
+  const [pickerDismissed, setPickerDismissed] = useState(() => { try { return localStorage.getItem("lanca-nichos-depois") === "1"; } catch { return false; } });
   const [picked, setPicked] = useState<string[] | null>(null);
   const [focus, setFocus] = useState<string | null>(null);
   const [view, setView] = useState<"2d" | "3d">(readView);
@@ -175,10 +181,11 @@ export default function Radar() {
   const change = useMemo(() => periodChange(snaps, from), [snaps, from]);
   const [ageMin, ageMax] = age ? age.split("-").map((x) => (x === "" ? null : Number(x))) : [null, null];
   const filters: RadarFilters = { q, nicho, precoMin: num(precoMin), precoMax: num(precoMax), minAnuncios: num(minAds), idadeMin: ageMin, idadeMax: ageMax, streakMin: streak ? Number(streak) : null };
-  const filtered = applyFilters((offers ?? []).filter((o) => !from || o.ultima_data >= from), filters, points);
+  const mineSet = new Set(mine.map((m) => m.toLowerCase()));
+  const filtered = applyFilters((offers ?? []).filter((o) => (!from || o.ultima_data >= from) && (!onlyMine || mineSet.has(o.nicho.trim().toLowerCase()))), filters, points);
   const counts = Object.fromEntries(PANELS.map((pn) => [pn.id, panelOffers(filtered, pn.id).length])) as Record<PanelId, number>;
   const visible = sortOffers(panelOffers(filtered, panel), sort || null, points);
-  const picks = useMemo(() => weeklyPicks(offers ?? [], points), [offers, points]);
+  const picks = useMemo(() => weeklyPicks(offers ?? [], points, 3, mine), [offers, points, mine]);
   const changes = useMemo(() => watchChanges(offers ?? [], watch), [offers, watch]);
   const trends = useMemo(() => nicheTrends(snaps, offers ?? []), [snaps, offers]);
   const activeFilters = [precoMin, precoMax, minAds, age, streak, nicho, q].filter(Boolean).length;
@@ -231,7 +238,18 @@ export default function Radar() {
             </button>
           )}
 
-          <WeeklyPicks picks={picks} points={points} watched={watched} onWatch={toggleWatch} onStart={startFromRadar} basing={basing} />
+          {/* Nichos de interesse: o seletor aparece na primeira visita; depois, a linha com "editar" */}
+          {((!mine.length && !pickerDismissed) || editingNiches) && nichos.length > 0 ? (
+            <NichePicker available={nichos} onDone={() => { setEditingNiches(false); setPickerDismissed(true); try { localStorage.setItem("lanca-nichos-depois", "1"); } catch { /* sem armazenamento */ } }} />
+          ) : (
+            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
+              <span className="text-muted">{mine.length ? "Seus nichos:" : "Nenhum nicho escolhido."}</span>
+              {mine.map((m) => <span key={m} className="rounded-full bg-fill px-2.5 py-0.5">{m}</span>)}
+              <button onClick={() => setEditingNiches(true)} className="text-primary-ink hover:underline">{mine.length ? "editar" : "escolher nichos"}</button>
+            </p>
+          )}
+
+          <WeeklyPicks picks={picks} points={points} watched={watched} onWatch={toggleWatch} onStart={startFromRadar} basing={basing} mine={mine} />
 
           <Tabs<Tab>
             value={tab}
@@ -245,7 +263,7 @@ export default function Radar() {
           />
 
           {tab === "lista" && <WatchList watch={watch} offers={offers} points={points} onSave={saveWatch} onRemove={toggleWatch} />}
-          {tab === "nichos" && <NicheView niches={trends.niches} onPick={(n) => { setNicho(n === "Sem nicho" ? "" : n); setPanel("todas"); setTab("ofertas"); }} />}
+          {tab === "nichos" && <NicheView niches={trends.niches} mine={mine} onPick={(n) => { setNicho(n === "Sem nicho" ? "" : n); setPanel("todas"); setTab("ofertas"); }} />}
           {tab === "comparar" && <CompareView keys={compare} offers={offers} snaps={snaps} points={points} onRemove={(k) => setCompare((c) => c.filter((x) => x !== k))} />}
 
           {tab === "ofertas" && (
@@ -265,6 +283,12 @@ export default function Radar() {
 
               {/* Filtros */}
               <div className="flex flex-wrap items-end gap-2">
+                {mine.length > 0 && (
+                  <button type="button" onClick={() => setOnlyMine((v) => !v)} aria-pressed={onlyMine}
+                    className={cn("press h-10 rounded-full px-4 text-sm", onlyMine ? "bg-fg text-bg" : "bg-fill text-fg hover:brightness-95")}>
+                    Só meus nichos
+                  </button>
+                )}
                 <Input aria-label="Buscar oferta" placeholder="Buscar oferta, anunciante ou nicho" value={q} onChange={(e) => setQ(e.target.value)} className="w-auto min-w-56 flex-1 sm:flex-none" />
                 <Select aria-label="Nicho" value={nicho} onChange={(e) => setNicho(e.target.value)} className="w-auto min-w-40">
                   <option value="">Todos os nichos</option>

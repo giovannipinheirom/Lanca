@@ -3,7 +3,8 @@ import { Link, useNavigate, useParams } from "react-router-dom";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, Info } from "lucide-react";
 import { fmtDay, METRIC_LABEL, radarSeries, radarWhy, WATCH_LABEL, type RadarMetric, type ReasonKind, type WatchStatus } from "../lib/radar";
-import { offerHistory } from "../lib/radarInsights";
+import { decisionRead, offerHistory } from "../lib/radarInsights";
+import { DecisionNote } from "../components/radar/DecisionNote";
 import { cn, errorMessage, formatMoney } from "../lib/utils";
 import { createOfferFromRadar, radarOfferHref, useRadarData } from "../state/useRadarData";
 import { useTabTitle } from "../state/tabsContext";
@@ -118,6 +119,10 @@ export default function RadarOfferPage() {
         </Card>
 
         <div className="space-y-6">
+          <Card className="p-5">
+            <h2 className="font-display text-lg font-bold">O que isso sugere</h2>
+            <DecisionNote read={decisionRead(o, points.get(o.offer_key) ?? [])} className="mt-3" />
+          </Card>
           <Card className="p-5">
             <h2 className="font-display text-lg font-bold">Por que está aqui</h2>
             <ul className="mt-3 space-y-2">

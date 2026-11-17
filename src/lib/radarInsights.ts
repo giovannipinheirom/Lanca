@@ -206,12 +206,15 @@ export interface WeeklyPick { offer: RadarOffer; why: RadarWhy; streak: number }
  * (as muito novas ainda não provaram nada). Ordem: mais leituras seguidas subindo, maior alta, mais anúncios.
  * Uma por nicho, para a lista não virar três do mesmo assunto.
  */
-export function weeklyPicks(offers: RadarOffer[], points: Map<string, (number | null)[]>, n = 3): WeeklyPick[] {
+export function weeklyPicks(offers: RadarOffer[], points: Map<string, (number | null)[]>, n = 3, prefer: string[] = []): WeeklyPick[] {
+  // Nichos de interesse do cliente (0032) vêm primeiro; o resto completa a lista
+  const mine = new Set(prefer.map((x) => x.trim().toLowerCase()).filter(Boolean));
+  const isMine = (o: RadarOffer) => mine.has(o.nicho.trim().toLowerCase());
   const ranked = offers
     .filter((o) => !o.sumiu && (o.idade_dias == null || o.idade_dias >= 7))
     .map((o) => ({ offer: o, why: radarWhy(o, points.get(o.offer_key) ?? []), streak: risingStreak(points.get(o.offer_key) ?? []) }))
     .filter((p) => p.why.strong)
-    .sort((a, b) => b.streak - a.streak || desc(a.offer.variacao_pct, b.offer.variacao_pct) || b.offer.anuncios_ativos - a.offer.anuncios_ativos);
+    .sort((a, b) => Number(isMine(b.offer)) - Number(isMine(a.offer)) || b.streak - a.streak || desc(a.offer.variacao_pct, b.offer.variacao_pct) || b.offer.anuncios_ativos - a.offer.anuncios_ativos);
   const out: WeeklyPick[] = [];
   const used = new Set<string>();
   for (const p of ranked) {
@@ -258,4 +261,42 @@ export function watchSummary(changes: WatchChange[]): string | null {
     n("sumiu") && `${n("sumiu")} ${n("sumiu") === 1 ? "sumiu" : "sumiram"}`,
   ].filter(Boolean);
   return parts.length ? `Da sua lista: ${parts.join(", ")}.` : null;
+}
+
+// ---------- Leitura de decisão (17/11/2026) ----------
+// O porquê no idioma de quem decide: o que o sinal sugere fazer. Regras simples e fixas, em ordem de prioridade;
+// é sempre hipótese (o app diz o que os números sugerem, não garante venda).
+
+export interface DecisionRead {
+  id: "fora" | "cedo" | "onda" | "consistente" | "testando" | "esfriando" | "pico_passado" | "provado" | "acompanhar";
+  title: string;
+  text: string;
+  tone: "go" | "wait" | "stop";
+}
+
+export function decisionRead(o: RadarOffer, points: (number | null)[] = []): DecisionRead {
+  const streak = risingStreak(points);
+  const peak = Math.max(o.anuncios_ativos, ...points.filter((v): v is number => v != null));
+  const age = o.idade_dias;
+  const pctNow = o.variacao_pct;
+  const share = o.variantes_14d != null && o.anuncios_ativos > 0 ? o.variantes_14d / o.anuncios_ativos : 0;
+  if (o.sumiu) return { id: "fora", tone: "stop", title: "Saiu do ar", text: "Não apareceu na última mineração. Não comece por ela; se estiver na sua lista, veja se volta na próxima leitura." };
+  if (age != null && age < 7) return { id: "cedo", tone: "wait", title: "Cedo para concluir", text: `Menos de uma semana no ar. Salve na lista e veja o que ela faz na próxima leitura antes de investir.` };
+  if (pctNow != null && pctNow <= -20) return { id: "esfriando", tone: "stop", title: "Esfriando", text: `Perdeu ${Math.abs(Math.round(pctNow))}% dos anúncios desde a leitura anterior: pode estar saturando. Só entre com um ângulo bem diferente.` };
+  if (peak >= 10 && o.anuncios_ativos < 0.6 * peak) return { id: "pico_passado", tone: "stop", title: "Abaixo do pico", text: `Está ${Math.round(100 - (100 * o.anuncios_ativos) / peak)}% abaixo do pico de ${peak} anúncios: a onda pode ter passado.` };
+  if (age != null && age <= 21 && o.anuncios_ativos >= 20 && (streak >= 1 || o.nova)) return { id: "onda", tone: "go", title: "Onda começando", text: `Entrou há ${age} dias e já tem ${o.anuncios_ativos} anúncios: quem chega agora ainda pega a onda.` };
+  if (streak >= 3) return { id: "consistente", tone: "go", title: "Escala consistente", text: `Sobe há ${streak} leituras seguidas: é escala, não um pico isolado. Bom candidato para modelar agora.` };
+  if (share >= 0.5 && o.anuncios_ativos >= 10) return { id: "testando", tone: "wait", title: "Ainda testando", text: "Mais da metade dos anúncios tem menos de 14 dias: o anunciante ainda procura o ângulo. Acompanhe mais uma leitura ou teste ângulos diferentes dos dele." };
+  if (age != null && age >= 60 && o.anuncios_ativos >= 20 && (pctNow == null || Math.abs(pctNow) < 20)) return { id: "provado", tone: "go", title: "Mercado provado", text: `No ar há ${age} dias e estável: o mercado compra, mas a entrada é mais disputada. Diferencie no mecanismo e no ângulo.` };
+  if (streak >= 2 || (pctNow != null && pctNow >= 20)) return { id: "consistente", tone: "go", title: "Subindo", text: "Ganhando anúncios nas últimas leituras. Vale abrir o destino e começar a análise." };
+  return { id: "acompanhar", tone: "wait", title: "Acompanhar", text: "Sem sinal forte por enquanto. Salve na lista se o nicho interessa e veja a próxima leitura." };
+}
+
+// ---------- Nichos de interesse: o que mudou neles (alertas) ----------
+
+export function interestNicheAlerts(niches: NicheTrend[], interest: string[]): string[] {
+  const mine = new Set(interest.map((x) => x.trim().toLowerCase()));
+  return niches
+    .filter((n) => mine.has(n.nicho.toLowerCase()) && n.delta != null && n.delta !== 0)
+    .map((n) => `${n.nicho}: ${n.delta! > 0 ? "+" : ""}${n.delta} anúncios na leitura${n.top && (n.top.variacao ?? 0) > 0 ? `, puxado por ${n.top.oferta}` : ""}`);
 }

@@ -1292,3 +1292,13 @@ upsell. O radar virou gestão:
   radar. E-mail fica para quando houver envio de e-mail no app.
 - **Camada 2 (mínima):** colunas opcionais `link_anuncio` e `url_destino` no CSV (migração 0031); o CSV antigo
   continua valendo. Cálculos em `src/lib/radarInsights.ts` (com teste).
+
+**Leitura de decisão e nichos de interesse (17/11/2026).**
+- `decisionRead` (`radarInsights.ts`, com teste): o porquê no idioma de quem decide, sempre como hipótese. Em ordem:
+  Saiu do ar, Cedo para concluir (<7 dias), Esfriando (−20% ou mais), Abaixo do pico (<60% do pico), Onda
+  começando (≤21 dias, ≥20 anúncios e subindo), Escala consistente (3+ leituras subindo), Ainda testando (metade
+  ou mais dos anúncios com <14 dias), Mercado provado (60+ dias, ≥20 anúncios, estável), Subindo, Acompanhar.
+  Aparece nas 3 da semana, no painel e na página da oferta ("O que isso sugere").
+- Migração `0032_nichos_interesse.sql`: `profiles.nichos_interesse` (até 20). O radar pede os nichos na primeira
+  visita, põe esses nichos na frente das 3 da semana, tem o filtro "Só meus nichos", marca "seu" na tabela de
+  nichos e o sino mostra o que mudou nos nichos escolhidos.

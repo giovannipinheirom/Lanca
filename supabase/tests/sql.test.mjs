@@ -32,7 +32,7 @@ await db.exec(`
   grant usage on schema storage to anon, authenticated;
 `);
 
-for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql", "0029_uso_gratis_atomico.sql", "0030_checkout_kit.sql", "0031_radar_completo.sql"]) {
+for (const f of ["0001_base.sql", "0002_criativos.sql", "0003_thumbs_fotos.sql", "0004_paginas.sql", "0005_carrosseis.sql", "0006_influencer_videos.sql", "0007_slides.sql", "0008_precos.sql", "0009_funil_ferramentas.sql", "0010_landing.sql", "0011_credito_por_uso.sql", "0012_marca_lanca.sql", "0013_preparar_venda.sql", "0014_marca_v2.sql", "0015_radar.sql", "0016_ofertas.sql", "0017_conhecimento.sql", "0018_analise.sql", "0019_resultados.sql", "0020_aprendizado.sql", "0021_stripe_lgpd.sql", "0022_editor.sql", "0023_marca_apple.sql", "0024_radar_no_premium.sql", "0025_radar_no_basico.sql", "0026_lanca_radar.sql", "0027_cancelar_assinatura.sql", "0028_medicao.sql", "0029_uso_gratis_atomico.sql", "0030_checkout_kit.sql", "0031_radar_completo.sql", "0032_nichos_interesse.sql"]) {
   try {
     // pgcrypto existe no Supabase; aqui gen_random_uuid() já vem embutido no Postgres
     await db.exec(readFileSync(`${root}/supabase/migrations/${f}`, "utf8").replace("create extension if not exists pgcrypto;", ""));
@@ -533,6 +533,13 @@ await asUser(USER3, async () => {
 });
 await asUser(USER, async () => {
   ok((await db.query("select * from radar_watch")).rows.length === 0, "cliente NÃO vê a lista de outro");
+});
+
+// --- Nichos de interesse (0032) ---
+await asUser(USER3, async () => {
+  await db.query("update profiles set nichos_interesse = '{ansiedade,emagrecimento}' where id = $1", [USER3]);
+  ok((await db.query("select nichos_interesse from profiles where id = $1", [USER3])).rows[0].nichos_interesse.length === 2, "cliente escolhe os próprios nichos de interesse");
+  await expectError(`update profiles set nichos_interesse = '{${Array.from({ length: 21 }, (_, i) => "n" + i).join(",")}}' where id = $1`, [USER3], /check constraint/, "no máximo 20 nichos");
 });
 
 // --- Medição (0028): eventos de produto e origem do cadastro ---

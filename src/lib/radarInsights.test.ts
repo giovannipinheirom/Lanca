@@ -104,3 +104,31 @@ describe("sino do radar", () => {
     expect(hasNewReading(null, null)).toBe(false);
   });
 });
+
+describe("leitura de decisão e nichos de interesse", async () => {
+  const { decisionRead, interestNicheAlerts } = await import("./radarInsights");
+  const base = offers.find((o) => o.oferta === "Guia")!;
+  it("cada sinal vira uma recomendação em linguagem de decisão", () => {
+    expect(decisionRead({ ...base, sumiu: true }).id).toBe("fora");
+    expect(decisionRead({ ...base, idade_dias: 3 }).id).toBe("cedo");
+    expect(decisionRead({ ...base, variacao_pct: -40, variacao: -10 }).id).toBe("esfriando");
+    expect(decisionRead({ ...base, anuncios_ativos: 20 }, [10, 50, 20]).id).toBe("pico_passado");
+    const onda = decisionRead({ ...base, idade_dias: 10, anuncios_ativos: 40 }, [20, 40]);
+    expect(onda).toMatchObject({ id: "onda", tone: "go" });
+    expect(onda.text).toBe("Entrou há 10 dias e já tem 40 anúncios: quem chega agora ainda pega a onda.");
+    expect(decisionRead({ ...base, idade_dias: 40 }, [5, 10, 20, 40]).id).toBe("consistente");
+    expect(decisionRead({ ...base, idade_dias: 40, variacao_pct: 5, variantes_14d: 30, anuncios_ativos: 40 }, [40, 40]).id).toBe("testando");
+    expect(decisionRead({ ...base, idade_dias: 90, variacao_pct: 2, variantes_14d: 2, anuncios_ativos: 40 }, [39, 40]).id).toBe("provado");
+    expect(decisionRead({ ...base, idade_dias: 40, variacao_pct: 2, variantes_14d: 0, anuncios_ativos: 12 }, [12, 12]).id).toBe("acompanhar");
+  });
+  it("as 3 da semana põem os nichos de interesse na frente", () => {
+    const two = [...offers, { ...base, offer_key: "x:outra", oferta: "Outra", nicho: "finanças", variacao_pct: 300 }];
+    const pts = new Map(points); pts.set("x:outra", [10, 20, 40]);
+    expect(weeklyPicks(two, pts, 3, []).map((p) => p.offer.oferta)).toEqual(["Outra", "Guia"]);
+    expect(weeklyPicks(two, pts, 3, ["Ansiedade"]).map((p) => p.offer.oferta)).toEqual(["Guia", "Outra"]);
+  });
+  it("alerta dos nichos de interesse", () => {
+    const { niches } = nicheTrends(SNAPS, offers);
+    expect(interestNicheAlerts(niches, ["ansiedade", "finanças"])).toEqual(["ansiedade: +20 anúncios na leitura, puxado por Guia", "finanças: -8 anúncios na leitura"]);
+  });
+});

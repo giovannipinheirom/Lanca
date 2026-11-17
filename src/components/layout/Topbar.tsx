@@ -10,7 +10,7 @@ import { CommandPalette } from "./CommandPalette";
 import { NewOfferModal } from "../offers/NewOfferModal";
 import { backend } from "../../lib/backend";
 import { computeRadarOffers, fmtDay } from "../../lib/radar";
-import { watchChanges, watchSummary, type WatchChange } from "../../lib/radarInsights";
+import { interestNicheAlerts, nicheTrends, watchChanges, watchSummary, type WatchChange } from "../../lib/radarInsights";
 import { hasNewReading, radarSeen } from "../../lib/radarSeen";
 import { useRadarAccess } from "../../state/useRadarAccess";
 import { radarOfferHref } from "../../state/useRadarData";
@@ -90,14 +90,21 @@ function Notifications() {
   const navigate = useNavigate();
   const [last, setLast] = useState<string | null>(null);
   const [changes, setChanges] = useState<WatchChange[] | null>(null);
+  const [nicheAlerts, setNicheAlerts] = useState<string[]>([]);
+  const { profile } = useApp();
+  const interest = profile?.nichos_interesse;
   useEffect(() => { backend.radarStatus().then((st) => setLast(st.last_date)).catch(() => {}); }, []);
   const fresh = access && hasNewReading(last, radarSeen());
   useEffect(() => {
     if (!open || !access || changes) return;
     Promise.all([backend.listRadarSnapshots(), backend.listRadarWatch()])
-      .then(([sn, w]) => setChanges(watchChanges(computeRadarOffers(sn), w).filter((c) => c.kind !== "estavel")))
+      .then(([sn, w]) => {
+        const offers = computeRadarOffers(sn);
+        setChanges(watchChanges(offers, w).filter((c) => c.kind !== "estavel"));
+        setNicheAlerts(interestNicheAlerts(nicheTrends(sn, offers).niches, interest ?? []));
+      })
       .catch(() => setChanges([]));
-  }, [open, access, changes]);
+  }, [open, access, changes, interest]);
   const go = (to: string) => { setOpen(false); navigate(to); };
   return (
     <div ref={ref} className="relative">
@@ -118,6 +125,12 @@ function Notifications() {
                   <span className="block text-muted">Veja as 3 da semana e o que subiu.</span>
                 </button>
               )}
+              {nicheAlerts.length > 0 && (
+                <div>
+                  <p className="font-medium">Seus nichos na última leitura</p>
+                  <ul className="mt-1 space-y-0.5 text-muted">{nicheAlerts.slice(0, 4).map((t) => <li key={t}>{t}</li>)}</ul>
+                </div>
+              )}
               {changes === null ? (
                 <p className="text-muted">Carregando…</p>
               ) : changes.length ? (
@@ -132,7 +145,7 @@ function Notifications() {
                   </ul>
                 </>
               ) : (
-                !fresh && <p className="text-muted">Nada novo. Salve ofertas na Minha lista do radar para saber o que cada uma fez a cada mineração.</p>
+                !fresh && !nicheAlerts.length && <p className="text-muted">Nada novo. Salve ofertas na Minha lista do radar para saber o que cada uma fez a cada mineração.</p>
               )}
             </div>
           )}

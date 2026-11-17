@@ -5,7 +5,8 @@ import { radarOfferHref } from "../../state/useRadarData";
 import { MiniSpark } from "./MiniSpark";
 
 // Visão por nicho (16/11/2026): quais assuntos estão ganhando anúncios no total, leitura a leitura.
-export function NicheView({ niches, onPick }: { niches: NicheTrend[]; onPick: (nicho: string) => void }) {
+export function NicheView({ niches, onPick, mine = [] }: { niches: NicheTrend[]; onPick: (nicho: string) => void; mine?: string[] }) {
+  const isMine = (n: string) => mine.some((m) => m.toLowerCase() === n.toLowerCase());
   return (
     <div className="overflow-x-auto rounded-[var(--radius-panel)] bg-surface scroll-thin">
       <table className="w-full min-w-[720px] text-sm">
@@ -17,7 +18,7 @@ export function NicheView({ niches, onPick }: { niches: NicheTrend[]; onPick: (n
             const up = (n.delta ?? 0) > 0;
             return (
               <tr key={n.nicho} className="hover:bg-fill/40">
-                <td className="px-4 py-3"><button onClick={() => onPick(n.nicho)} className="font-medium hover:text-primary-ink hover:underline">{n.nicho}</button></td>
+                <td className="px-4 py-3"><button onClick={() => onPick(n.nicho)} className="font-medium hover:text-primary-ink hover:underline">{n.nicho}</button>{isMine(n.nicho) && <span className="ml-2 rounded-full bg-primary/12 px-2 py-px text-xs text-primary-ink">seu</span>}</td>
                 <td className="px-4 py-3"><MiniSpark points={n.totals} hot={up} /></td>
                 <td className="px-4 py-3 font-mono tabular">{n.last.toLocaleString("pt-BR")}</td>
                 <td className={cn("px-4 py-3 font-mono tabular", up ? "text-primary-ink" : (n.delta ?? 0) < 0 ? "text-danger" : "text-muted")}>

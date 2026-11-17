@@ -78,6 +78,7 @@ export interface Profile {
   plan_paid_until?: string | null; // plano pago de uma vez (anual no Pix)
   plan_cancel_at?: string | null; // cancelou: o acesso continua até esta data
   heard_from?: string | null; // "Como você conheceu o Lança?" (0028)
+  nichos_interesse?: string[]; // nichos que o cliente acompanha no radar (0032)
   attribution?: Record<string, string>; // primeiro toque: UTM, fbclid, página de entrada (0028)
   face_consent_at?: string | null; // consentimento LGPD para enviar fotos de rosto
 }

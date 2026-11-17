@@ -1,6 +1,7 @@
 import { Link } from "react-router-dom";
 import { ArrowUpRight, Bookmark, BookmarkCheck } from "lucide-react";
 import { meterFill, radarSignal, radarWhy, type ReasonKind, type RadarOffer, type RadarSeries } from "../lib/radar";
+import { decisionRead } from "../lib/radarInsights";
 import { cn, formatMoney } from "../lib/utils";
 import { Button } from "./ui";
 
@@ -115,6 +116,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
         {offers.map((o, i) => {
           const sig = radarSignal(o);
           const why = radarWhy(o, byKey.get(o.offer_key) ?? []);
+          const read = decisionRead(o, byKey.get(o.offer_key) ?? []);
           const on = chartKeys.includes(o.offer_key);
           const p = period.get(o.offer_key);
           const facts = [
@@ -169,7 +171,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                 </p>
                 {/* Por que esta oferta: a leitura e o motivo mais forte; a lista inteira abre embaixo */}
                 <p className="mt-1.5 text-sm">
-                  <span className={cn("font-medium", why.strong ? "text-primary-ink" : "text-fg")}>{why.verdict}</span>
+                  <span className={cn("font-medium", read.tone === "go" ? "text-primary-ink" : read.tone === "stop" ? "text-danger" : "text-fg")} title={`Hipótese: ${read.text}`}>{read.title}</span>
                   <span className="text-muted"> · {why.reasons[0].text}</span>
                 </p>
                 {why.reasons.length > 1 && (
@@ -178,6 +180,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                       <span className="group-open/why:hidden">Ver os {why.reasons.length} motivos</span>
                       <span className="hidden group-open/why:inline">Fechar os motivos</span>
                     </summary>
+                    <p className="mt-2 text-sm"><span className="rounded-full bg-warning/14 px-2 py-px text-xs text-warning">hipótese</span> {read.text}</p>
                     <ul className="mt-2 space-y-1.5">
                       {why.reasons.map((r) => (
                         <li key={r.text} className="flex items-start gap-2 text-sm">

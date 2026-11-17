@@ -67,7 +67,7 @@ export interface Backend {
 
   // Conta
   getMyProfile(): Promise<Profile>;
-  updateMyProfile(patch: { full_name?: string; avatar_url?: string | null; face_consent_at?: string }): Promise<void>;
+  updateMyProfile(patch: { full_name?: string; avatar_url?: string | null; face_consent_at?: string; nichos_interesse?: string[] }): Promise<void>;
   getMyAccess(): Promise<ToolAccess[]>;
   listMyLedger(): Promise<LedgerEntry[]>;
   listMyKeys(): Promise<ApiKeyInfo[]>;
