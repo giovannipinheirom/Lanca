@@ -1,0 +1,149 @@
+# Roteiros de vídeo — Lança Radar (R$ 47/mês)
+
+17/11/2026 · 6 vídeos de 15 a 30 s, vertical 9:16, um ângulo por vídeo. Todos levam para `/oferta` → `/assinar`.
+
+## Regras usadas em todos
+
+- **Só números reais.** Todo número vem do mega relatório de 16/11 ou do próprio produto (preço, teste, garantia).
+  Nada de faturamento, "ganhe X por dia" ou depoimento inventado.
+- **Anúncio ativo não é venda.** Quando o vídeo fala em "está vendendo", diz "provavelmente" ou "sinal". É a mesma
+  regra do app: fato, hipótese, alerta.
+- **Anunciante oculto.** Em gravação de tela, desfoque o nome e a foto de quem anuncia (a landing já faz isso).
+  Mostre a oferta e o número, nunca a marca de outra pessoa.
+- **Política do Meta.** Sem promessa de renda, sem "você está endividado?", sem antes/depois financeiro.
+- **Formato.** Legenda queimada no vídeo (a maioria assiste sem som), texto dentro da área segura (sem os 14% de
+  cima e de baixo), corte a cada 1,5–3 s, logo só no fim.
+- **CTA padrão:** "Teste 3 dias grátis. Link aqui embaixo." Texto na tela: **Lança Radar · 3 dias grátis · R$ 47/mês**.
+
+Dados que os roteiros usam (relatório de 16/11, Biblioteca de Anúncios, Brasil, ativos):
+
+| Oferta | Leitura | Como usar |
+| --- | --- | --- |
+| Marcenaria +2.000 projetos | 120 → 230 anúncios em 8 dias (08/11 → 16/11) | prova de alta |
+| 40 parábolas explicadas | 33 → 42 → 98 → **0** | "crescer rápido não é estabilidade" |
+| Guia Pet Comilão | 210 → 84 → 2 | o pague-depois morre rápido |
+| NPK Natural | acima de 100 anúncios há 5 semanas | consistência |
+| Varredura | 60+ páginas, 40 buscas, 5 leituras desde 08/10 | trabalho que o radar poupa |
+
+---
+
+## 1. "O domingo na Biblioteca" — dor do tempo
+
+**Para quem:** quem já minera sozinho e perde horas. **Duração:** 20 s.
+
+| Tempo | Imagem | Texto na tela | Fala |
+| --- | --- | --- | --- |
+| 0–3 s | Mão rolando a Biblioteca de Anúncios sem parar, cortes rápidos | **Quantas horas você passa aqui?** | "Quantas horas você passa na Biblioteca de Anúncios pra achar uma oferta?" |
+| 3–7 s | Planilha bagunçada, abas e mais abas | 60 páginas. 40 buscas. Por semana. | "A última mineração que a gente fez leu mais de 60 páginas e 40 buscas." |
+| 7–13 s | Gravação de tela: o Radar abrindo, cartões "As 3 da semana" | Segunda e quinta, pronto. | "No Lança Radar isso chega pronto, segunda e quinta, com quem está subindo e por quê." |
+| 13–17 s | Zoom no cartão com "Subindo · hipótese" | O porquê de cada oferta | "Cada oferta vem com o motivo, sem achismo." |
+| 17–20 s | Tela final | **3 dias grátis · R$ 47/mês** | "Testa 3 dias grátis. Link aqui embaixo." |
+
+**Ganchos alternativos (0–3 s):**
+- "Se você ainda minera oferta no domingo à noite, para tudo."
+- "Eu parei de abrir a Biblioteca de Anúncios todo dia. Olha o porquê."
+
+---
+
+## 2. "120 para 230 em 8 dias" — prova pelo número
+
+**Para quem:** quem decide por dado. **Duração:** 18 s.
+
+| Tempo | Imagem | Texto na tela | Fala |
+| --- | --- | --- | --- |
+| 0–3 s | Gráfico do radar: a linha azul subindo forte na última leitura | **120 → 230 anúncios em 8 dias** | "Essa oferta foi de 120 pra 230 anúncios ativos em 8 dias." |
+| 3–8 s | Zoom na linha, depois na página da oferta (anunciante desfocado) | Marcenaria · R$ 9,90 | "Um pack de marcenaria de R$ 9,90. Quem dobra os anúncios assim, provavelmente está vendendo." |
+| 8–13 s | Painel "Subindo", a lista rolando | Leitura a leitura, 2x por semana | "O Lança Radar acompanha isso leitura a leitura, duas vezes por semana." |
+| 13–18 s | Tela final | **3 dias grátis · R$ 47/mês** | "Vê as que estão subindo agora. Teste grátis no link." |
+
+**Nota obrigatória na tela (pequena, 8–13 s):** "Anúncios ativos são sinal, não prova de venda."
+
+**Ganchos alternativos:**
+- "Essa oferta de R$ 9,90 quase dobrou os anúncios em uma semana."
+- "230 anúncios no ar. Uma semana antes eram 120."
+
+---
+
+## 3. "A que mais cresceu morreu" — contraintuitivo
+
+**Para quem:** quem já entrou numa oferta tarde. **Duração:** 25 s.
+
+| Tempo | Imagem | Texto na tela | Fala |
+| --- | --- | --- | --- |
+| 0–3 s | Gráfico: linha subindo e despencando para zero | **Ela dobrou. Depois sumiu.** | "Essa oferta mais que dobrou de anúncios… e na semana seguinte sumiu." |
+| 3–9 s | Os números aparecendo um a um | 33 → 42 → 98 → 0 | "33, 42, 98… zero. Quem modelou no pico ficou sem mercado." |
+| 9–15 s | Segunda linha: 210 → 84 → 2 | Outra: 210 → 2 | "E não foi só ela: essa aqui foi de 210 pra 2." |
+| 15–21 s | Gravação: radar marcando "Saiu do ar" e "Esfriando", depois "Escala consistente" | Pico ≠ escala | "Por isso o radar não mostra só quem subiu. Mostra quem sobe há várias leituras, e quem está esfriando." |
+| 21–25 s | Tela final | **3 dias grátis · R$ 47/mês** | "Escolhe com histórico. Teste grátis no link." |
+
+**Ganchos alternativos:**
+- "A oferta que mais cresceu no mês passado hoje tem zero anúncios."
+- "Entrar no pico é o jeito mais caro de testar uma oferta."
+
+---
+
+## 4. "O sinal que eu olho" — mecanismo
+
+**Para quem:** quem ainda não entende por que anúncio ativo importa. **Duração:** 22 s. Falado para a câmera.
+
+| Tempo | Imagem | Texto na tela | Fala |
+| --- | --- | --- | --- |
+| 0–3 s | Rosto, close, fala direta | **Ninguém paga anúncio que não vende** | "Ninguém mantém anúncio no ar semana após semana se ele não vende." |
+| 3–9 s | Corte para o gráfico de mineração | Mais anúncios a cada semana = sinal | "Então eu olho uma coisa: quem coloca mais anúncios no ar a cada leitura." |
+| 9–15 s | Gravação: as 3 da semana, uma por nicho | Subindo há mais leituras | "O Lança Radar conta isso pra mim, segunda e quinta, e separa quem sobe há mais tempo." |
+| 15–19 s | Etiqueta "hipótese" em destaque | Sinal, não garantia | "É um sinal, não garantia. Mas é melhor que escolher no feeling." |
+| 19–22 s | Tela final | **3 dias grátis · R$ 47/mês** | "Testa 3 dias grátis." |
+
+**Ganchos alternativos:**
+- "Tem um número na Biblioteca de Anúncios que quase ninguém acompanha."
+- "Eu não escolho oferta pelo criativo bonito. Escolho por isso aqui."
+
+---
+
+## 5. "Da lista ao meu trilho" — demonstração de tela
+
+**Para quem:** quem quer ver o produto antes de pagar. **Duração:** 30 s. Só gravação de tela + legenda.
+
+| Tempo | Imagem | Texto na tela | Fala (ou legenda) |
+| --- | --- | --- | --- |
+| 0–3 s | Radar abrindo em "As 3 da semana" | **Minha escolha de oferta em 30 s** | "Olha como eu escolho oferta agora." |
+| 3–9 s | Escolhendo os nichos de interesse | Meus nichos primeiro | "Marco os nichos que me interessam e eles vêm na frente." |
+| 9–15 s | Abrindo a página de uma oferta: gráfico, "O que isso sugere" | Histórico + o que sugere | "Abro a oferta: histórico leitura por leitura e o que o sinal sugere." |
+| 15–21 s | Botão "Salvar" → aba "Minha lista" | Acompanho as que gostei | "Salvo na minha lista e o sino avisa quando ela muda." |
+| 21–26 s | "Começar esta oferta" → oferta entra em Minhas ofertas | Vira o meu projeto | "Gostei? Um clique e ela vira minha oferta, pronta pra análise." |
+| 26–30 s | Tela final | **3 dias grátis · R$ 47/mês** | "Testa grátis. Link aqui." |
+
+**Ganchos alternativos:**
+- "Vou te mostrar o radar que eu uso pra escolher oferta low ticket."
+- "Isso aqui substituiu minha planilha de mineração."
+
+---
+
+## 6. "Menos que um teste perdido" — oferta e preço
+
+**Para quem:** público quente (visitou a página, não assinou). **Duração:** 15 s.
+
+| Tempo | Imagem | Texto na tela | Fala |
+| --- | --- | --- | --- |
+| 0–3 s | Texto grande sobre fundo claro | **R$ 47 por mês** | "R$ 47 por mês." |
+| 3–7 s | Gravação rápida do radar | Radar 2x por semana + o porquê | "Pra ver, duas vezes por semana, as ofertas low ticket que estão escalando, com o porquê." |
+| 7–11 s | Lista de garantias com check | 3 dias grátis · cancela em 1 clique · 7 dias de garantia | "3 dias grátis, cancela em 1 clique e ainda tem 7 dias de garantia." |
+| 11–15 s | Tela final | **Teste grátis** | "Começa hoje. Link aqui embaixo." |
+
+**Ganchos alternativos:**
+- "Quanto custou o seu último teste de oferta que não deu certo?"
+- "Por menos do que um dia de anúncio, você escolhe com dado."
+
+---
+
+## Como testar
+
+1. **Primeira rodada:** 1, 2 e 3 (ângulos diferentes: tempo, prova, medo de entrar tarde). Mesmo público, mesmo
+   orçamento por conjunto, 3 dias.
+2. **Leia o que importa:** retenção de 3 s (o gancho segura?), CTR no link e custo por início de teste.
+3. **Ganhou o ângulo?** Teste os 2 ganchos alternativos dele antes de mexer no resto.
+4. **4 e 5** entram como segunda onda; **6** só em remarketing (visitou `/oferta` ou `/assinar` e não assinou).
+5. Quando sair mineração nova (segunda e quinta), troque os números dos vídeos 2 e 3 pelos da leitura mais recente.
+
+Produção: os vídeos 2, 3 e 5 dá para fazer só com gravação de tela do app (modo demonstração já tem o histórico
+real). O 4 precisa de rosto; o 1 e o 6 funcionam com cenas de banco de imagem + tela.
