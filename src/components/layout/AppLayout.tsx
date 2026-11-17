@@ -19,6 +19,15 @@ export function AppLayout() {
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // Entre 1024 e 1279 px o menu lateral começa recolhido (só ícones) para o conteúdo respirar; o botão ainda abre
+  const [narrow, setNarrow] = useState(() => typeof window !== "undefined" && window.matchMedia("(max-width: 1279px)").matches);
+  const [narrowOpen, setNarrowOpen] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 1279px)");
+    const on = () => { setNarrow(mq.matches); setNarrowOpen(false); };
+    mq.addEventListener("change", on);
+    return () => mq.removeEventListener("change", on);
+  }, []);
 
   useEffect(() => setMobileOpen(false), [location.pathname]);
   useEffect(() => {
@@ -42,7 +51,7 @@ export function AppLayout() {
     <div className="relative flex h-screen overflow-hidden">
       <KeyboardShortcuts />
       <div className="hidden lg:block">
-        <Sidebar collapsed={collapsed} onToggle={() => setCollapsed((c) => !c)} />
+        <Sidebar collapsed={narrow ? !narrowOpen : collapsed} onToggle={() => (narrow ? setNarrowOpen((o) => !o) : setCollapsed((c) => !c))} />
       </div>
 
       {mobileOpen && (
@@ -58,7 +67,7 @@ export function AppLayout() {
         {backend.mode === "demo" && (
           <div className="flex items-center justify-center gap-2 bg-surface-2 px-4 py-2 text-center text-xs text-muted">
             <span className="rounded-full bg-warning/14 px-2 py-0.5 font-medium text-warning">Demonstração</span>
-            Os dados ficam só neste navegador. Conecte o Supabase no arquivo .env para usar de verdade.
+            Os dados ficam só neste navegador.<span className="hidden sm:inline"> Conecte o Supabase no arquivo .env para usar de verdade.</span>
           </div>
         )}
         <Topbar onMenu={() => setMobileOpen(true)} />

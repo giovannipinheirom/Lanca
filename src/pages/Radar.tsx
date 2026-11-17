@@ -32,7 +32,7 @@ const readView = (): "2d" | "3d" => { try { return localStorage.getItem("lanca-r
 // com a data da última atualização. Os dados são públicos (anunciante, contagem e link da Biblioteca):
 // o app nunca hospeda criativos de terceiros, só aponta o link.
 
-const MAX_LINES = 8;
+const MAX_3D = 12; // a vista 3D fica legível até umas 12 fitas; o 2D mostra todas
 const PERIODS = [
   { value: "30", label: "30 dias" },
   { value: "60", label: "60 dias" },
@@ -48,7 +48,7 @@ const short = (d: string) => fmtDay(d, { weekday: "short", day: "2-digit", month
 
 function Cell({ k, children }: { k: string; children: ReactNode }) {
   return (
-    <div className="min-w-0 py-3 sm:pr-6">
+    <div className="min-w-0 py-3">
       <dt className="font-mono text-xs text-muted">{k}</dt>
       <dd className="mt-1 truncate font-mono text-sm tabular">{children}</dd>
     </div>
@@ -58,7 +58,7 @@ function Cell({ k, children }: { k: string; children: ReactNode }) {
 // Linha de leitura do instrumento: o que a última mineração disse, em mono (no lugar dos cartões de métrica)
 function Readout({ count, runs, last, summary }: { count: number; runs: number; last: string | null; summary: ReturnType<typeof radarSummary> }) {
   return (
-    <dl className="grid grid-cols-2 gap-x-6 border-y border-line sm:flex sm:flex-wrap sm:gap-x-0 sm:divide-x sm:divide-line sm:[&>div+div]:pl-6">
+    <dl className="grid grid-cols-2 gap-x-6 border-y border-line sm:grid-cols-[repeat(auto-fit,minmax(8.5rem,1fr))]">
       <Cell k="Ofertas">{count}</Cell>
       <Cell k="Minerações">{runs}</Cell>
       {runs > 1 ? (
@@ -77,7 +77,7 @@ function Readout({ count, runs, last, summary }: { count: number; runs: number; 
 
 function UpdatedStamp({ status }: { status: RadarStatus | null }) {
   return (
-    <div className="text-right">
+    <div className="sm:text-right">
       <p className="font-mono text-xs text-muted">Atualizado</p>
       <p className="font-mono text-sm tabular first-letter:uppercase">{status?.last_date ? fmtDay(status.last_date, { weekday: "short", day: "2-digit", month: "short" }) : "ainda não"}</p>
     </div>
@@ -190,9 +190,10 @@ export default function Radar() {
   const trends = useMemo(() => nicheTrends(snaps, offers ?? []), [snaps, offers]);
   const activeFilters = [precoMin, precoMax, minAds, age, streak, nicho, q].filter(Boolean).length;
 
-  // No gráfico: o que a pessoa marcou ou, por padrão, as primeiras do painel
-  const chartKeys = (picked ?? visible.filter((o) => !o.sumiu).slice(0, 6).map((o) => o.offer_key)).filter((k) => visible.some((o) => o.offer_key === k)).slice(0, MAX_LINES);
+  // No gráfico: uma linha para cada oferta do painel (pedido de 17/11/2026) ou só as que a pessoa deixou marcadas
+  const chartKeys = (picked ?? visible.map((o) => o.offer_key)).filter((k) => visible.some((o) => o.offer_key === k));
   const series = radarSeries(snaps, metric, chartKeys, from);
+  const series3d = radarSeries(snaps, metric, chartKeys.slice(0, MAX_3D), from);
   const summary = radarSummary(filtered);
   const runs = new Set(snaps.map((s) => s.data)).size;
   const hasChart = series.dates.length > 1;
@@ -201,7 +202,7 @@ export default function Radar() {
 
   function toggle(key: string) {
     const cur = picked ?? chartKeys;
-    setPicked(cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key].slice(-MAX_LINES));
+    setPicked(cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key]);
   }
   function toggleCompare(o: RadarOffer) {
     setCompare((c) => (c.includes(o.offer_key) ? c.filter((k) => k !== o.offer_key) : c.length >= 4 ? (toast.info("Compare até 4 ofertas por vez."), c) : [...c, o.offer_key]));
@@ -329,7 +330,7 @@ export default function Radar() {
                       <p className="text-sm font-medium">por mineração</p>
                     </div>
                     <div className="flex items-center gap-3">
-                      <p className="hidden font-mono text-xs text-muted sm:block">{chartKeys.length} de {visible.length} ofertas · marque pelo número</p>
+                      <p className="hidden font-mono text-xs text-muted sm:block">{view === "3d" && webgl ? series3d.lines.length : chartKeys.length} de {visible.length} ofertas · desmarque pelo número</p>
                       <div className="flex rounded-[var(--radius-control)] border border-line p-0.5" role="group" aria-label="Vista do gráfico">
                         {(["2d", "3d"] as const).map((v) => (
                           <button key={v} onClick={() => setView(v)} aria-pressed={view === v} disabled={v === "3d" && !webgl} title={v === "3d" && !webgl ? "Este aparelho não tem WebGL" : undefined}
@@ -340,7 +341,7 @@ export default function Radar() {
                   </div>
                   {view === "3d" && webgl ? (
                     <Suspense fallback={<div className="flex h-[340px] items-center justify-center"><Spinner /></div>}>
-                      <RadarRibbons series={series} focus={highlight} onFocus={setFocus} label={`Vista 3D de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`} />
+                      <RadarRibbons series={series3d} focus={highlight} onFocus={setFocus} label={`Vista 3D de ${METRIC_LABEL[metric].toLowerCase()} de ${series3d.lines.length} ofertas; os números estão na lista abaixo.`} />
                     </Suspense>
                   ) : (
                     <RadarChart series={series} focus={highlight} onFocus={setFocus} label={`Gráfico de ${METRIC_LABEL[metric].toLowerCase()} de ${chartKeys.length} ofertas; os números estão na lista abaixo.`} />

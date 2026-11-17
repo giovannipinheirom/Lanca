@@ -107,9 +107,9 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
   const byKey = new Map(series.lines.map((l) => [l.key, l.points]));
 
   return (
-    <div className="border-y border-line-strong">
+    <div className="@container border-y border-line-strong">
       {/* Cabeçalho da régua (só em tela larga; no celular cada faixa se explica sozinha) */}
-      <div aria-hidden="true" className="hidden grid-cols-[2.25rem_minmax(0,1fr)_6.5rem_7rem_minmax(11rem,13rem)_minmax(0,14rem)] gap-x-4 border-b border-line px-1 py-2 font-mono text-xs text-muted lg:grid">
+      <div aria-hidden="true" className="hidden grid-cols-[2.25rem_minmax(0,1fr)_6.5rem_7rem_minmax(11rem,13rem)_minmax(0,14rem)] gap-x-4 border-b border-line px-1 py-2 font-mono text-xs text-muted @5xl:grid">
         <span>#</span><span>Oferta</span><span>Sinal</span><span>Histórico</span><span>Anúncios ativos</span><span>Leitura</span>
       </div>
       <ol aria-label="Ofertas do radar">
@@ -134,7 +134,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
               onPointerLeave={() => onFocus(null)}
               className={cn(
                 "group relative grid grid-cols-[2.25rem_minmax(0,1fr)] gap-x-4 gap-y-3 border-b border-line px-1 py-4 last:border-b-0",
-                "lg:grid-cols-[2.25rem_minmax(0,1fr)_6.5rem_7rem_minmax(11rem,13rem)_minmax(0,14rem)] lg:items-center",
+                "@5xl:grid-cols-[2.25rem_minmax(0,1fr)_6.5rem_7rem_minmax(11rem,13rem)_minmax(0,14rem)] @5xl:items-center",
                 o.sumiu && "opacity-55",
               )}
             >
@@ -149,14 +149,14 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                   aria-label={`${on ? "Tirar" : "Mostrar"} ${o.oferta} no gráfico`}
                   title={on ? "No gráfico" : "Fora do gráfico"}
                   className={cn(
-                    "h-7 self-start rounded-full border font-mono text-xs tabular lg:self-center",
+                    "h-7 self-start rounded-full border font-mono text-xs tabular @5xl:self-center",
                     on ? "border-fg bg-fg text-bg" : "border-line text-muted hover:border-line-strong hover:text-fg",
                   )}
                 >
                   {String(i + 1).padStart(2, "0")}
                 </button>
               ) : (
-                <span className="pt-0.5 font-mono text-xs text-muted tabular lg:pt-0">{String(i + 1).padStart(2, "0")}</span>
+                <span className="pt-0.5 font-mono text-xs text-muted tabular @5xl:pt-0">{String(i + 1).padStart(2, "0")}</span>
               )}
 
               <div className="min-w-0">
@@ -194,7 +194,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
               </div>
 
               {/* No celular, sinal + histórico + medidor viram uma linha só, abaixo do nome */}
-              <div className="col-span-2 col-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 pl-[3.25rem] lg:contents">
+              <div className="col-span-2 col-start-1 flex flex-wrap items-center gap-x-4 gap-y-2 pl-[3.25rem] @5xl:contents">
                 <p title={sig.hint} className={cn("font-mono text-xs ", sig.hot ? "text-primary-ink" : "text-muted")}>
                   <span className="sr-only">Sinal: </span>{sig.label}
                 </p>
@@ -209,7 +209,7 @@ export function RadarBoard({ offers, series, period, chartKeys, showChartToggle,
                       {facts.map((f, k) => <span key={k} className="whitespace-nowrap">{k > 0 && <span aria-hidden="true" className="mr-1.5 text-line-strong">·</span>}{f}</span>)}
                     </p>
                   )}
-                  <div className={cn("flex items-center gap-3 transition-opacity duration-150", !revealActions && "lg:opacity-0 lg:group-hover:opacity-100 lg:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100")}>
+                  <div className={cn("flex items-center gap-3 transition-opacity duration-150", !revealActions && "@5xl:opacity-0 @5xl:group-hover:opacity-100 @5xl:group-focus-within:opacity-100 [@media(hover:none)]:opacity-100")}>
                     <Button size="sm" variant="outline" loading={basing === o.offer_key} disabled={!!basing} onClick={() => onBase(o)} data-film-target={i === 0 ? "modelar" : undefined} title="Cria a oferta com o DNA desta referência">Começar esta oferta</Button>
                     {onWatch && (
                       <button type="button" onClick={() => onWatch(o)} aria-pressed={watched?.has(o.offer_key)}

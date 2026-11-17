@@ -22,12 +22,12 @@ export function WeeklyPicks({ picks, points, watched, onWatch, onStart, basing, 
   const isMine = (n: string) => mine.some((m) => m.toLowerCase() === n.trim().toLowerCase());
   if (!picks.length) return null;
   return (
-    <section aria-labelledby="as-da-semana">
-      <div className="mb-3 flex items-baseline justify-between gap-3">
+    <section aria-labelledby="as-da-semana" className="@container">
+      <div className="mb-3 flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
         <h2 id="as-da-semana" className="font-display text-2xl font-bold">{picks.length === 1 ? "A da semana" : `As ${picks.length} da semana`}</h2>
         <p className="text-sm text-muted">{mine.length ? "Seus nichos primeiro. " : ""}Subindo há mais leituras, com 7 dias ou mais no ar, uma por nicho.</p>
       </div>
-      <div className="grid gap-3 md:grid-cols-3">
+      <div className="grid gap-3 @2xl:grid-cols-2 @4xl:grid-cols-3">
         {picks.map(({ offer: o, why, streak }, i) => (
           <Card key={o.offer_key} className="flex flex-col p-5">
             <div className="flex items-start justify-between gap-3">
@@ -38,7 +38,7 @@ export function WeeklyPicks({ picks, points, watched, onWatch, onStart, basing, 
             <p className="text-sm text-muted">{o.nicho || "Sem nicho"}{isMine(o.nicho) && <span className="ml-1.5 rounded-full bg-primary/12 px-2 py-px text-xs text-primary-ink">seu nicho</span>}{o.preco != null ? ` · ${formatMoney(Math.round(o.preco * 100))}` : ""}</p>
             <dl className="mt-4 grid grid-cols-3 gap-2 text-center">
               {[["anúncios", o.anuncios_ativos.toLocaleString("pt-BR")], ["na semana", o.variacao != null ? `${o.variacao > 0 ? "+" : ""}${o.variacao}` : "—"], ["leituras ↑", String(streak)]].map(([k, v]) => (
-                <div key={k} className="rounded-[10px] bg-fill/60 py-2"><dd className="font-mono text-lg tabular">{v}</dd><dt className="text-xs text-muted">{k}</dt></div>
+                <div key={k} className="min-w-0 rounded-[10px] bg-fill/60 px-1 py-2"><dd className="font-mono text-lg tabular">{v}</dd><dt className="truncate text-xs text-muted">{k}</dt></div>
               ))}
             </dl>
             <DecisionNote read={decisionRead(o, points.get(o.offer_key) ?? [])} className="mt-4" />
