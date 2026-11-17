@@ -62,6 +62,42 @@ demais" e teste as duas.
 
 ---
 
+## 1-B. "Minerar é chato" em motion — versão sem rosto
+
+**Referência:** o comercial em motion de banco digital (17/11): fundo claro, tipografia cinética que entra palavra por
+palavra, telas do app flutuando em cartões, números contando, interruptor ligando, fecho em cor sólida com a marca.
+**Duração:** 40 s, 9:16. **Som:** sua voz em off (ou locução) + trilha leve com batida; cada corte cai na batida.
+**Identidade:** a do app (fundo `#F5F5F7` e branco, texto `#1D1D1F`, azul `#0071E3`, fonte do sistema/Inter,
+cantos arredondados, sombra mínima). As telas são do app de verdade (modo demonstração, histórico real de 16/11),
+com o anunciante desfocado.
+**Produção:** HyperFrames (HTML virando vídeo) aqui mesmo, sem crédito de IA. Só a trilha/locução vem de fora.
+
+| Tempo | Na tela (motion) | Texto cinético | Off |
+| --- | --- | --- | --- |
+| 0–2,5 s | Fundo claro. A palavra entra letra por letra, a última sacode de leve | **Minerar oferta** | "Minerar oferta…" |
+| 2,5–4 s | A frase completa empurra para cima; "chato" fica em destaque | **é chato pra c*****lho.** | "…é chato pra caralho." |
+| 4–8 s | Campo de busca cinza digitando sozinho: "receita", apaga, "pack", apaga, "kit professora"… resultados piscando | Palavra-chave. Outra. Outra. | "Você fica pesquisando palavra-chave…" |
+| 8–11 s | Relógio no canto girando rápido; cartões de anúncio caem empilhados | **Horas.** | "…demora muito pra achar uma low ticket validada…" |
+| 11–13 s | Um cartão de oferta aparece e ganha um carimbo cinza | **E às vezes nem compensa modelar.** | "…que às vezes nem compensa modelar." |
+| 13–17 s | Mesmo cartão de anúncio abre, fecha, abre de novo; contador "ainda rodando?" com ponto de interrogação piscando | **Ainda tá rodando?** | "E ainda tem que ficar checando se o anúncio parou ou não." |
+| 17–19 s | Corte seco para branco. A palavra entra grande, centralizada | **Agora** | "Agora…" |
+| 19–21 s | Ícone do Lança surge e "abre" a janela do radar (cartão cresce do ícone) | **abre o Lança Radar.** | "…abre o Lança Radar." |
+| 21–25 s | As 3 da semana entram em cascata (cartão 1, 2, 3), cada uma com o mini gráfico se desenhando | **As que estão subindo, toda segunda e quinta.** | "Toda segunda e quinta, as ofertas que estão subindo." |
+| 25–29 s | Número contando de 120 até 230; a linha azul do gráfico sobe junto; etiqueta "Subindo" encaixa | **120 → 230 anúncios** | "Com os números de cada uma…" |
+| 29–32 s | Lista lateral (estilo do comercial): "Subindo · Esfriando · Saiu do ar" com o item ativo trocando; na direita, o cartão correspondente | **Subindo. Esfriando. Saiu do ar.** | "…e o porquê de estar escalando." |
+| 32–35 s | Interruptor do iOS liga; ao lado, a tela da Modelagem gerando promessa e ângulos | **A IA modela a sua versão.** | "E a IA te ajuda a modelar a sua versão." |
+| 35–37 s | Tudo se afasta e some; sobra a frase | **Poupa tempo de verdade.** | "Poupa tempo de verdade." |
+| 37–40 s | Fecho em azul sólido `#0071E3`: marca Lança, e embaixo a oferta | **Lança Radar · 3 dias grátis · R$ 47/mês** | "Testa 3 dias grátis. Link aqui embaixo." |
+
+**Regras desta versão:**
+- Os números da tela (120 → 230, marcenaria) são da leitura real de 16/11; quando sair mineração nova, troque pela
+  maior alta da semana.
+- Nota pequena no rodapé entre 25 s e 32 s: "Anúncios ativos são sinal, não prova de venda."
+- O palavrão vai censurado no texto; no áudio, bipe ou "chato demais" na versão para escalar.
+- Sem marca, logo ou tela de outra empresa: o comercial de referência só define ritmo e linguagem.
+
+---
+
 ## 2. "120 para 230 em 8 dias" — prova pelo número
 
 **Para quem:** quem decide por dado. **Duração:** 18 s.
