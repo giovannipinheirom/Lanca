@@ -132,3 +132,25 @@ describe("leitura de decisão e nichos de interesse", async () => {
     expect(interestNicheAlerts(niches, ["ansiedade", "finanças"])).toEqual(["ansiedade: +20 anúncios na leitura, puxado por Guia", "finanças: -8 anúncios na leitura"]);
   });
 });
+
+// Histórico real (mega relatório de 16/11/2026): o CSV que semeia a demonstração precisa entrar inteiro
+import { readFileSync } from "node:fs";
+import { decisionRead } from "./radarInsights";
+describe("histórico real de 16/11", () => {
+  const text = readFileSync(new URL("../../docs/exemplos/radar-historico-2026-11-16.csv", import.meta.url), "utf8");
+  const { rows, errors } = parseRadarCsv(text, new Date("2026-11-16T23:59:59"));
+  const snaps = rows.map((r) => ({ ...r, offer_key: offerKey(r.page_id, r.oferta) }));
+  const offers = computeRadarOffers(snaps);
+  const { points } = pointsByKey(snaps);
+  it("lê sem erro, com 5 leituras", () => {
+    expect(errors).toEqual([]);
+    expect(new Set(rows.map((r) => r.data)).size).toBe(5);
+  });
+  it("as mortas aparecem como fora do ar e a marcenaria lidera a alta", () => {
+    const read = (nome: string) => decisionRead(offers.find((o) => o.oferta === nome)!, points.get(offers.find((o) => o.oferta === nome)!.offer_key)).id;
+    expect(read("40 parábolas explicadas")).toBe("fora");
+    expect(read("Criação de galinhas caipiras")).toBe("fora");
+    const top = [...offers].filter((o) => !o.sumiu).sort((a, b) => (b.variacao ?? 0) - (a.variacao ?? 0))[0];
+    expect(top.oferta).toBe("Marcenaria +2.000 projetos");
+  });
+});

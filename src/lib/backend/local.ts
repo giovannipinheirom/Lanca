@@ -22,7 +22,7 @@ import { METHOD_ACTIONS } from "../types";
 import { computeMetrics, factLines, metricsByAd } from "../economics";
 import { mockAdvice, mockAnalysis, mockBuild, seedKnowledge } from "./demoMethod";
 import type { OfferPhase } from "../offerMethod";
-import { computeRadarOffers, offerKey, type MiningRun, type RadarSnapshot, type RadarWatch } from "../radar";
+import { computeRadarOffers, offerKey, parseRadarCsv, type MiningRun, type RadarSnapshot, type RadarWatch } from "../radar";
 
 interface DemoDb {
   accounts: { id: string; email: string; pwHash: string }[];
@@ -58,6 +58,7 @@ interface DemoDb {
   postmortems: Postmortem[];
   patterns: Pattern[];
   seedVersion?: number;
+  radarSeeded?: boolean; // 16/11/2026: o radar da demonstração começa com o histórico real das minerações
   events?: { user_id: string; name: string; props: Record<string, unknown>; created_at: string }[]; // medição (0028)
 }
 
@@ -374,6 +375,20 @@ export function createLocalBackend(): Backend {
   const hasRadar = () => {
     const p = me();
     return p.role === "admin" || (p.status === "active" && !!db.plans.find((x) => x.id === p.plan_id)?.radar);
+  };
+  // O radar da demonstração começa com o histórico real (mega relatório de 16/11/2026, 5 leituras), carregado sob
+  // demanda num pedaço separado. Só entra se ninguém subiu mineração nesta demonstração.
+  const seedRadar = async () => {
+    if (db.radarSeeded) return;
+    if (!db.snapshots.length) {
+      const { default: text } = await import("../../../docs/exemplos/radar-historico-2026-11-16.csv?raw");
+      if (db.snapshots.length) return;
+      const { rows } = parseRadarCsv(text, new Date("2026-11-16T23:59:59"));
+      db.snapshots = rows.map((r) => ({ ...r, offer_key: offerKey(r.page_id, r.oferta) }));
+      db.miningRuns.unshift({ id: crypto.randomUUID(), file_name: "radar-historico-2026-11-16.csv", notes: "Histórico real das minerações de 08/10 a 16/11/2026", rows_count: rows.length, min_date: rows[0]?.data ?? null, max_date: rows[rows.length - 1]?.data ?? null, created_at: now() });
+    }
+    db.radarSeeded = true;
+    commit();
   };
   const addLedger = (user_id: string, delta: number, reason: string) => {
     db.ledger.unshift({ id: ++ledgerSeq, user_id, delta, reason, created_at: now() });
@@ -1064,6 +1079,7 @@ export function createLocalBackend(): Backend {
     // Radar: mesmas regras do SQL (0015) — admin ou plano com radar e conta ativa
     async radarStatus() {
       me();
+      await seedRadar();
       const last = db.snapshots.reduce<string | null>((m, s) => (!m || s.data > m ? s.data : m), null);
       return {
         last_date: last,
@@ -1072,9 +1088,11 @@ export function createLocalBackend(): Backend {
       };
     },
     async listRadarOffers() {
+      await seedRadar();
       return hasRadar() ? computeRadarOffers(db.snapshots) : [];
     },
     async listRadarSnapshots() {
+      await seedRadar();
       return hasRadar() ? [...db.snapshots].sort((a, b) => (a.data < b.data ? -1 : 1)) : [];
     },
     async listRadarWatch() {

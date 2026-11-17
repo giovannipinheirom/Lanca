@@ -1302,3 +1302,19 @@ upsell. O radar virou gestão:
 - Migração `0032_nichos_interesse.sql`: `profiles.nichos_interesse` (até 20). O radar pede os nichos na primeira
   visita, põe esses nichos na frente das 3 da semana, tem o filtro "Só meus nichos", marca "seu" na tabela de
   nichos e o sino mostra o que mudou nos nichos escolhidos.
+
+**Histórico real das minerações (17/11/2026).**
+- `docs/exemplos/radar-historico-2026-11-16.csv`: o mega relatório de 16/11 em formato de CSV do radar, com 63 ofertas
+  e 5 leituras (08/10, 11/10, 28/10, 08/11 e 16/11) e 127 linhas, incluindo o link do anúncio quando o relatório tinha.
+  Só entraram números contados no relatório. Ficaram vazios os campos que o relatório não deu: idade e novos em 14 dias
+  das leituras antigas, preço desconhecido e site de destino. Ficaram fora as páginas sem `page_id` (clones citados
+  só pelo nome). Uma oferta que morreu não tem linha na leitura em que sumiu, e o radar a mostra como "saiu do ar".
+- Quando uma progressão tem menos valores que as leituras, os valores foram colocados nas últimas leituras (ex.: Luiz
+  Antônio 110 → 120 → 100 = 28/10, 08/11, 16/11).
+- **Produção:** suba esse arquivo em Administração > Radar (é o mesmo contrato do CSV).
+- **Demonstração:** o radar começa com esse histórico, carregado sob demanda num pedaço separado de 4 kB gzip. Só
+  entra se ninguém subiu mineração naquela demonstração.
+- Landing: a amostra do radar agora é a leitura de 16/11. A marcenaria lidera com 120 → 230 anúncios, e os
+  anunciantes continuam ocultos.
+- Teste novo: o CSV é lido sem erro, com 5 leituras; parábolas e galinhas aparecem como "saiu do ar"; e a marcenaria
+  é a maior alta.
