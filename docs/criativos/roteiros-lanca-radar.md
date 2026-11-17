@@ -27,21 +27,29 @@ Dados que os roteiros usam (relatório de 16/11, Biblioteca de Anúncios, Brasil
 
 ---
 
-## 1. "O domingo na Biblioteca" — dor do tempo
+## 1. "Minerar é chato pra caralho" — dor do tempo, papo reto
 
-**Para quem:** quem já minera sozinho e perde horas. **Duração:** 20 s.
+**Para quem:** quem já minera sozinho e cansou. **Duração:** 30 s. **Tom:** conversa entre amigos, falado para a
+câmera, sem cara de anúncio. **Formato:** rosto + cortes para a tela do app.
 
 | Tempo | Imagem | Texto na tela | Fala |
 | --- | --- | --- | --- |
-| 0–3 s | Mão rolando a Biblioteca de Anúncios sem parar, cortes rápidos | **Quantas horas você passa aqui?** | "Quantas horas você passa na Biblioteca de Anúncios pra achar uma oferta?" |
-| 3–7 s | Planilha bagunçada, abas e mais abas | 60 páginas. 40 buscas. Por semana. | "A última mineração que a gente fez leu mais de 60 páginas e 40 buscas." |
-| 7–13 s | Gravação de tela: o Radar abrindo, cartões "As 3 da semana" | Segunda e quinta, pronto. | "No Lança Radar isso chega pronto, segunda e quinta, com quem está subindo e por quê." |
-| 13–17 s | Zoom no cartão com "Subindo · hipótese" | O porquê de cada oferta | "Cada oferta vem com o motivo, sem achismo." |
-| 17–20 s | Tela final | **3 dias grátis · R$ 47/mês** | "Testa 3 dias grátis. Link aqui embaixo." |
+| 0–3 s | Rosto, close, cara de saco cheio | **Minerar oferta é chato pra c*****lho** | "Minerar oferta é chato pra caralho." |
+| 3–8 s | Corte: digitando palavra-chave na Biblioteca, rolando, trocando de busca | Palavra-chave atrás de palavra-chave | "Você tem que ficar pesquisando palavra-chave e demora muito pra achar uma oferta low ticket validada…" |
+| 8–11 s | Rosto, dando de ombros | …que às vezes nem compensa modelar | "…que às vezes nem compensa modelar." |
+| 11–15 s | Corte: abrindo a mesma página da Biblioteca de novo, contando anúncio no dedo | Ainda tá rodando? | "E o pior: você ainda tem que ficar voltando na biblioteca pra ver se o anúncio parou de rodar ou não." |
+| 15–20 s | Rosto, mais leve | Eu parei de fazer isso | "Eu parei. Agora eu abro o Lança Radar e tá tudo lá." |
+| 20–25 s | Tela: As 3 da semana → o gráfico leitura a leitura → etiqueta "Saiu do ar" | Quem sobe, quem cai, quem saiu do ar | "Segunda e quinta ele me mostra quem tá subindo, quem tá esfriando e quem saiu do ar. Com o porquê." |
+| 25–28 s | Rosto | Sem caçar, sem conferir na mão | "Não fico mais caçando nem conferindo na mão." |
+| 28–30 s | Tela final | **3 dias grátis · R$ 47/mês** | "Testa 3 dias grátis. Link aqui embaixo." |
+
+**Atenção ao palavrão:** na legenda, deixe censurado (`c*****lho`) ou use um bipe no áudio. O Meta costuma reduzir a
+entrega de anúncio com palavrão explícito no texto. Se quiser uma versão segura para escalar, troque por "chato
+demais" e teste as duas.
 
 **Ganchos alternativos (0–3 s):**
-- "Se você ainda minera oferta no domingo à noite, para tudo."
-- "Eu parei de abrir a Biblioteca de Anúncios todo dia. Olha o porquê."
+- "Se tem uma parte do low ticket que eu odiava, era minerar."
+- "Quantas vezes você já abriu a mesma página na Biblioteca só pra ver se o anúncio ainda tá rodando?"
 
 ---
 
