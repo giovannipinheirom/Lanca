@@ -22,6 +22,10 @@ export interface AppState {
   refresh: () => Promise<void>;
   refreshBranding: () => Promise<void>;
   toolById: (id: ToolId) => Tool | undefined;
+  // Admin vendo como cliente do Lança Radar: 1 uso por ferramenta de IA, depois o cadeado (src/lib/radarPreview.ts)
+  radarPreview: boolean;
+  setRadarPreview: (on: boolean) => void;
+  resetRadarPreview: () => void;
 }
 
 export const AppCtx = createContext<AppState | null>(null);

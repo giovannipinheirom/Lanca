@@ -25,7 +25,7 @@ const PIECE: Partial<Record<ToolId, string>> = {
 // Cadeado do Lança Radar (briefing de 12/11/2026, §2): primeiro o resultado do uso grátis, depois o Pro e,
 // como alternativa, 20 créditos avulsos. A ferramenta nunca some: o cadeado é o que vende o upgrade.
 function RadarLock({ id }: { id: ToolId }) {
-  const { toolById, plans, creditPacks, profile } = useApp();
+  const { toolById, plans, creditPacks, profile, radarPreview } = useApp();
   const tool = toolById(id);
   const [last, setLast] = useState<Generation | null | undefined>(undefined);
   const pro = proPlan(plans);
@@ -33,17 +33,22 @@ function RadarLock({ id }: { id: ToolId }) {
   const Icon = TOOL_META[id].icon;
 
   useEffect(() => {
-    trackEvent("lock_screen_viewed", { tool: id });
+    if (!radarPreview) trackEvent("lock_screen_viewed", { tool: id });
     backend.listMyGenerations({ tool: id, limit: 1 }).then((g) => setLast(g[0] ?? null)).catch(() => setLast(null));
-  }, [id]);
+  }, [id, radarPreview]);
 
-  const click = (target: string) => trackEvent("upgrade_clicked", { tool: id, target });
+  const click = (target: string) => { if (!radarPreview) trackEvent("upgrade_clicked", { tool: id, target }); };
   const proHref = pro?.checkout_url ? checkoutLink(pro.checkout_url, profile, "cadeado-pro") : null;
   const { refresh } = useApp();
   const [busy, setBusy] = useState<"pro" | "creditos" | null>(null);
   // Assinante no cartão (Stripe): upgrade e créditos com 1 clique, sem digitar o cartão de novo
-  const oneClick = !!profile?.stripe_customer_id;
+  // Na prévia do admin os botões não cobram nem abrem checkout: só dizem o que o cliente veria
+  const oneClick = radarPreview || !!profile?.stripe_customer_id;
   async function run(kind: "pro" | "creditos") {
+    if (radarPreview) {
+      toast(kind === "pro" ? "Prévia: aqui o cliente passa para o Pro com 1 clique." : "Prévia: aqui o cliente compra os créditos com 1 clique.");
+      return;
+    }
     click(kind);
     setBusy(kind);
     try {
@@ -104,8 +109,8 @@ function RadarLock({ id }: { id: ToolId }) {
 
 // Cadeado da ferramenta: a compra avulsa (com os créditos inclusos) e o plano que libera tudo, lado a lado
 export function LockCard({ id }: { id: ToolId }) {
-  const { plan: current } = useApp();
-  if (current?.credits_unlock) return <RadarLock id={id} />;
+  const { plan: current, radarPreview } = useApp();
+  if (radarPreview || current?.credits_unlock) return <RadarLock id={id} />;
   return <ClassicLock id={id} />;
 }
 

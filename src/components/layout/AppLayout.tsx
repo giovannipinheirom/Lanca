@@ -7,6 +7,7 @@ import { Topbar } from "./Topbar";
 import { KeyboardShortcuts } from "./KeyboardShortcuts";
 import { Spinner } from "../ui";
 import { TabsProvider } from "../../state/tabs";
+import { PREVIEW_FREE_USES } from "../../lib/radarPreview";
 
 function readCollapsed() {
   try { return localStorage.getItem("hubia-sidebar") === "collapsed"; } catch { return false; }
@@ -15,7 +16,7 @@ function readCollapsed() {
 const Loading = () => <div className="flex min-h-60 items-center justify-center"><Spinner /></div>;
 
 export function AppLayout() {
-  const { ready, user, profile } = useApp();
+  const { ready, user, profile, radarPreview, setRadarPreview, resetRadarPreview, refresh } = useApp();
   const location = useLocation();
   const [collapsed, setCollapsed] = useState(readCollapsed);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -30,6 +31,10 @@ export function AppLayout() {
   }, []);
 
   useEffect(() => setMobileOpen(false), [location.pathname]);
+  // Na prévia do Radar, o cadeado acompanha cada uso: recalcula o acesso ao trocar de tela
+  useEffect(() => {
+    if (radarPreview) refresh().catch(() => {});
+  }, [location.pathname, radarPreview, refresh]);
   useEffect(() => {
     try { localStorage.setItem("hubia-sidebar", collapsed ? "collapsed" : "open"); } catch { /* sem armazenamento */ }
   }, [collapsed]);
@@ -68,6 +73,13 @@ export function AppLayout() {
           <div className="flex items-center justify-center gap-2 bg-surface-2 px-4 py-2 text-center text-xs text-muted">
             <span className="rounded-full bg-warning/14 px-2 py-0.5 font-medium text-warning">Demonstração</span>
             Os dados ficam só neste navegador.<span className="hidden sm:inline"> Conecte o Supabase no arquivo .env para usar de verdade.</span>
+          </div>
+        )}
+        {radarPreview && (
+          <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 bg-primary/10 px-4 py-2 text-center text-xs">
+            <span>Você está vendo como cliente do Lança Radar: {PREVIEW_FREE_USES} uso por ferramenta de IA, depois o cadeado.</span>
+            <button onClick={resetRadarPreview} className="text-primary-ink hover:underline">Zerar os usos</button>
+            <button onClick={() => setRadarPreview(false)} className="text-primary-ink hover:underline">Voltar ao acesso de admin</button>
           </div>
         )}
         <Topbar onMenu={() => setMobileOpen(true)} />

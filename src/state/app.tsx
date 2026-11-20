@@ -5,6 +5,7 @@ import { seedBranding } from "../lib/backend/seed";
 import { setAvailableProviders } from "./models";
 import type { Branding, CreditPack, Plan, Profile, Tool, ToolAccess } from "../lib/types";
 import { darkVariant, onColor } from "../lib/brandColor";
+import { previewAccess, readRadarPreview, writeRadarPreview, type RadarPreviewState } from "../lib/radarPreview";
 
 function readTheme(): Theme {
   try {
@@ -60,6 +61,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
   const [creditPacks, setCreditPacks] = useState<CreditPack[]>([]);
   const [access, setAccess] = useState<Record<string, ToolAccess>>({});
   const [theme, setThemeState] = useState<Theme>(readTheme);
+  const [preview, setPreview] = useState<RadarPreviewState | null>(null);
 
   useEffect(() => {
     document.documentElement.classList.toggle("dark", theme === "dark");
@@ -80,7 +82,15 @@ export function AppProvider({ children }: { children: ReactNode }) {
     const u = await backend.getSessionUser();
     setUser(u);
     if (u) {
-      const [prof, acc] = await Promise.all([backend.getMyProfile(), backend.getMyAccess()]);
+      const [prof, real] = await Promise.all([backend.getMyProfile(), backend.getMyAccess()]);
+      let acc = real;
+      // Admin com a prévia do Radar ligada: o acesso vem das gerações feitas desde que a prévia foi ligada
+      const pv = prof?.role === "admin" ? readRadarPreview(u.id) : null;
+      if (pv?.on) {
+        const gens = await backend.listMyGenerations({ limit: 500 }).catch(() => []);
+        acc = previewAccess(t, gens, pv.since);
+      }
+      setPreview(pv);
       setProfile(prof);
       setAccess(Object.fromEntries(acc.map((a) => [a.tool_id, a])));
       // Não trava a tela: o seletor de modelo se ajusta quando a resposta chegar
@@ -88,6 +98,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     } else {
       setProfile(null);
       setAccess({});
+      setPreview(null);
     }
   }, []);
 
@@ -101,13 +112,22 @@ export function AppProvider({ children }: { children: ReactNode }) {
     });
   }, [refresh, refreshBranding]);
 
+  const changePreview = useCallback((next: RadarPreviewState) => {
+    if (!user) return;
+    writeRadarPreview(user.id, next);
+    refresh().catch(() => {});
+  }, [user, refresh]);
+
   const value = useMemo<AppState>(() => ({
     ready, user, profile, branding, tools, plans, creditPacks, access, theme,
     plan: plans.find((p) => p.id === profile?.plan_id) ?? null,
     setTheme: setThemeState,
     refresh, refreshBranding,
     toolById: (id) => tools.find((t) => t.id === id),
-  }), [ready, user, profile, branding, tools, plans, creditPacks, access, theme, refresh, refreshBranding]);
+    radarPreview: !!preview?.on,
+    setRadarPreview: (on) => changePreview({ on, since: new Date().toISOString() }),
+    resetRadarPreview: () => changePreview({ on: true, since: new Date().toISOString() }),
+  }), [ready, user, profile, branding, tools, plans, creditPacks, access, theme, refresh, refreshBranding, preview, changePreview]);
 
   return <AppCtx.Provider value={value}>{children}</AppCtx.Provider>;
 }

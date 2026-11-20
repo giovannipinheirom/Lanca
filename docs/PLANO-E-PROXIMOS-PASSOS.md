@@ -1318,3 +1318,10 @@ upsell. O radar virou gestão:
   anunciantes continuam ocultos.
 - Teste novo: o CSV é lido sem erro, com 5 leituras; parábolas e galinhas aparecem como "saiu do ar"; e a marcenaria
   é a maior alta.
+
+**Admin vendo como cliente do Radar (20/11/2026, pedido do Giovanni).** Na conta de admin, cada ferramenta de IA
+libera 1 uso e depois mostra o cadeado do Lança Radar (o mesmo do cliente: resultado primeiro, Pro e 20 créditos).
+Liga e desliga em "Ver como cliente Radar", no menu (seção Operação); faixa no topo com "Zerar os usos" e "Voltar ao
+acesso de admin". Vem ligada na primeira vez. Conta só as gerações feitas depois de ligar ou zerar; o Editor de Vídeo
+fica livre, como no plano Radar. É só na interface (`src/lib/radarPreview.ts`, com teste): o servidor continua tratando
+o admin como admin, e na prévia os botões do cadeado não cobram, não abrem checkout e não gravam eventos.

@@ -11,6 +11,7 @@ import { uiTransition } from "../../styles/motion";
 import { Logo } from "../Logo";
 import { useRadarAccess } from "../../state/useRadarAccess";
 import { PLAN_COPY } from "../../lib/pricing";
+import { Switch } from "../ui";
 
 interface Item {
   to: string;
@@ -73,7 +74,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
   onNavigate?: () => void;
   layoutGroup?: string;
 }) {
-  const { profile, access, toolById, plans } = useApp();
+  const { profile, access, toolById, plans, radarPreview, setRadarPreview } = useApp();
   const { pathname } = useLocation();
   const radarAccess = useRadarAccess();
   const radarPlan = plans.filter((p) => p.active && p.radar).sort((a, b) => a.price_cents - b.price_cents)[0];
@@ -139,6 +140,13 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
           <>
             <Section title="Operação" collapsed={collapsed} />
             {render([{ to: "/admin", label: "Administração", icon: Shield }])}
+            {!collapsed && (
+              <label className="mt-1 flex items-center gap-2.5 rounded-[8px] px-2.5 py-1.5 text-sm">
+                <Lock className="size-[18px] shrink-0 text-primary-ink" />
+                <span className="flex-1 leading-tight">Ver como cliente Radar<span className="block text-xs text-muted">1 uso por ferramenta</span></span>
+                <Switch checked={radarPreview} onChange={setRadarPreview} label="Ver como cliente do Lança Radar" />
+              </label>
+            )}
           </>
         )}
       </nav>
