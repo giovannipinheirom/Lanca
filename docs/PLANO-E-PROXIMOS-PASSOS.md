@@ -1339,3 +1339,14 @@ incomodava era não saber o que fazer e faltar número da mineração).**
   abre sozinho dentro de uma ferramenta, e a escolha fica salva) · Conta.
 - **Radar pelo endereço:** `/radar?ver=lista|nichos|comparar` e `/radar?painel=novas|tempo|testadas|esfriando|sumiram|todas`.
 - Conferido no navegador (demonstração) no computador, no celular e no tema escuro.
+
+**Radar como a melhor tela do app (20/11/2026, pedido do Giovanni).**
+- Correção: Ofertas, Minha lista e Nichos no menu já mudavam o endereço, mas o conteúdo ficava no fim da página
+  (depois dos números, dos nichos e das 3 da semana), então o topo parecia igual. Agora o seletor Ofertas · Minha
+  lista · Nichos · Comparar fica logo abaixo do título e cada item abre direto no seu conteúdo.
+- As 3 da semana saíram da página do radar (estão no Início).
+- Painéis em blocos grandes com ícone e contagem (o escolhido em azul); no celular, uma fileira que rola para o lado.
+- Filtros num painel próprio: busca grande, ordenação e "Filtros" (com o número de filtros ligados); atalhos de um
+  toque (Só meus nichos, Subindo há 2+ leituras, Até 7 dias no ar, Mais de 30 dias, 20+ anúncios, Até R$ 20) e
+  "editar meus nichos"; "Filtros" abre os campos com rótulo (nicho, período, sequência, idade, preço, mínimo de
+  anúncios); embaixo, quantas ofertas o painel mostra, o que ele significa, "Limpar filtros" e "Exportar CSV".

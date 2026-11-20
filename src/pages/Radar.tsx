@@ -1,21 +1,20 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
-import { BellRing, Info, Lock, Download } from "lucide-react";
+import { BellRing, Info, Lock, Download, Search, SlidersHorizontal, X, TrendingUp, Sparkles, Clock, FlaskConical, TrendingDown, EyeOff, List, type LucideIcon } from "lucide-react";
 import { useApp } from "../state/appContext";
 import {
   fmtDay, isoDate, METRIC_LABEL, nextMiningDate, periodChange, radarSeries, radarSummary,
   type RadarMetric, type RadarOffer, type RadarStatus,
 } from "../lib/radar";
-import { applyFilters, nicheTrends, PANELS, panelOffers, SORT_LABEL, sortOffers, watchChanges, watchSummary, weeklyPicks, type PanelId, type RadarFilters, type SortKey } from "../lib/radarInsights";
+import { applyFilters, nicheTrends, PANELS, panelOffers, SORT_LABEL, sortOffers, watchChanges, watchSummary, type PanelId, type RadarFilters, type SortKey } from "../lib/radarInsights";
 import { createOfferFromRadar, radarOfferHref, useRadarData } from "../state/useRadarData";
-import { WeeklyPicks } from "../components/radar/WeeklyPicks";
 import { NichePicker } from "../components/radar/NichePicker";
 import { WatchList } from "../components/radar/WatchList";
 import { NicheView } from "../components/radar/NicheView";
 import { CompareView } from "../components/radar/CompareView";
 import { cn, errorMessage, formatMoney } from "../lib/utils";
-import { Button, Card, EmptyState, Input, PageHeader, Select, Spinner, Tabs } from "../components/ui";
+import { Button, Card, EmptyState, Field, Input, PageHeader, Select, Spinner, Tabs } from "../components/ui";
 import { RadarBoard } from "../components/RadarBoard";
 import { RadarChart } from "../components/RadarChart";
 import { downloadText, radarCsv } from "../lib/exportKit";
@@ -75,6 +74,16 @@ function Readout({ count, runs, last, summary }: { count: number; runs: number; 
   );
 }
 
+// Atalho de filtro em cápsula: preto quando ligado, cinza quando desligado
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: ReactNode }) {
+  return (
+    <button type="button" onClick={onClick} aria-pressed={on}
+      className={cn("press flex h-9 items-center gap-1.5 rounded-full px-4 text-sm whitespace-nowrap", on ? "bg-fg text-bg" : "bg-fill text-fg hover:brightness-95")}>
+      {children}{on && <X className="size-3.5 opacity-70" />}
+    </button>
+  );
+}
+
 function UpdatedStamp({ status }: { status: RadarStatus | null }) {
   return (
     <div className="sm:text-right">
@@ -125,6 +134,9 @@ type Tab = "ofertas" | "lista" | "nichos" | "comparar";
 const TABS: Tab[] = ["ofertas", "lista", "nichos", "comparar"];
 const STREAKS = [{ value: "", label: "Qualquer sequência" }, { value: "2", label: "Subindo há 2+ leituras" }, { value: "3", label: "Subindo há 3+ leituras" }, { value: "4", label: "Subindo há 4+ leituras" }];
 const AGES = [{ value: "", label: "Qualquer idade" }, { value: "0-7", label: "Até 7 dias no ar" }, { value: "7-30", label: "7 a 30 dias" }, { value: "30-", label: "Mais de 30 dias" }];
+const PANEL_ICON: Record<PanelId, LucideIcon> = {
+  subindo: TrendingUp, novas: Sparkles, tempo: Clock, testadas: FlaskConical, esfriando: TrendingDown, sumiram: EyeOff, todas: List,
+};
 const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v.replace(",", "."))) ? null : Number(v.replace(",", ".")));
 
 export default function Radar() {
@@ -147,6 +159,7 @@ export default function Radar() {
   const [streak, setStreak] = useState("");
   const [sort, setSort] = useState<SortKey | "">("");
   const [compare, setCompare] = useState<string[]>([]);
+  const [moreFilters, setMoreFilters] = useState(false);
   const { profile } = useApp();
   const mine = useMemo(() => profile?.nichos_interesse ?? [], [profile?.nichos_interesse]);
   const [onlyMine, setOnlyMine] = useState(false);
@@ -190,7 +203,6 @@ export default function Radar() {
   const filtered = applyFilters((offers ?? []).filter((o) => (!from || o.ultima_data >= from) && (!onlyMine || mineSet.has(o.nicho.trim().toLowerCase()))), filters, points);
   const counts = Object.fromEntries(PANELS.map((pn) => [pn.id, panelOffers(filtered, pn.id).length])) as Record<PanelId, number>;
   const visible = sortOffers(panelOffers(filtered, panel), sort || null, points);
-  const picks = useMemo(() => weeklyPicks(offers ?? [], points, 3, mine), [offers, points, mine]);
   const changes = useMemo(() => watchChanges(offers ?? [], watch), [offers, watch]);
   const trends = useMemo(() => nicheTrends(snaps, offers ?? []), [snaps, offers]);
   const activeFilters = [precoMin, precoMax, minAds, age, streak, nicho, q].filter(Boolean).length;
@@ -233,30 +245,7 @@ export default function Radar() {
         <EmptyState icon={<Info className="size-5" />} title="Nenhuma mineração ainda" text="O radar aparece aqui depois que o admin sobe o primeiro CSV em Administração > Mineração." />
       ) : (
         <div className="space-y-8">
-          <Readout count={filtered.length} runs={runs} last={status?.last_date ?? null} summary={summary} />
-
-          {/* O que mudou na sua lista desde a leitura anterior */}
-          {watchSummary(changes) && (
-            <button onClick={() => setTab("lista")} className="flex w-full flex-wrap items-center gap-3 rounded-[14px] bg-primary/8 px-4 py-3 text-left text-sm hover:bg-primary/12">
-              <BellRing className="size-4 text-primary-ink" />
-              <span className="flex-1"><span className="font-medium">{watchSummary(changes)}</span> <span className="text-muted">{changes.filter((c) => c.kind !== "estavel").slice(0, 2).map((c) => c.text).join(" · ")}</span></span>
-              <span className="text-primary-ink">Ver a lista</span>
-            </button>
-          )}
-
-          {/* Nichos de interesse: o seletor aparece na primeira visita; depois, a linha com "editar" */}
-          {((!mine.length && !pickerDismissed) || editingNiches) && nichos.length > 0 ? (
-            <NichePicker available={nichos} onDone={() => { setEditingNiches(false); setPickerDismissed(true); try { localStorage.setItem("lanca-nichos-depois", "1"); } catch { /* sem armazenamento */ } }} />
-          ) : (
-            <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-              <span className="text-muted">{mine.length ? "Seus nichos:" : "Nenhum nicho escolhido."}</span>
-              {mine.map((m) => <span key={m} className="rounded-full bg-fill px-2.5 py-0.5">{m}</span>)}
-              <button onClick={() => setEditingNiches(true)} className="text-primary-ink hover:underline">{mine.length ? "editar" : "escolher nichos"}</button>
-            </p>
-          )}
-
-          <WeeklyPicks picks={picks} points={points} watched={watched} onWatch={toggleWatch} onStart={startFromRadar} basing={basing} mine={mine} />
-
+          {/* As abas logo abaixo do título: o menu (Ofertas, Minha lista, Nichos) abre direto no conteúdo de cada uma */}
           <Tabs<Tab>
             value={tab}
             onChange={setTab}
@@ -268,61 +257,137 @@ export default function Radar() {
             ]}
           />
 
+          {tab === "ofertas" && (
+            <>
+              <Readout count={filtered.length} runs={runs} last={status?.last_date ?? null} summary={summary} />
+
+              {/* O que mudou na sua lista desde a leitura anterior */}
+              {watchSummary(changes) && (
+                <button onClick={() => setTab("lista")} className="flex w-full flex-wrap items-center gap-3 rounded-[14px] bg-primary/8 px-4 py-3 text-left text-sm hover:bg-primary/12">
+                  <BellRing className="size-4 text-primary-ink" />
+                  <span className="flex-1"><span className="font-medium">{watchSummary(changes)}</span> <span className="text-muted">{changes.filter((c) => c.kind !== "estavel").slice(0, 2).map((c) => c.text).join(" · ")}</span></span>
+                  <span className="text-primary-ink">Ver a lista</span>
+                </button>
+              )}
+
+              {/* Nichos de interesse: o seletor aparece na primeira visita; depois, a linha com "editar" */}
+              {((!mine.length && !pickerDismissed) || editingNiches) && nichos.length > 0 && (
+                <NichePicker available={nichos} onDone={() => { setEditingNiches(false); setPickerDismissed(true); try { localStorage.setItem("lanca-nichos-depois", "1"); } catch { /* sem armazenamento */ } }} />
+              )}
+            </>
+          )}
+
           {tab === "lista" && <WatchList watch={watch} offers={offers} points={points} onSave={saveWatch} onRemove={toggleWatch} />}
           {tab === "nichos" && <NicheView niches={trends.niches} mine={mine} onPick={(n) => { setNicho(n === "Sem nicho" ? "" : n); setPanel("todas"); }} />}
           {tab === "comparar" && <CompareView keys={compare} offers={offers} snaps={snaps} points={points} onRemove={(k) => setCompare((c) => c.filter((x) => x !== k))} />}
 
           {tab === "ofertas" && (
             <div className="space-y-5">
-              {/* Painéis prontos */}
-              <div className="scroll-thin -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
-                <div className="flex min-w-max gap-1.5" role="tablist" aria-label="Painéis do radar">
-                  {PANELS.map((pn) => (
-                    <button key={pn.id} role="tab" aria-selected={panel === pn.id} title={pn.hint} onClick={() => { setPanel(pn.id); setPicked(null); }}
-                      className={cn("press h-8 rounded-full px-3.5 text-sm whitespace-nowrap", panel === pn.id ? "bg-fg text-bg" : "bg-fill text-fg hover:brightness-95")}>
-                      {pn.label} <span className={cn("tabular", panel === pn.id ? "opacity-70" : "text-muted")}>{counts[pn.id]}</span>
+              {/* Painéis prontos: blocos grandes com a contagem, o coração do radar */}
+              {/* No celular, uma fileira que rola para o lado; na tela larga, os 7 lado a lado */}
+              <div className="scroll-thin -mx-4 overflow-x-auto px-4 pb-1 sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0">
+              <div className="flex gap-2 sm:grid sm:grid-cols-4 xl:grid-cols-7" role="tablist" aria-label="Painéis do radar">
+                {PANELS.map((pn) => {
+                  const Icon = PANEL_ICON[pn.id];
+                  const on = panel === pn.id;
+                  return (
+                    <button key={pn.id} role="tab" aria-selected={on} title={pn.hint} onClick={() => { setPanel(pn.id); setPicked(null); }}
+                      className={cn("press flex w-[148px] shrink-0 flex-col items-start rounded-[16px] p-3.5 text-left transition-colors duration-200 sm:w-auto sm:min-w-0",
+                        on ? "bg-primary text-on-primary shadow-[var(--shadow-float)]" : "bg-surface shadow-[var(--shadow-hairline)] hover:bg-surface-2")}>
+                      <Icon className={cn("size-5", on ? "text-on-primary" : "text-primary-ink")} />
+                      <span className="mt-3 font-mono text-[28px] leading-none font-semibold tabular">{counts[pn.id]}</span>
+                      <span className={cn("mt-1.5 w-full truncate text-sm", on ? "text-on-primary" : "text-fg")}>{pn.label}</span>
                     </button>
-                  ))}
-                </div>
+                  );
+                })}
               </div>
-              <p className="-mt-2 text-sm text-muted">{PANELS.find((pn) => pn.id === panel)?.hint}</p>
+              </div>
 
-              {/* Filtros */}
-              <div className="flex flex-wrap items-end gap-2">
-                {mine.length > 0 && (
-                  <button type="button" onClick={() => setOnlyMine((v) => !v)} aria-pressed={onlyMine}
-                    className={cn("press h-10 rounded-full px-4 text-sm", onlyMine ? "bg-fg text-bg" : "bg-fill text-fg hover:brightness-95")}>
-                    Só meus nichos
+              {/* Filtros: busca em destaque, atalhos de um toque e o resto em "Mais filtros" */}
+              <Card className="space-y-4 p-4 md:p-5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <div className="relative min-w-0 flex-1 basis-64">
+                    <Search className="pointer-events-none absolute top-1/2 left-4 size-[18px] -translate-y-1/2 text-muted" />
+                    <Input aria-label="Buscar oferta" placeholder="Buscar oferta, anunciante ou nicho" value={q} onChange={(e) => setQ(e.target.value)} className="h-12 rounded-full pl-11 text-base" />
+                  </div>
+                  <Select aria-label="Ordenar" value={sort} onChange={(e) => setSort(e.target.value as SortKey | "")} className="h-12 min-w-0 flex-1 rounded-full sm:w-auto sm:flex-none">
+                    <option value="">Ordem do painel</option>
+                    {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>Ordenar: {SORT_LABEL[k]}</option>)}
+                  </Select>
+                  <button type="button" onClick={() => setMoreFilters((v) => !v)} aria-expanded={moreFilters}
+                    className={cn("press flex h-12 items-center gap-2 rounded-full px-5 text-sm font-medium", moreFilters || activeFilters - (q ? 1 : 0) > 0 ? "bg-fg text-bg" : "bg-fill text-fg hover:brightness-95")}>
+                    <SlidersHorizontal className="size-4" /> Filtros{activeFilters - (q ? 1 : 0) > 0 ? ` · ${activeFilters - (q ? 1 : 0)}` : ""}
                   </button>
+                </div>
+
+                {/* Atalhos: um toque liga, outro desliga */}
+                <div className="scroll-thin -mx-4 overflow-x-auto px-4 md:mx-0 md:px-0">
+                  <div className="flex min-w-max gap-1.5">
+                    {mine.length > 0 && <Chip on={onlyMine} onClick={() => setOnlyMine((v) => !v)}>Só meus nichos</Chip>}
+                    <Chip on={streak === "2"} onClick={() => setStreak(streak === "2" ? "" : "2")}>Subindo há 2+ leituras</Chip>
+                    <Chip on={age === "0-7"} onClick={() => setAge(age === "0-7" ? "" : "0-7")}>Até 7 dias no ar</Chip>
+                    <Chip on={age === "30-"} onClick={() => setAge(age === "30-" ? "" : "30-")}>Mais de 30 dias</Chip>
+                    <Chip on={minAds === "20"} onClick={() => setMinAds(minAds === "20" ? "" : "20")}>20+ anúncios</Chip>
+                    <Chip on={precoMax === "20" && !precoMin} onClick={() => { setPrecoMin(""); setPrecoMax(precoMax === "20" ? "" : "20"); }}>Até R$ 20</Chip>
+                    {nichos.length > 0 && (
+                      <button type="button" onClick={() => setEditingNiches(true)} className="h-9 px-2 text-sm whitespace-nowrap text-primary-ink hover:underline">
+                        {mine.length ? `Meus nichos (${mine.length}): editar` : "Escolher meus nichos"}
+                      </button>
+                    )}
+                  </div>
+                </div>
+
+                {moreFilters && (
+                  <div className="grid gap-3 border-t border-line pt-4 sm:grid-cols-2 lg:grid-cols-4">
+                    <Field label="Nicho">
+                      <Select value={nicho} onChange={(e) => setNicho(e.target.value)}>
+                        <option value="">Todos os nichos</option>
+                        {nichos.map((n) => <option key={n} value={n}>{n}</option>)}
+                      </Select>
+                    </Field>
+                    <Field label="Período">
+                      <Select value={period} onChange={(e) => setPeriod(e.target.value)}>
+                        {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                      </Select>
+                    </Field>
+                    <Field label="Sequência de alta">
+                      <Select value={streak} onChange={(e) => setStreak(e.target.value)}>
+                        {STREAKS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                      </Select>
+                    </Field>
+                    <Field label="Idade da oferta">
+                      <Select value={age} onChange={(e) => setAge(e.target.value)}>
+                        {AGES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
+                      </Select>
+                    </Field>
+                    <Field label="Preço (R$)">
+                      <div className="flex gap-2">
+                        <Input aria-label="Preço mínimo" inputMode="decimal" placeholder="de" value={precoMin} onChange={(e) => setPrecoMin(e.target.value)} />
+                        <Input aria-label="Preço máximo" inputMode="decimal" placeholder="até" value={precoMax} onChange={(e) => setPrecoMax(e.target.value)} />
+                      </div>
+                    </Field>
+                    <Field label="Mínimo de anúncios ativos">
+                      <Input inputMode="numeric" placeholder="ex.: 20" value={minAds} onChange={(e) => setMinAds(e.target.value)} />
+                    </Field>
+                  </div>
                 )}
-                <Input aria-label="Buscar oferta" placeholder="Buscar oferta, anunciante ou nicho" value={q} onChange={(e) => setQ(e.target.value)} className="w-auto min-w-56 flex-1 sm:flex-none" />
-                <Select aria-label="Nicho" value={nicho} onChange={(e) => setNicho(e.target.value)} className="w-auto min-w-40">
-                  <option value="">Todos os nichos</option>
-                  {nichos.map((n) => <option key={n} value={n}>{n}</option>)}
-                </Select>
-                <Select aria-label="Período" value={period} onChange={(e) => setPeriod(e.target.value)} className="w-auto">
-                  {PERIODS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                </Select>
-                <Select aria-label="Sequência de alta" value={streak} onChange={(e) => setStreak(e.target.value)} className="w-auto">
-                  {STREAKS.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                </Select>
-                <Select aria-label="Idade da oferta" value={age} onChange={(e) => setAge(e.target.value)} className="w-auto">
-                  {AGES.map((p) => <option key={p.value} value={p.value}>{p.label}</option>)}
-                </Select>
-                <Input aria-label="Preço mínimo" inputMode="decimal" placeholder="Preço de" value={precoMin} onChange={(e) => setPrecoMin(e.target.value)} className="w-24" />
-                <Input aria-label="Preço máximo" inputMode="decimal" placeholder="até" value={precoMax} onChange={(e) => setPrecoMax(e.target.value)} className="w-20" />
-                <Input aria-label="Mínimo de anúncios ativos" inputMode="numeric" placeholder="Mín. anúncios" value={minAds} onChange={(e) => setMinAds(e.target.value)} className="w-32" />
-                <Select aria-label="Ordenar" value={sort} onChange={(e) => setSort(e.target.value as SortKey | "")} className="w-auto">
-                  <option value="">Ordem do painel</option>
-                  {(Object.keys(SORT_LABEL) as SortKey[]).map((k) => <option key={k} value={k}>{SORT_LABEL[k]}</option>)}
-                </Select>
-                {activeFilters > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}>Limpar filtros ({activeFilters})</Button>}
-                {picked && <Button variant="ghost" size="sm" onClick={() => setPicked(null)}>Voltar ao gráfico padrão</Button>}
-                {/* Exportar sem prender: a lista filtrada, com a leitura e os motivos, vai para a planilha */}
-                <Button variant="ghost" size="sm" className="ml-auto" disabled={!visible.length} onClick={() => downloadText(`radar-${status?.last_date ?? "ofertas"}.csv`, radarCsv(visible, boardSeries), "text/csv;charset=utf-8")}>
-                  <Download className="size-4" /> Exportar CSV
-                </Button>
-              </div>
+
+                {/* Resultado: quantas ofertas, o que o painel mostra e as ações */}
+                <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line pt-4">
+                  <p className="text-sm">
+                    <span className="font-mono text-lg font-semibold tabular">{visible.length}</span>{" "}
+                    <span className="text-muted">{visible.length === 1 ? "oferta" : "ofertas"} · {PANELS.find((pn) => pn.id === panel)?.hint}</span>
+                  </p>
+                  <div className="ml-auto flex flex-wrap items-center gap-1">
+                    {activeFilters > 0 && <Button variant="ghost" size="sm" onClick={clearFilters}><X className="size-4" /> Limpar filtros ({activeFilters})</Button>}
+                    {picked && <Button variant="ghost" size="sm" onClick={() => setPicked(null)}>Voltar ao gráfico padrão</Button>}
+                    {/* Exportar sem prender: a lista filtrada, com a leitura e os motivos, vai para a planilha */}
+                    <Button variant="ghost" size="sm" disabled={!visible.length} onClick={() => downloadText(`radar-${status?.last_date ?? "ofertas"}.csv`, radarCsv(visible, boardSeries), "text/csv;charset=utf-8")}>
+                      <Download className="size-4" /> Exportar CSV
+                    </Button>
+                  </div>
+                </div>
+              </Card>
 
               {/* Gráfico só com duas minerações ou mais: com uma, seria um ponto solto */}
               {hasChart && chartKeys.length > 0 && (
