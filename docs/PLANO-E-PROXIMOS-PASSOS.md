@@ -1350,3 +1350,8 @@ incomodava era não saber o que fazer e faltar número da mineração).**
   toque (Só meus nichos, Subindo há 2+ leituras, Até 7 dias no ar, Mais de 30 dias, 20+ anúncios, Até R$ 20) e
   "editar meus nichos"; "Filtros" abre os campos com rótulo (nicho, período, sequência, idade, preço, mínimo de
   anúncios); embaixo, quantas ofertas o painel mostra, o que ele significa, "Limpar filtros" e "Exportar CSV".
+
+**Automação da mineração (20/11/2026, decisão do Giovanni): fica como está, com CSV.** Foram discutidos um robô
+próprio na Biblioteca de Anúncios (fora do app; risco de termos de uso, bloqueio e manutenção), um fornecedor de dados
+com API e uma entrada automática no app (`mining-ingest` com rascunho e publicação por checagens). Nada foi construído;
+o admin continua subindo o CSV em Administração > Mineração, segunda e quinta.
