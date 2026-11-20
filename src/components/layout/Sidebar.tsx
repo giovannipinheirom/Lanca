@@ -1,8 +1,9 @@
 import { NavLink, useLocation } from "react-router-dom";
 import { motion } from "motion/react";
 import {
-  BookMarked, ChevronsLeft, ChevronsRight, Crosshair, GraduationCap, LayoutDashboard, Library, Lock, LogOut, Radar, Settings, Shield, type LucideIcon,
+  Bookmark, BookMarked, ChevronDown, ChevronsLeft, ChevronsRight, Crosshair, GraduationCap, LayoutDashboard, Layers, Library, Lock, LogOut, Radar, Settings, Shield, type LucideIcon,
 } from "lucide-react";
+import { useState } from "react";
 import { useApp } from "../../state/appContext";
 import { backend } from "../../lib/backend";
 import { MENU_ORDER, TOOL_META } from "../../lib/catalog";
@@ -23,8 +24,20 @@ interface Item {
   hint?: string;
 }
 
-// Rota ativa: "/" só no início; as outras também valem para subpáginas
-const isActive = (to: string, path: string) => (to === "/" ? path === "/" : path === to || path.startsWith(`${to}/`));
+// Rota ativa: "/" só no início; as outras também valem para subpáginas. Itens do radar com ?ver= comparam a aba.
+function isActive(to: string, path: string, search: string) {
+  const [base, query] = to.split("?");
+  if (base === "/") return path === "/";
+  if (base === "/radar") {
+    const ver = new URLSearchParams(search).get("ver");
+    const want = query ? new URLSearchParams(query).get("ver") : null;
+    if (path !== "/radar") return !want && path.startsWith("/radar/");
+    return ver === want || (!want && (ver === null || ver === "comparar"));
+  }
+  return path === base || path.startsWith(`${base}/`);
+}
+
+const TOOLS_KEY = "lanca-menu-ferramentas";
 
 function NavItem({ item, collapsed, active, onNavigate, layoutGroup }: {
   item: Item;
@@ -63,8 +76,17 @@ function NavItem({ item, collapsed, active, onNavigate, layoutGroup }: {
   );
 }
 
-function Section({ title, collapsed }: { title: string; collapsed: boolean }) {
+function Section({ title, collapsed, open, onToggle, note }: { title: string; collapsed: boolean; open?: boolean; onToggle?: () => void; note?: string }) {
   if (collapsed) return <div className="mx-auto my-3 h-px w-5 bg-line" />;
+  if (onToggle) {
+    return (
+      <button type="button" onClick={onToggle} aria-expanded={open} className="mt-6 mb-1 flex w-full items-center gap-1 rounded-[6px] px-2.5 text-left text-xs font-semibold text-muted/80 hover:text-fg">
+        <span className="flex-1">{title}</span>
+        {note && !open && <span className="font-normal text-primary-ink">{note}</span>}
+        <ChevronDown className={cn("size-3.5 transition-transform duration-200", !open && "-rotate-90")} />
+      </button>
+    );
+  }
   return <p className="mt-6 mb-1 px-2.5 text-xs font-semibold text-muted/80">{title}</p>;
 }
 
@@ -74,8 +96,8 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
   onNavigate?: () => void;
   layoutGroup?: string;
 }) {
-  const { profile, access, toolById, plans, radarPreview, setRadarPreview } = useApp();
-  const { pathname } = useLocation();
+  const { profile, access, toolById, plans, plan, radarPreview, setRadarPreview } = useApp();
+  const { pathname, search } = useLocation();
   const radarAccess = useRadarAccess();
   const radarPlan = plans.filter((p) => p.active && p.radar).sort((a, b) => a.price_cents - b.price_cents)[0];
 
@@ -94,10 +116,29 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
     };
   });
 
-  const top: Item[] = [
-    { to: "/", label: "Início", icon: LayoutDashboard },
+  // Menu por tarefa (20/11/2026): quem tem o radar vê a mineração primeiro; as ferramentas ficam em "Criar com IA",
+  // recolhidas para quem assina só o radar (abre sozinho quando a pessoa está numa ferramenta)
+  const radarOnly = !!plan?.credits_unlock || radarPreview;
+  const [toolsPref, setToolsPref] = useState<boolean | null>(() => { try { const v = localStorage.getItem(TOOLS_KEY); return v === null ? null : v === "1"; } catch { return null; } });
+  const onTool = studio.some((it) => isActive(it.to, pathname, search));
+  const toolsOpen = onTool || (toolsPref ?? !radarOnly);
+  const toggleTools = () => {
+    const next = !toolsOpen;
+    setToolsPref(next);
+    try { localStorage.setItem(TOOLS_KEY, next ? "1" : "0"); } catch { /* sem armazenamento */ }
+  };
+  const freeLeft = studio.filter((it) => !it.soon && it.free).length;
+
+  const radarItems: Item[] = radarAccess
+    ? [
+      { to: "/radar", label: "Ofertas", icon: Radar, hint: "Todas as ofertas, painéis e filtros" },
+      { to: "/radar?ver=lista", label: "Minha lista", icon: Bookmark, hint: "As ofertas que você acompanha" },
+      { to: "/radar?ver=nichos", label: "Nichos", icon: Layers, hint: "Anúncios por nicho, leitura a leitura" },
+    ]
+    : [{ to: "/radar", label: "Radar de ofertas", icon: Radar, locked: true, hint: `Incluído a partir do plano ${radarPlan?.name ?? "com radar"}` }];
+  const top: Item[] = [{ to: "/", label: "Início", icon: LayoutDashboard, hint: radarAccess ? "A mineração desta semana" : undefined }];
+  const work: Item[] = [
     { to: "/ofertas", label: "Minhas ofertas", icon: Crosshair },
-    { to: "/radar", label: "Radar de ofertas", icon: Radar, locked: !radarAccess, hint: radarAccess ? undefined : `Incluído a partir do plano ${radarPlan?.name ?? "com radar"}` },
     { to: "/aprendizados", label: "Aprendizados", icon: BookMarked },
     { to: "/biblioteca", label: "Biblioteca", icon: Library },
   ];
@@ -109,7 +150,7 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
   const render = (list: Item[]) => (
     <div className="space-y-px">
       {list.map((it) => (
-        <NavItem key={it.to} item={it} collapsed={collapsed} active={isActive(it.to, pathname)} onNavigate={onNavigate} layoutGroup={layoutGroup} />
+        <NavItem key={it.to} item={it} collapsed={collapsed} active={isActive(it.to, pathname, search)} onNavigate={onNavigate} layoutGroup={layoutGroup} />
       ))}
     </div>
   );
@@ -132,8 +173,12 @@ export function Sidebar({ collapsed, onToggle, onNavigate, layoutGroup = "deskto
           </button>
         )}
         {render(top)}
-        <Section title="Ferramentas" collapsed={collapsed} />
-        {render(studio)}
+        <Section title="Radar" collapsed={collapsed} />
+        {render(radarItems)}
+        <Section title="Sua oferta" collapsed={collapsed} />
+        {render(work)}
+        <Section title="Criar com IA" collapsed={collapsed} open={toolsOpen} onToggle={toggleTools} note={freeLeft ? `${freeLeft} grátis` : undefined} />
+        {(toolsOpen || collapsed) && render(studio)}
         <Section title="Conta" collapsed={collapsed} />
         {render(account)}
         {profile?.role === "admin" && (

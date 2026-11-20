@@ -1325,3 +1325,17 @@ Liga e desliga em "Ver como cliente Radar", no menu (seção Operação); faixa 
 acesso de admin". Vem ligada na primeira vez. Conta só as gerações feitas depois de ligar ou zerar; o Editor de Vídeo
 fica livre, como no plano Radar. É só na interface (`src/lib/radarPreview.ts`, com teste): o servidor continua tratando
 o admin como admin, e na prévia os botões do cadeado não cobram, não abrem checkout e não gravam eventos.
+
+**Interface com o radar no centro (20/11/2026, pedido do Giovanni: "enxuta e pouco intuitiva"; o que mais
+incomodava era não saber o que fazer e faltar número da mineração).**
+- **Início de quem tem o radar** (`components/radar/WeekHome.tsx`): "Mineração de seg., 16 de novembro" com a
+  próxima leitura e o botão "Abrir o radar completo"; o passo a passo da primeira semana logo abaixo (o próximo
+  passo); 5 números da leitura, cada um abrindo o seu painel (no ar, subindo, entraram, caíram >50%, saíram); aviso
+  do que mudou na Minha lista; as 3 da semana; "Subindo agora" (8 linhas com anúncios, variação e o que sugere);
+  "Nichos em alta" e "Minha lista"; o gráfico da mineração; "Levar para o anúncio" com as ferramentas em blocos
+  pequenos; Ofertas e Assistente; Recentes só quando há gerações. Quem não tem o radar continua no Início de antes.
+- **Menu por tarefa:** Início · Radar (Ofertas, Minha lista, Nichos) · Sua oferta (Minhas ofertas, Aprendizados,
+  Biblioteca) · Criar com IA (recolhível, com "N grátis"; começa recolhido para o plano Radar e na prévia do admin,
+  abre sozinho dentro de uma ferramenta, e a escolha fica salva) · Conta.
+- **Radar pelo endereço:** `/radar?ver=lista|nichos|comparar` e `/radar?painel=novas|tempo|testadas|esfriando|sumiram|todas`.
+- Conferido no navegador (demonstração) no computador, no celular e no tema escuro.

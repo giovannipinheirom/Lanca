@@ -14,15 +14,86 @@ import { RadarGlance } from "../components/RadarGlance";
 import { RadarMiningPanel } from "../components/RadarMiningPanel";
 import { OffersGlance } from "../components/offers/OffersGlance";
 import { FirstWeek } from "../components/FirstWeek";
+import { WeekHome } from "../components/radar/WeekHome";
+import { useRadarAccess } from "../state/useRadarAccess";
 
+// Quem tem o radar abre o Início na mineração da semana (20/11/2026); os outros continuam no Início de antes
 export default function Dashboard() {
-  const { profile, plan, plans, branding, access, tools, toolById } = useApp();
-  const navigate = useNavigate();
-  const [gens, setGens] = useState<Generation[] | null>(null);
+  const radar = useRadarAccess();
+  return radar ? <RadarHome /> : <ClassicHome />;
+}
 
+function useRecent() {
+  const [gens, setGens] = useState<Generation[] | null>(null);
   useEffect(() => {
     backend.listMyGenerations({ limit: 200 }).then(setGens).catch(() => setGens([]));
   }, []);
+  return gens;
+}
+
+function RadarHome() {
+  const { profile, access, toolById } = useApp();
+  const gens = useRecent();
+  const firstName = (profile?.full_name || profile?.email || "").split(/[\s@]/)[0];
+  return (
+    <div className="space-y-12">
+      <WeekHome next={<FirstWeek />} />
+
+      {/* O gráfico da mineração: a mesma leitura, leitura a leitura */}
+      <RadarMiningPanel />
+
+      {/* Ferramentas compactas: levar a oferta escolhida para o anúncio */}
+      <section aria-labelledby="criar-ia">
+        <div className="mb-3 flex items-baseline justify-between gap-4">
+          <h2 id="criar-ia" className="font-display text-2xl font-semibold">Levar para o anúncio</h2>
+          <p className="hidden text-sm text-muted sm:block">Com o DNA da oferta que você começou</p>
+        </div>
+        <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 lg:grid-cols-5">
+          {MENU_ORDER.map((id) => {
+            const meta = TOOL_META[id];
+            const tool = toolById(id);
+            if (!tool?.enabled || tool.coming_soon) return null;
+            const Icon = meta.icon;
+            const a = access[id];
+            return (
+              <Link key={id} to={meta.path} className="press flex items-center gap-3 rounded-[14px] bg-surface p-3 shadow-[var(--shadow-hairline)] hover:bg-surface-2">
+                <Icon className="size-5 shrink-0 text-primary-ink" />
+                <span className="min-w-0">
+                  <span className="block truncate text-sm font-medium">{tool.name}</span>
+                  <span className={cn("block text-xs", a?.status === "trial" ? "text-primary-ink" : "text-muted")}>
+                    {a?.status === "locked" ? "bloqueada" : a?.status === "trial" ? `${a.trials_left} grátis` : "liberada"}
+                  </span>
+                </span>
+              </Link>
+            );
+          })}
+        </div>
+      </section>
+
+      <div className="grid gap-10 lg:grid-cols-2 lg:gap-6">
+        <OffersGlance />
+        <AssistantChat firstName={firstName} />
+      </div>
+
+      {!!gens?.length && (
+        <section aria-labelledby="recentes">
+          <div className="mb-3 flex items-baseline justify-between gap-4">
+            <h2 id="recentes" className="font-display text-2xl font-semibold">Recentes</h2>
+            <Link to="/biblioteca" className="text-sm text-primary-ink underline-offset-4 hover:underline">Abrir a biblioteca</Link>
+          </div>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-5">
+            {gens.slice(0, 5).map((g) => <GenerationCard key={g.id} g={g} compact />)}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+function ClassicHome() {
+  const { profile, plan, plans, branding, access, tools, toolById } = useApp();
+  const navigate = useNavigate();
+  const gens = useRecent();
 
   const live = tools.filter((t) => t.enabled && !t.coming_soon);
   const firstName = (profile?.full_name || profile?.email || "").split(/[\s@]/)[0];

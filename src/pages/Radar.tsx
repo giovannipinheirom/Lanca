@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import { toast } from "sonner";
 import { BellRing, Info, Lock, Download } from "lucide-react";
 import { useApp } from "../state/appContext";
@@ -122,6 +122,7 @@ function LockedRadar({ status }: { status: RadarStatus | null }) {
 }
 
 type Tab = "ofertas" | "lista" | "nichos" | "comparar";
+const TABS: Tab[] = ["ofertas", "lista", "nichos", "comparar"];
 const STREAKS = [{ value: "", label: "Qualquer sequência" }, { value: "2", label: "Subindo há 2+ leituras" }, { value: "3", label: "Subindo há 3+ leituras" }, { value: "4", label: "Subindo há 4+ leituras" }];
 const AGES = [{ value: "", label: "Qualquer idade" }, { value: "0-7", label: "Até 7 dias no ar" }, { value: "7-30", label: "7 a 30 dias" }, { value: "30-", label: "Mais de 30 dias" }];
 const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v.replace(",", "."))) ? null : Number(v.replace(",", ".")));
@@ -129,8 +130,12 @@ const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v.replace(","
 export default function Radar() {
   const { access, status, snaps: snapsOrNull, offers, points, watch, watched, saveWatch, toggleWatch } = useRadarData();
   const snaps = useMemo(() => snapsOrNull ?? [], [snapsOrNull]);
-  const [tab, setTab] = useState<Tab>("ofertas");
-  const [panel, setPanel] = useState<PanelId>("subindo");
+  // A aba e o painel ficam no endereço (?ver=lista, ?painel=novas): o menu e o Início abrem direto no lugar certo
+  const [params, setParams] = useSearchParams();
+  const tab: Tab = TABS.includes(params.get("ver") as Tab) ? (params.get("ver") as Tab) : "ofertas";
+  const panel: PanelId = PANELS.some((pn) => pn.id === params.get("painel")) ? (params.get("painel") as PanelId) : "subindo";
+  const setTab = (t: Tab) => setParams((cur) => { const n = new URLSearchParams(cur); if (t === "ofertas") n.delete("ver"); else n.set("ver", t); return n; }, { replace: true });
+  const setPanel = (pn: PanelId) => setParams((cur) => { const n = new URLSearchParams(cur); n.delete("ver"); if (pn === "subindo") n.delete("painel"); else n.set("painel", pn); return n; }, { replace: true });
   const [nicho, setNicho] = useState("");
   const [period, setPeriod] = useState("60");
   const [metric, setMetric] = useState<RadarMetric>("anuncios_ativos");
@@ -264,7 +269,7 @@ export default function Radar() {
           />
 
           {tab === "lista" && <WatchList watch={watch} offers={offers} points={points} onSave={saveWatch} onRemove={toggleWatch} />}
-          {tab === "nichos" && <NicheView niches={trends.niches} mine={mine} onPick={(n) => { setNicho(n === "Sem nicho" ? "" : n); setPanel("todas"); setTab("ofertas"); }} />}
+          {tab === "nichos" && <NicheView niches={trends.niches} mine={mine} onPick={(n) => { setNicho(n === "Sem nicho" ? "" : n); setPanel("todas"); }} />}
           {tab === "comparar" && <CompareView keys={compare} offers={offers} snaps={snaps} points={points} onRemove={(k) => setCompare((c) => c.filter((x) => x !== k))} />}
 
           {tab === "ofertas" && (
